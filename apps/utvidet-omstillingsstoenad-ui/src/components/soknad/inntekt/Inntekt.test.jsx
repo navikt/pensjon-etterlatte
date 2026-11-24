@@ -114,14 +114,20 @@ afterEach(cleanup)
 describe('Inntektssteget', () => {
     it('viser ingress, påkrevde beløp med riktige standardverdier og ingen AFP', async () => {
         setup()
-        expect(screen.getByText(i18n.t('inntekt.ingress'))).toBeDefined()
+        const seksjon = screen.getByRole('region', { name: i18n.t('inntekt.innevaerendeAar.tittel') })
+        expect(
+            within(seksjon).getByRole('heading', { name: i18n.t('inntekt.innevaerendeAar.tittel'), level: 3 })
+        ).toBeDefined()
+        expect(within(seksjon).getByText(i18n.t('inntekt.ingress'))).toBeDefined()
+        expect(within(seksjon).getAllByRole('textbox')).toHaveLength(3)
+        expect(within(seksjon).getAllByRole('radiogroup')).toHaveLength(2)
         expect(felt('arbeidsinntekt').value).toBe('')
         expect(felt('naeringsinntekt').value).toBe('0')
         expect(felt('inntektFraUtland').value).toBe('0')
         for (const name of ['arbeidsinntekt', 'naeringsinntekt', 'inntektFraUtland']) {
             expect(felt(name).getAttribute('size')).toBe('25')
         }
-        expect(screen.getByText(i18n.t('inntekt.utlandBeskrivelse'))).toBeDefined()
+        expect(felt('inntektFraUtland').getAttribute('aria-describedby')).toBeNull()
         expect(screen.queryByText(/AFP/)).toBeNull()
         expect(screen.queryByRole('textbox', { name: i18n.t('kontrakt.sumAndreInntekter') })).toBeNull()
         expect(screen.queryByRole('combobox')).toBeNull()

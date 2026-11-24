@@ -1,7 +1,7 @@
 export default {
+    'inntekt.innevaerendeAar.tittel': 'Expected income this year',
     'inntekt.ingress':
         'State how much you expect to earn this year, from January to December. Enter the amount before tax in Norwegian kroner.',
-    'inntekt.utlandBeskrivelse': 'Enter the income in Norwegian kroner.',
     'inntekt.velg': 'Select a reason',
     'inntekt.feil.beloep': 'Enter a whole number that is 0 or higher',
     'inntekt.feil.paakrevdBeloep': 'You must enter an amount for {{felt}}. If you do not have {{felt}}, enter 0.',

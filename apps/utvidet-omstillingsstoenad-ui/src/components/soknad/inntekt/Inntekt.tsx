@@ -1,4 +1,4 @@
-import { BodyLong, Radio, RadioGroup, Select, Textarea, TextField, VStack } from '@navikt/ds-react'
+import { BodyLong, Box, Heading, Radio, RadioGroup, Select, Textarea, TextField, VStack } from '@navikt/ds-react'
 import { useEffect } from 'react'
 import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -27,11 +27,9 @@ const grunner: Inntektsendring[] = [
 const RHFInntektInput = ({
     name,
     label,
-    description,
 }: {
     name: 'arbeidsinntekt' | 'naeringsinntekt' | 'inntektFraUtland' | 'andreInntekter.inntekt'
     label: string
-    description?: string
 }) => {
     const { t, i18n } = useTranslation()
     const { control } = useFormContext<InntektSkjema>()
@@ -49,7 +47,6 @@ const RHFInntektInput = ({
                     id={name}
                     value={field.value ?? ''}
                     label={label}
-                    description={description}
                     error={fieldState.error?.message}
                     inputMode="numeric"
                     htmlSize={25}
@@ -157,24 +154,32 @@ const Inntekt = () => {
     }, [paavirkeInntekt, grunn, unregister])
 
     return (
-        <VStack gap="space-48">
-            <BodyLong>{t('inntekt.ingress')}</BodyLong>
+        <Box
+            as="section"
+            aria-labelledby="inntekt-innevaerende-aar"
+            background="info-soft"
+            borderColor="info"
+            borderWidth="0 0 0 3"
+            padding={{ xs: 'space-16', sm: 'space-24' }}
+        >
             <VStack gap="space-32">
-                <VStack gap="space-12">
-                    <VStack gap="space-8">
+                <VStack gap="space-24">
+                    <Heading level="3" size="small" id="inntekt-innevaerende-aar">
+                        {t('inntekt.innevaerendeAar.tittel')}
+                    </Heading>
+                    <BodyLong>{t('inntekt.ingress')}</BodyLong>
+                </VStack>
+                <VStack gap="space-32">
+                    <VStack gap="space-16">
                         <RHFInntektInput name="arbeidsinntekt" label={t('kontrakt.arbeidsinntekt')} />
                         <ArbeidsinntekterDuSkalFylleUtReadMore />
                     </VStack>
-                    <VStack gap="space-8">
+                    <VStack gap="space-16">
                         <RHFInntektInput name="naeringsinntekt" label={t('kontrakt.naeringsinntekt')} />
                         <NaeringsinntekterDuSkalFylleUtReadMore />
                     </VStack>
-                    <VStack gap="space-8">
-                        <RHFInntektInput
-                            name="inntektFraUtland"
-                            label={t('kontrakt.inntektFraUtland')}
-                            description={t('inntekt.utlandBeskrivelse')}
-                        />
+                    <VStack gap="space-16">
+                        <RHFInntektInput name="inntektFraUtland" label={t('kontrakt.inntektFraUtland')} />
                         <InntekterFraUtlandDuSkalFylleUt />
                     </VStack>
                 </VStack>
@@ -195,7 +200,7 @@ const Inntekt = () => {
                         </>
                     )}
                 </VStack>
-                <VStack gap="space-48">
+                <VStack gap="space-20">
                     <RHFInntektsvalg
                         name="noeSomKanPaavirkeInntekten.valg"
                         legend={t('kontrakt.paavirkeInntekt')}
@@ -235,7 +240,7 @@ const Inntekt = () => {
                     )}
                 </VStack>
             </VStack>
-        </VStack>
+        </Box>
     )
 }
 

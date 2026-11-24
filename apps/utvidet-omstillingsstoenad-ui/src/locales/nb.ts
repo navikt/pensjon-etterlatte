@@ -1,7 +1,7 @@
 export default {
+    'inntekt.innevaerendeAar.tittel': 'Forventet inntekt i år',
     'inntekt.ingress':
         'Oppgi hvor mye du forventer å tjene i år, fra januar til desember. Beløpet skal være før skatt og oppgis i norske kroner.',
-    'inntekt.utlandBeskrivelse': 'Inntektene skal oppgis i norske kroner.',
     'inntekt.velg': 'Velg grunn',
     'inntekt.feil.beloep': 'Oppgi et heltall som er 0 eller høyere',
     'inntekt.feil.paakrevdBeloep': 'Du må oppgi beløp for {{felt}}. Hvis du ikke har {{felt}} skriver du 0.',

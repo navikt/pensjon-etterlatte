@@ -114,6 +114,8 @@ Status: ✅ ferdig · 🚧 pågår · ⏳ ikke startet · ⛔ blokkert (se beslu
 | 3.9 | Steg 8 Kvittering etter Figma | | ⏳ |
 | 3.10 | Cypress-flyt og axe gjennom hele søknaden | | ⏳ |
 
+Inntektssteget endres gradvis etter den nye skissen. Første endring gjelder utformingen for inneværende år: lyseblå seksjon med blå venstrekant, overskriften «Forventet inntekt i år», større avstand mellom feltene og mindre ReadMore-tekst. Opplysningen om norske kroner står i ingressen, uten å gjentas under utenlandsinntekt. Validering, kladd og kontrakt er uendret. Inntekt for neste år skal i en senere endring vises fra og med 1. oktober til og med 31. desember hvert år.
+
 ### Fase 4 – Ende-til-ende og prod
 
 | # | Arbeidspakke | Repo | Favro | Status |
@@ -166,6 +168,7 @@ Mottaket i Gjenny flyttes fra den synkrone `NySoeknadRiver` til en kjede av task
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
 
+- **2026-11-24**: Utformingen for inntekt i inneværende år er oppdatert lokalt etter PNG-skissen, med Aksel-layout og overskrift på nb/nn/en. Ingen commit eller PR. Inntekt for neste år og datostyrt visning er ikke implementert i denne endringen.
 - **2026-11-13**: Legger til `https://etterlatte.ansatt.dev.nav.no/utvidet-omstillingsstonad/soknad` i dev-manifestet. Intern ingress og ID-porten er uendret, og ekstern ingress er fortsatt deaktivert. Ingen commit eller PR.
 - **2026-11-13**: Nav-32022, 5.11: sb `4fc07d911` og felles `ee186e90` er pushet og deployet til dev. Utvikleren melder at prøvesøknaden kl. 10.38 ser ut til å ha gått bra gjennom dagens mottak. Dette bekrefter ikke dokarkiv-tilgangen fra behandling (Å11). PDF-støtten er allerede merget i sb #9045 og felles #640; prod-manifestet i felles #641. PR-tekster for 5.11 er klargjort, men PR-ene er ikke opprettet. Merge vil trigge prod-deploy av Gjenny-appene og PDF-generatorene, uten å aktivere task-kjeden.
 - **2026-11-13**: 5.11 implementert lokalt i sb og felles: `etterlatte-soeknad-journalfoering` deles av behandling og Kafka-appen, med lazy klienter og service i behandling. Dev-konfigurasjonen gir nettverkstilgang til dokarkiv, ey-pdfgen og ey-pdfgenrs. Eksisterende mottak og ny PDF-støtte er beholdt. Bibliotekbygg, kompilering av behandling og 16 regresjonstester i Kafka-appen samt 4 dokarkiv-tester er bestått. 5.3 er bekreftet committet og pushet, og PDF-malene finnes på lokal branch. Release-/PR-status kan ikke kontrolleres fordi GitHub-tilgangen er blokkert. Ingen commit, push eller PR for 5.11; dokarkiv-tilgang og deployment gjenstår (Å11).

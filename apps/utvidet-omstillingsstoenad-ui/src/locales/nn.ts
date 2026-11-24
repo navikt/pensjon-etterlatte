@@ -1,7 +1,7 @@
 export default {
+    'inntekt.innevaerendeAar.tittel': 'Forventa inntekt i år',
     'inntekt.ingress':
         'Oppgi kor mykje du forventar å tene i år, frå januar til desember. Beløpet skal vere før skatt og oppgivast i norske kroner.',
-    'inntekt.utlandBeskrivelse': 'Inntektene skal oppgivast i norske kroner.',
     'inntekt.velg': 'Vel grunn',
     'inntekt.feil.beloep': 'Oppgi eit heiltal som er 0 eller høgare',
     'inntekt.feil.paakrevdBeloep': 'Du må oppgi beløp for {{felt}}. Dersom du ikkje har {{felt}}, skriv du 0.',
