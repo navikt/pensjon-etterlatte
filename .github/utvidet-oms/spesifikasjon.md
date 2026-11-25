@@ -112,7 +112,7 @@ Samme spørsmål som i OMS-søknaden (`ForventetInntektIAar`), men uten AFP. Gje
 |------|------|-----------|------------|----------|
 | Arbeidsinntekt og andre utbetalinger (med ReadMore) | Beløp | Alltid | Påkrevd | `inntekt.arbeidsinntekt` |
 | Næringsinntekt (med ReadMore) | Beløp, standard 0 | Alltid | Påkrevd | `inntekt.naeringsinntekt.inntekt` |
-| Inntekter fra utland («Inntektene skal oppgis i norske kroner.», med ReadMore) | Beløp, standard 0 | Alltid | Påkrevd | `inntekt.inntektFraUtland` |
+| Inntekter fra utland (med ReadMore) | Beløp, standard 0 | Alltid | Påkrevd | `inntekt.inntektFraUtland` |
 | Har du andre inntekter? | Radio: Ja / Nei / Vet ikke | Alltid | Påkrevd | `inntekt.andreInntekter.valg` |
 | Sum andre inntekter | Beløp | Andre inntekter = Ja | Påkrevd | `inntekt.andreInntekter.inntekt` |
 | Hva slags inntekter? | Textarea | Andre inntekter = Ja | Påkrevd, ikke bare mellomrom, maks 1000 tegn | `inntekt.andreInntekter.beskrivelse` |
@@ -125,6 +125,16 @@ Samme spørsmål som i OMS-søknaden (`ForventetInntektIAar`), men uten AFP. Gje
 ReadMore-innholdet til de tre beløpsfeltene følger OMS-søknaden på nb/nn/en. Arbeidsinntekt og sum andre inntekter har ingen standardverdi. Mellomrom fjernes fra alle beløp ved lagring av steget og i kontraktmappingen, uten å konvertere til tall eller runde av.
 
 Oppfølgingsverdier fjernes også fra kladdens standardverdier når et felt skjules. Hvis feltet vises igjen i samme steg, skal det være tomt. Forrige steg og Fortsett senere kan lagre ubesvarte spørsmål uten å sette et svar.
+
+### Forventet inntekt neste år
+
+Fra og med 1. oktober til og med 31. desember hvert år vises en egen seksjon etter inneværende år, med samme utforming og ReadMore-innhold. Ingressen er «Oppgi hvor mye du forventer å tjene neste år, fra januar til desember. Beløpet skal være før skatt og oppgis i norske kroner.» Spørsmålet om andre inntekter er «Kommer du til å ha andre inntekter?». De øvrige spørsmålene og valideringsreglene er som for inneværende år.
+
+Feltene lagres separat i kladden som `arbeidsinntektNesteAar`, `naeringsinntektNesteAar`, `inntektFraUtlandNesteAar`, `andreInntekterNesteAar` og `noeSomKanPaavirkeInntektenNesteAar`. De tre beløpene har standardverdi 0, som i skissen. Alle tre beløp og begge radiovalg er påkrevd før Neste når seksjonen vises. Oppfølgingsfeltene er påkrevd etter samme regler som inneværende år og fjernes når de skjules. Kladd kan fortsatt være ufullstendig.
+
+Utenfor oktober–desember skal neste års felt verken vises eller valideres. Eventuelle verdier fra kladden fjernes ved lagring av inntektssteget og vises ikke i oppsummeringen utenfor perioden.
+
+Denne endringen gjelder bare frontend: neste års svar lagres i kladd og vises i en egen oppsummeringsseksjon med «Endre svar». Kontrakt, mottak og PDF må utvides i en senere endring. Inntil da sender kontraktmappingen bare inneværende år.
 
 ---
 

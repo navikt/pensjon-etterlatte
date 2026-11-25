@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useBrukerContext } from '../../../context/bruker/BrukerContext'
 import { useSoknadContext } from '../../../context/soknad/SoknadContext'
 import { fullAdresse } from '../../../utils/adresse'
+import { erMellomOktoberogDesember } from '../../../utils/dato'
 import { OppsummeringSeksjon } from './OppsummeringSeksjon'
 import { OppsummeringSvar } from './OppsummeringSvar'
 
@@ -35,6 +36,14 @@ export const Oppsummering = () => {
     const situasjonenDin = soeknad.skjema.situasjonenDinIDag
     const utdanningOgTiltak = soeknad.skjema.utdanningOgTiltak
     const inntekt = soeknad.skjema.inntekt
+    const visInntektNesteAar =
+        erMellomOktoberogDesember() &&
+        !!inntekt &&
+        (inntekt.arbeidsinntektNesteAar !== undefined ||
+            inntekt.naeringsinntektNesteAar !== undefined ||
+            inntekt.inntektFraUtlandNesteAar !== undefined ||
+            inntekt.andreInntekterNesteAar !== undefined ||
+            inntekt.noeSomKanPaavirkeInntektenNesteAar !== undefined)
     const periode =
         utdanningOgTiltak?.utdanning?.startDato && utdanningOgTiltak?.utdanning?.sluttDato
             ? `${t('oppsummering.periode.fra')} ${visningsdato(utdanningOgTiltak.utdanning.startDato, locale)} \n ${t('oppsummering.periode.til')} ${visningsdato(utdanningOgTiltak.utdanning.sluttDato, locale)}`
@@ -163,7 +172,10 @@ export const Oppsummering = () => {
                 />
             </OppsummeringSeksjon>
 
-            <OppsummeringSeksjon tittel={t('skjema.inntekt')} endrePath="inntekt">
+            <OppsummeringSeksjon
+                tittel={t(visInntektNesteAar ? 'inntekt.innevaerendeAar.tittel' : 'skjema.inntekt')}
+                endrePath="inntekt"
+            >
                 <OppsummeringSvar
                     spoersmaal={t('kontrakt.arbeidsinntekt')}
                     svar={inntekt?.arbeidsinntekt ? visningsbeloep(inntekt.arbeidsinntekt, locale) : undefined}
@@ -213,6 +225,87 @@ export const Oppsummering = () => {
                     svar={inntekt?.noeSomKanPaavirkeInntekten?.beskrivelse}
                 />
             </OppsummeringSeksjon>
+
+            {visInntektNesteAar && (
+                <OppsummeringSeksjon tittel={t('inntekt.nesteAar.tittel')} endrePath="inntekt">
+                    <OppsummeringSvar
+                        spoersmaal={t('kontrakt.arbeidsinntekt')}
+                        svar={
+                            inntekt.arbeidsinntektNesteAar
+                                ? visningsbeloep(inntekt.arbeidsinntektNesteAar, locale)
+                                : undefined
+                        }
+                    />
+                    <OppsummeringSvar
+                        spoersmaal={t('kontrakt.naeringsinntekt')}
+                        svar={
+                            inntekt.naeringsinntektNesteAar
+                                ? visningsbeloep(inntekt.naeringsinntektNesteAar, locale)
+                                : undefined
+                        }
+                    />
+                    <OppsummeringSvar
+                        spoersmaal={t('kontrakt.inntektFraUtland')}
+                        svar={
+                            inntekt.inntektFraUtlandNesteAar
+                                ? visningsbeloep(inntekt.inntektFraUtlandNesteAar, locale)
+                                : undefined
+                        }
+                    />
+                    <OppsummeringSvar
+                        spoersmaal={t('inntekt.nesteAar.andreInntekter')}
+                        svar={
+                            inntekt.andreInntekterNesteAar?.valg
+                                ? t(`kontrakt.${inntekt.andreInntekterNesteAar.valg}`)
+                                : undefined
+                        }
+                    />
+                    <OppsummeringSvar
+                        spoersmaal={t('kontrakt.sumAndreInntekter')}
+                        svar={
+                            inntekt.andreInntekterNesteAar?.valg === 'JA' && inntekt.andreInntekterNesteAar.inntekt
+                                ? visningsbeloep(inntekt.andreInntekterNesteAar.inntekt, locale)
+                                : undefined
+                        }
+                    />
+                    <OppsummeringSvar
+                        spoersmaal={t('kontrakt.andreInntekterBeskrivelse')}
+                        svar={
+                            inntekt.andreInntekterNesteAar?.valg === 'JA'
+                                ? inntekt.andreInntekterNesteAar.beskrivelse
+                                : undefined
+                        }
+                    />
+                    <OppsummeringSvar
+                        spoersmaal={t('kontrakt.paavirkeInntekt')}
+                        svar={
+                            inntekt.noeSomKanPaavirkeInntektenNesteAar?.valg
+                                ? t(`kontrakt.${inntekt.noeSomKanPaavirkeInntektenNesteAar.valg}`)
+                                : undefined
+                        }
+                    />
+                    <OppsummeringSvar
+                        spoersmaal={t('kontrakt.grunnTilPaavirkelseAvInntekt')}
+                        svar={
+                            inntekt.noeSomKanPaavirkeInntektenNesteAar?.valg === 'JA' &&
+                            inntekt.noeSomKanPaavirkeInntektenNesteAar.grunnTilPaavirkelseAvInntekt
+                                ? t(
+                                      `kontrakt.${inntekt.noeSomKanPaavirkeInntektenNesteAar.grunnTilPaavirkelseAvInntekt}`
+                                  )
+                                : undefined
+                        }
+                    />
+                    <OppsummeringSvar
+                        spoersmaal={t('kontrakt.endringBeskrivelse')}
+                        svar={
+                            inntekt.noeSomKanPaavirkeInntektenNesteAar?.valg === 'JA' &&
+                            inntekt.noeSomKanPaavirkeInntektenNesteAar.grunnTilPaavirkelseAvInntekt === 'ANNEN_GRUNN'
+                                ? inntekt.noeSomKanPaavirkeInntektenNesteAar.beskrivelse
+                                : undefined
+                        }
+                    />
+                </OppsummeringSeksjon>
+            )}
 
             <OppsummeringSeksjon tittel={t('skjema.dokumentasjon')} endrePath="dokumentasjon">
                 <OppsummeringSvar

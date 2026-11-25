@@ -1,5 +1,10 @@
 export default {
     'inntekt.innevaerendeAar.tittel': 'Forventa inntekt i år',
+    'inntekt.nesteAar.tittel': 'Forventa inntekt neste år',
+    'inntekt.nesteAar.ingress':
+        'Oppgi kor mykje du forventar å tene neste år, frå januar til desember. Beløpet skal vere før skatt og oppgivast i norske kroner.',
+    'inntekt.nesteAar.andreInntekter': 'Kjem du til å ha andre inntekter?',
+    'inntekt.nesteAar.feil.andreInntekter': 'Svar på om du kjem til å ha andre inntekter',
     'inntekt.ingress':
         'Oppgi kor mykje du forventar å tene i år, frå januar til desember. Beløpet skal vere før skatt og oppgivast i norske kroner.',
     'inntekt.velg': 'Vel grunn',

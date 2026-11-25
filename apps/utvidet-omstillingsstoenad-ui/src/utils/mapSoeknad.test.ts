@@ -35,6 +35,21 @@ const kladd = (skjema: Skjema = grunnlag): ISoeknad => ({
 })
 
 describe('Mapping til kontrakten i felles', () => {
+    it('beholder dagens kontrakt uten neste-årsfelt inntil kontrakten utvides', () => {
+        const state = kladd({
+            ...grunnlag,
+            inntekt: {
+                ...grunnlag.inntekt!,
+                arbeidsinntektNesteAar: '300000',
+                naeringsinntektNesteAar: '0',
+                inntektFraUtlandNesteAar: '0',
+                andreInntekterNesteAar: { valg: 'NEI' },
+                noeSomKanPaavirkeInntektenNesteAar: { valg: 'NEI' },
+            },
+        })
+        expect(mapSoeknad(state, person, 'abc123', tekst)).toEqual(mapSoeknad(kladd(), person, 'abc123', tekst))
+        expect(state.skjema.inntekt?.arbeidsinntektNesteAar).toBe('300000')
+    })
     it('Mapper utdanning til eksempel-JSON uten kladdmetadata', () => {
         const state = kladd({
             ...grunnlag,

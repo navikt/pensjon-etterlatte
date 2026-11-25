@@ -1,5 +1,10 @@
 export default {
     'inntekt.innevaerendeAar.tittel': 'Expected income this year',
+    'inntekt.nesteAar.tittel': 'Expected income next year',
+    'inntekt.nesteAar.ingress':
+        'State how much you expect to earn next year, from January to December. Enter the amount before tax in Norwegian kroner.',
+    'inntekt.nesteAar.andreInntekter': 'Will you have other income?',
+    'inntekt.nesteAar.feil.andreInntekter': 'Answer whether you will have other income',
     'inntekt.ingress':
         'State how much you expect to earn this year, from January to December. Enter the amount before tax in Norwegian kroner.',
     'inntekt.velg': 'Select a reason',

@@ -1,4 +1,5 @@
 import { Inntekt } from '../typer/skjema'
+import { erMellomOktoberogDesember } from './dato'
 
 export const normaliserBeloep = (verdi: string) => verdi.replace(/\s/g, '')
 
@@ -16,6 +17,8 @@ export const formaterBeloep = (verdi: string) => {
 export const klargjoerInntekt = (data: Inntekt): Inntekt => {
     const andre = data.andreInntekter
     const endring = data.noeSomKanPaavirkeInntekten
+    const andreNesteAar = data.andreInntekterNesteAar
+    const endringNesteAar = data.noeSomKanPaavirkeInntektenNesteAar
     return {
         arbeidsinntekt: normaliserBeloep(data.arbeidsinntekt),
         naeringsinntekt: normaliserBeloep(data.naeringsinntekt),
@@ -40,5 +43,49 @@ export const klargjoerInntekt = (data: Inntekt): Inntekt => {
                   }
                 : {}),
         },
+        ...(erMellomOktoberogDesember()
+            ? {
+                  ...(data.arbeidsinntektNesteAar !== undefined
+                      ? { arbeidsinntektNesteAar: normaliserBeloep(data.arbeidsinntektNesteAar) }
+                      : {}),
+                  ...(data.naeringsinntektNesteAar !== undefined
+                      ? { naeringsinntektNesteAar: normaliserBeloep(data.naeringsinntektNesteAar) }
+                      : {}),
+                  ...(data.inntektFraUtlandNesteAar !== undefined
+                      ? { inntektFraUtlandNesteAar: normaliserBeloep(data.inntektFraUtlandNesteAar) }
+                      : {}),
+                  ...(andreNesteAar
+                      ? {
+                            andreInntekterNesteAar: {
+                                valg: andreNesteAar.valg,
+                                ...(andreNesteAar.valg === 'JA'
+                                    ? {
+                                          inntekt:
+                                              andreNesteAar.inntekt === undefined
+                                                  ? undefined
+                                                  : normaliserBeloep(andreNesteAar.inntekt),
+                                          beskrivelse: andreNesteAar.beskrivelse,
+                                      }
+                                    : {}),
+                            },
+                        }
+                      : {}),
+                  ...(endringNesteAar
+                      ? {
+                            noeSomKanPaavirkeInntektenNesteAar: {
+                                valg: endringNesteAar.valg,
+                                ...(endringNesteAar.valg === 'JA'
+                                    ? {
+                                          grunnTilPaavirkelseAvInntekt: endringNesteAar.grunnTilPaavirkelseAvInntekt,
+                                          ...(endringNesteAar.grunnTilPaavirkelseAvInntekt === 'ANNEN_GRUNN'
+                                              ? { beskrivelse: endringNesteAar.beskrivelse }
+                                              : {}),
+                                      }
+                                    : {}),
+                            },
+                        }
+                      : {}),
+              }
+            : {}),
     }
 }
