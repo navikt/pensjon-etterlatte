@@ -116,6 +116,8 @@ Status: ✅ ferdig · 🚧 pågår · ⏳ ikke startet · ⛔ blokkert (se beslu
 
 Inntektssteget endres gradvis etter den nye skissen. Begge år vises i egne lyseblå seksjoner med blå venstrekant. Opplysningen om norske kroner står i ingressen, uten å gjentas under utenlandsinntekt. Fra og med 1. oktober til og med 31. desember vises også «Forventet inntekt neste år», med separate felt, påkrevde svar før Neste, kladdlagring og oppsummering. Ufullstendige svar kan fortsatt lagres med Forrige og Avbryt. Utenfor perioden skjules neste års seksjon, og disse verdiene fjernes ved lagring av inntektssteget. Kontrakten og innsendingen av neste års inntekt tas senere; foreløpig sendes bare inneværende år.
 
+Cypress-testene i `apps/utvidet-omstillingsstoenad-ui/cypress/e2e/inntekt_neste_aar.cy.js` dekker datogrenser over flere år, standardverdier, påkrevde svar, ugyldig beløp, oppfølgingsfelt, kladdlagring, gjenopptakelse etter reload, oppsummering og axe. Testene bruker fast dato og mockede API-kall, uten egne varianter for skjermstørrelser. Kjør fra appmappen med `yarn cy:test --spec cypress/e2e/inntekt_neste_aar.cy.js` mens frontend kjører på port 5173. Nettleserkjøringen er foreløpig ikke bekreftet: lokal oppstart av Cypress ble blokkert av `spawn EPERM`.
+
 ### Fase 4 – Ende-til-ende og prod
 
 | # | Arbeidspakke | Repo | Favro | Status |
