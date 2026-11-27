@@ -154,6 +154,7 @@ export default {
     'kontrakt.naeringsinntekt': 'Næringsinntekt',
     'kontrakt.inntektFraUtland': 'Inntekter fra utland',
     'kontrakt.andreInntekter': 'Har du andre inntekter?',
+    'kontrakt.andreInntekterNesteAar': 'Kommer du til å ha andre inntekter?',
     'kontrakt.sumAndreInntekter': 'Sum andre inntekter',
     'kontrakt.andreInntekterBeskrivelse': 'Hva slags inntekter?',
     'kontrakt.paavirkeInntekt': 'Er det noe du vet om i dag som kan påvirke inntekten din fremover?',

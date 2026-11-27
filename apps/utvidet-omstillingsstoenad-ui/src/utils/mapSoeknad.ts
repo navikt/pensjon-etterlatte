@@ -1,6 +1,7 @@
 import { ISoeknad } from '../context/soknad/soknad'
 import { Language } from '../i18n'
 import { Inntekt, Person, Samboer, SituasjonenDinKladd } from '../typer/skjema'
+import { erMellomOktoberogDesember } from './dato'
 import { erGyldigBeloep, normaliserBeloep } from './inntekt'
 
 const paakrevd = <T>(verdi: T | undefined, felt: string): T => {
@@ -57,6 +58,8 @@ export const mapSoeknad = (soeknad: ISoeknad, soeker: Person, imageTag: string, 
             : undefined
     const andre = inntekt.andreInntekter
     const endring = inntekt.noeSomKanPaavirkeInntekten
+    const andreNesteAar = inntekt.andreInntekterNesteAar
+    const endringNesteAar = inntekt.noeSomKanPaavirkeInntektenNesteAar
 
     return {
         type: 'UTVIDET_OMSTILLINGSSTOENAD' as const,
@@ -157,6 +160,73 @@ export const mapSoeknad = (soeknad: ISoeknad, soeker: Person, imageTag: string, 
                     : {}),
             },
         },
+        ...(erMellomOktoberogDesember()
+            ? {
+                  inntektNesteAar: {
+                      arbeidsinntekt: fritekst(
+                          'arbeidsinntekt',
+                          beloep(paakrevd(inntekt.arbeidsinntektNesteAar, 'arbeidsinntektNesteAar'))
+                      ),
+                      naeringsinntekt: {
+                          inntekt: fritekst(
+                              'naeringsinntekt',
+                              beloep(paakrevd(inntekt.naeringsinntektNesteAar, 'naeringsinntektNesteAar'))
+                          ),
+                      },
+                      afpInntekt: null,
+                      inntektFraUtland: fritekst(
+                          'inntektFraUtland',
+                          beloep(paakrevd(inntekt.inntektFraUtlandNesteAar, 'inntektFraUtlandNesteAar'))
+                      ),
+                      andreInntekter: {
+                          valg: valg(
+                              'andreInntekterNesteAar',
+                              paakrevd(andreNesteAar?.valg, 'andreInntekterNesteAar.valg')
+                          ),
+                          ...(andreNesteAar?.valg === 'JA'
+                              ? {
+                                    inntekt: fritekst(
+                                        'sumAndreInntekter',
+                                        beloep(paakrevd(andreNesteAar.inntekt, 'andreInntekterNesteAar.inntekt'))
+                                    ),
+                                    beskrivelse: fritekst(
+                                        'andreInntekterBeskrivelse',
+                                        paakrevd(andreNesteAar.beskrivelse, 'andreInntekterNesteAar.beskrivelse')
+                                    ),
+                                }
+                              : {}),
+                      },
+                      noeSomKanPaavirkeInntekten: {
+                          valg: valg(
+                              'paavirkeInntekt',
+                              paakrevd(endringNesteAar?.valg, 'noeSomKanPaavirkeInntektenNesteAar.valg')
+                          ),
+                          ...(endringNesteAar?.valg === 'JA'
+                              ? {
+                                    grunnTilPaavirkelseAvInntekt: valg(
+                                        'grunnTilPaavirkelseAvInntekt',
+                                        paakrevd(
+                                            endringNesteAar.grunnTilPaavirkelseAvInntekt,
+                                            'noeSomKanPaavirkeInntektenNesteAar.grunnTilPaavirkelseAvInntekt'
+                                        )
+                                    ),
+                                    ...(endringNesteAar.grunnTilPaavirkelseAvInntekt === 'ANNEN_GRUNN'
+                                        ? {
+                                              beskrivelse: fritekst(
+                                                  'endringBeskrivelse',
+                                                  paakrevd(
+                                                      endringNesteAar.beskrivelse,
+                                                      'noeSomKanPaavirkeInntektenNesteAar.beskrivelse'
+                                                  )
+                                              ),
+                                          }
+                                        : {}),
+                                }
+                              : {}),
+                      },
+                  },
+              }
+            : {}),
         utbetalingsInformasjon: null,
     }
 }

@@ -153,6 +153,7 @@ export default {
     'kontrakt.naeringsinntekt': 'Income from self-employment',
     'kontrakt.inntektFraUtland': 'Income from abroad',
     'kontrakt.andreInntekter': 'Do you have other income?',
+    'kontrakt.andreInntekterNesteAar': 'Will you have other income?',
     'kontrakt.sumAndreInntekter': 'Total other income',
     'kontrakt.andreInntekterBeskrivelse': 'What type of income?',
     'kontrakt.paavirkeInntekt': 'Are you aware of anything today that may affect your future income?',

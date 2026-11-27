@@ -87,6 +87,8 @@ const kvittering = () => screen.findByRole('heading', { name: i18n.t('soeknadKvi
 
 beforeEach(async () => {
     vi.clearAllMocks()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 8, 30, 12))
     await i18n.changeLanguage('nb')
     sendSoeknad.mockResolvedValue(200)
     lagreKladd.mockImplementation(async (soeknad) => soeknad)
@@ -152,6 +154,23 @@ describe('Innsending fra oppsummering', () => {
         beforeEach(() => {
             vi.useFakeTimers({ toFake: ['Date'] })
             vi.setSystemTime(new Date(2026, 9, 1))
+        })
+
+        it.each(['nb', 'nn', 'en'])('sender begge års inntekt fra oppsummeringen på %s', async (spraak) => {
+            await i18n.changeLanguage(spraak)
+            setup({ ...medNesteAar, spraak })
+            fireEvent.click(screen.getByRole('button', { name: i18n.t('knapp.sendSoeknad') }))
+            await kvittering()
+            const kontrakt = sendSoeknad.mock.calls[0][0].soeknader[0]
+            expect(kontrakt.inntekt.arbeidsinntekt.svar.innhold).toBe('250000')
+            expect(kontrakt.inntektNesteAar).toMatchObject({
+                arbeidsinntekt: { svar: { innhold: '345000' } },
+                andreInntekter: {
+                    valg: { spoersmaal: i18n.t('inntekt.nesteAar.andreInntekter') },
+                    inntekt: { svar: { innhold: '4000' } },
+                },
+                noeSomKanPaavirkeInntekten: { beskrivelse: { svar: { innhold: 'Ny jobb neste år' } } },
+            })
         })
 
         it.each(['nb', 'nn', 'en'])('viser begge år med riktige spørsmål og formaterte beløp på %s', async (spraak) => {

@@ -134,7 +134,11 @@ Feltene lagres separat i kladden som `arbeidsinntektNesteAar`, `naeringsinntektN
 
 Utenfor oktober–desember skal neste års felt verken vises eller valideres. Eventuelle verdier fra kladden fjernes ved lagring av inntektssteget og vises ikke i oppsummeringen utenfor perioden.
 
-Denne endringen gjelder bare frontend: neste års svar lagres i kladd og vises i en egen oppsummeringsseksjon med «Endre svar». Kontrakt, mottak og PDF må utvides i en senere endring. Inntil da sender kontraktmappingen bare inneværende år.
+Neste års svar lagres i kladd og vises i en egen oppsummeringsseksjon med «Endre svar». Kontrakten beholder `inntekt: ForventetInntektIAar` for inneværende år og legger til `inntektNesteAar: ForventetInntektTilNesteAar? = null`. Eksisterende søknader uten det nye feltet kan fortsatt leses. Versjon og PDF-template er uendret.
+
+Frontendmappingen sender `inntektNesteAar` i oktober–desember og krever da alle beløp, radiovalg og aktuelle oppfølgingssvar. Beløp normaliseres på samme måte som for inneværende år. Skjulte oppfølgingssvar utelates. Utenfor perioden utelates hele `inntektNesteAar`, selv om kladden inneholder gamle verdier. Spørsmål og svar sendes på valgt språk, med «Kommer du til å ha andre inntekter?» for neste år.
+
+Fellesbiblioteket må publiseres og mottaket oppdateres før frontendendringen tas i bruk. PDF-en må utvides før neste års svar følger med i det journalførte dokumentet.
 
 ---
 

@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ISoeknad, tomSoeknad } from '../context/soknad/soknad'
 import { Language } from '../i18n'
 import en from '../locales/en'
 import nb from '../locales/nb'
 import nn from '../locales/nn'
-import { SituasjonenDinKladd, Skjema, UtdanningOgTiltakKladd } from '../typer/skjema'
+import { Inntekt, SituasjonenDinKladd, Skjema, UtdanningOgTiltakKladd } from '../typer/skjema'
 import utdanning from './fixtures/utvidet_omstillingsstoenad.json'
 import samboer from './fixtures/utvidet_omstillingsstoenad_ny_samboer.json'
 import tiltak from './fixtures/utvidet_omstillingsstoenad_tiltak.json'
@@ -34,21 +34,190 @@ const kladd = (skjema: Skjema = grunnlag): ISoeknad => ({
     skjema,
 })
 
+const nesteAar: Inntekt = {
+    ...grunnlag.inntekt!,
+    arbeidsinntektNesteAar: '345 000',
+    naeringsinntektNesteAar: '10 000',
+    inntektFraUtlandNesteAar: '2 000',
+    andreInntekterNesteAar: { valg: 'JA', inntekt: '30 000', beskrivelse: 'Utleie' },
+    noeSomKanPaavirkeInntektenNesteAar: {
+        valg: 'JA',
+        grunnTilPaavirkelseAvInntekt: 'ANNEN_GRUNN',
+        beskrivelse: 'Ny jobb',
+    },
+}
+
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 8, 30, 12))
+})
+afterEach(() => vi.useRealTimers())
+
 describe('Mapping til kontrakten i felles', () => {
-    it('beholder dagens kontrakt uten neste-årsfelt inntil kontrakten utvides', () => {
-        const state = kladd({
-            ...grunnlag,
-            inntekt: {
-                ...grunnlag.inntekt!,
-                arbeidsinntektNesteAar: '300000',
-                naeringsinntektNesteAar: '0',
-                inntektFraUtlandNesteAar: '0',
-                andreInntekterNesteAar: { valg: 'NEI' },
-                noeSomKanPaavirkeInntektenNesteAar: { valg: 'NEI' },
-            },
+    it.each([new Date(2026, 8, 30, 23, 59), new Date(2027, 0, 1), new Date(2027, 8, 30)])(
+        'utelater neste års inntekt utenfor perioden (%s), uten å endre kladden',
+        (dato) => {
+            vi.setSystemTime(dato)
+            const state = kladd({ ...grunnlag, inntekt: nesteAar })
+            expect(mapSoeknad(state, person, 'abc123', tekst)).toEqual(mapSoeknad(kladd(), person, 'abc123', tekst))
+            expect(mapSoeknad(state, person, 'abc123', tekst)).not.toHaveProperty('inntektNesteAar')
+            expect(state.skjema.inntekt?.arbeidsinntektNesteAar).toBe('345 000')
+        }
+    )
+
+    describe('Neste års inntekt i kontrakten', () => {
+        beforeEach(() => vi.setSystemTime(new Date(2026, 9, 1)))
+
+        it.each([new Date(2026, 9, 1), new Date(2026, 11, 31, 23, 59), new Date(2027, 9, 1)])(
+            'mapper begge år separat og normaliserer alle beløp (%s)',
+            (dato) => {
+                vi.setSystemTime(dato)
+                const resultat = mapSoeknad(kladd({ ...grunnlag, inntekt: nesteAar }), person, 'abc123', tekst)
+                expect(resultat.inntekt.arbeidsinntekt.svar.innhold).toBe('250000')
+                expect(resultat.inntektNesteAar).toEqual({
+                    arbeidsinntekt: { spoersmaal: tekst('kontrakt.arbeidsinntekt'), svar: { innhold: '345000' } },
+                    naeringsinntekt: {
+                        inntekt: { spoersmaal: tekst('kontrakt.naeringsinntekt'), svar: { innhold: '10000' } },
+                    },
+                    afpInntekt: null,
+                    inntektFraUtland: { spoersmaal: tekst('kontrakt.inntektFraUtland'), svar: { innhold: '2000' } },
+                    andreInntekter: {
+                        valg: {
+                            spoersmaal: tekst('kontrakt.andreInntekterNesteAar'),
+                            svar: { verdi: 'JA', innhold: 'Ja' },
+                        },
+                        inntekt: { spoersmaal: tekst('kontrakt.sumAndreInntekter'), svar: { innhold: '30000' } },
+                        beskrivelse: {
+                            spoersmaal: tekst('kontrakt.andreInntekterBeskrivelse'),
+                            svar: { innhold: 'Utleie' },
+                        },
+                    },
+                    noeSomKanPaavirkeInntekten: {
+                        valg: { spoersmaal: tekst('kontrakt.paavirkeInntekt'), svar: { verdi: 'JA', innhold: 'Ja' } },
+                        grunnTilPaavirkelseAvInntekt: {
+                            spoersmaal: tekst('kontrakt.grunnTilPaavirkelseAvInntekt'),
+                            svar: { verdi: 'ANNEN_GRUNN', innhold: tekst('kontrakt.ANNEN_GRUNN') },
+                        },
+                        beskrivelse: { spoersmaal: tekst('kontrakt.endringBeskrivelse'), svar: { innhold: 'Ny jobb' } },
+                    },
+                })
+            }
+        )
+
+        it.each(['NEI', 'VET_IKKE'] as const)('utelater skjulte oppfølgingssvar ved %s', (valg) => {
+            const resultat = mapSoeknad(
+                kladd({
+                    ...grunnlag,
+                    inntekt: {
+                        ...nesteAar,
+                        andreInntekterNesteAar: { ...nesteAar.andreInntekterNesteAar, valg },
+                        noeSomKanPaavirkeInntektenNesteAar: { ...nesteAar.noeSomKanPaavirkeInntektenNesteAar, valg },
+                    },
+                }),
+                person,
+                'abc123',
+                tekst
+            )
+            expect(resultat.inntektNesteAar?.andreInntekter).toEqual({ valg: expect.any(Object) })
+            expect(resultat.inntektNesteAar?.noeSomKanPaavirkeInntekten).toEqual({ valg: expect.any(Object) })
         })
-        expect(mapSoeknad(state, person, 'abc123', tekst)).toEqual(mapSoeknad(kladd(), person, 'abc123', tekst))
-        expect(state.skjema.inntekt?.arbeidsinntektNesteAar).toBe('300000')
+
+        it('utelater beskrivelse når inntektsendringen ikke har annen grunn', () => {
+            const resultat = mapSoeknad(
+                kladd({
+                    ...grunnlag,
+                    inntekt: {
+                        ...nesteAar,
+                        noeSomKanPaavirkeInntektenNesteAar: {
+                            valg: 'JA',
+                            grunnTilPaavirkelseAvInntekt: 'BYTTE_AV_JOBB',
+                            beskrivelse: 'Gammelt svar',
+                        },
+                    },
+                }),
+                person,
+                'abc123',
+                tekst
+            )
+            expect(resultat.inntektNesteAar?.noeSomKanPaavirkeInntekten).not.toHaveProperty('beskrivelse')
+        })
+
+        it.each([
+            'arbeidsinntektNesteAar',
+            'naeringsinntektNesteAar',
+            'inntektFraUtlandNesteAar',
+            'andreInntekterNesteAar',
+            'noeSomKanPaavirkeInntektenNesteAar',
+        ] as const)('avviser manglende %s i perioden', (felt) => {
+            expect(() =>
+                mapSoeknad(
+                    kladd({
+                        ...grunnlag,
+                        inntekt: { ...nesteAar, [felt]: undefined },
+                    }),
+                    person,
+                    'abc123',
+                    tekst
+                )
+            ).toThrow(felt)
+        })
+
+        it.each(['arbeidsinntektNesteAar', 'naeringsinntektNesteAar', 'inntektFraUtlandNesteAar'] as const)(
+            'avviser ugyldige beløp i %s',
+            (felt) => {
+                for (const verdi of [' ', '-1', '1.5', '1,5', '1e3', 'abc']) {
+                    expect(() =>
+                        mapSoeknad(
+                            kladd({
+                                ...grunnlag,
+                                inntekt: { ...nesteAar, [felt]: verdi },
+                            }),
+                            person,
+                            'abc123',
+                            tekst
+                        )
+                    ).toThrow('Beløp må være et heltall')
+                }
+            }
+        )
+
+        it.each<Partial<Inntekt>>([
+            { andreInntekterNesteAar: {} },
+            { andreInntekterNesteAar: { valg: 'JA' } },
+            { andreInntekterNesteAar: { valg: 'JA', inntekt: '0' } },
+            { noeSomKanPaavirkeInntektenNesteAar: {} },
+            { noeSomKanPaavirkeInntektenNesteAar: { valg: 'JA' } },
+            { noeSomKanPaavirkeInntektenNesteAar: { valg: 'JA', grunnTilPaavirkelseAvInntekt: 'ANNEN_GRUNN' } },
+        ])('avviser ubesvarte valg og påkrevde oppfølgingsfelt %j', (felt) => {
+            expect(() =>
+                mapSoeknad(
+                    kladd({
+                        ...grunnlag,
+                        inntekt: { ...nesteAar, ...felt },
+                    }),
+                    person,
+                    'abc123',
+                    tekst
+                )
+            ).toThrow('Mangler påkrevd felt')
+        })
+
+        it.each([
+            [Language.NORSK_BOKMAAL, nb],
+            [Language.NORSK_NYNORSK, nn],
+            [Language.ENGELSK, en],
+        ] as const)('bruker neste års spørsmål på %s', (spraak, locale) => {
+            const resultat = mapSoeknad(
+                { ...kladd({ ...grunnlag, inntekt: nesteAar }), spraak },
+                person,
+                'abc123',
+                (key) => locale[key as keyof typeof locale]
+            )
+            expect(resultat.inntektNesteAar?.andreInntekter.valg).toEqual({
+                spoersmaal: locale['inntekt.nesteAar.andreInntekter'],
+                svar: { verdi: 'JA', innhold: locale['kontrakt.JA'] },
+            })
+        })
     })
     it('Mapper utdanning til eksempel-JSON uten kladdmetadata', () => {
         const state = kladd({
