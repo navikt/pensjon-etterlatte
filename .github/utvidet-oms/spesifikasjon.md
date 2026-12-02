@@ -138,7 +138,11 @@ Neste års svar lagres i kladd og vises i en egen oppsummeringsseksjon med «End
 
 Frontendmappingen sender `inntektNesteAar` i oktober–desember og krever da alle beløp, radiovalg og aktuelle oppfølgingssvar. Beløp normaliseres på samme måte som for inneværende år. Skjulte oppfølgingssvar utelates. Utenfor perioden utelates hele `inntektNesteAar`, selv om kladden inneholder gamle verdier. Spørsmål og svar sendes på valgt språk, med «Kommer du til å ha andre inntekter?» for neste år.
 
-Fellesbiblioteket må publiseres og mottaket oppdateres før frontendendringen tas i bruk. PDF-en må utvides før neste års svar følger med i det journalførte dokumentet.
+Kontrakten er publisert med taggen `common.2026.11.27-12.04.24b609e286d5`. Versjonskatalogene i `pensjon-etterlatte` og `pensjon-etterlatte-saksbehandling` er oppdatert lokalt til Maven-versjonen `2026.11.27-12.04.24b609e286d5`.
+
+Typst-malen `utvidet_omstillingsstoenad_v1` i `ey-pdfgenrs` viser en egen bolk for neste års inntekt når `inntektNesteAar` finnes i søknaden. Da heter bolkene «Forventet inntekt i år» og «Forventet inntekt neste år», med oversettelser på nn/en. Spørsmål og svar hentes fra kontrakten. Begge år følger de samme reglene for oppfølgingssvar. Uten neste års felt, eller med eksplisitt `null`, beholder PDF-en dagens inntektsbolk. PDF-en bruker søknadens innhold, ikke datoen dokumentet genereres.
+
+Oppdatert `ey-pdfgenrs`, mottak og Gjenny må deployes før neste års inntekt tas i bruk gjennom hele løpet. Innsending til journalført PDF må fortsatt verifiseres i dev.
 
 ---
 

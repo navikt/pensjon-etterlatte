@@ -1,6 +1,5 @@
 package soeknad
 
-import tools.jackson.databind.JsonNode
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.beInstanceOf
@@ -11,14 +10,19 @@ import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import no.nav.etterlatte.UtkastPubliserer
 import no.nav.etterlatte.adressebeskyttelse.AdressebeskyttelseService
+import no.nav.etterlatte.libs.common.innsendtsoeknad.ForventetInntektTilNesteAar
+import no.nav.etterlatte.libs.common.innsendtsoeknad.common.FritekstSvar
+import no.nav.etterlatte.libs.common.innsendtsoeknad.common.Opplysning
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.SoeknadRequest
 import no.nav.etterlatte.libs.common.person.Foedselsnummer
 import no.nav.etterlatte.libs.utils.test.InnsendtSoeknadFixtures
 import no.nav.etterlatte.mapper
 import no.nav.etterlatte.soeknad.SoeknadConflictException
 import no.nav.etterlatte.soeknad.SoeknadService
+import no.nav.etterlatte.toJson
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
+import tools.jackson.databind.JsonNode
 import kotlin.random.Random
 
 internal class SoeknadServiceTest {
@@ -31,6 +35,36 @@ internal class SoeknadServiceTest {
 
     private val service = SoeknadService(mockRepository, mockUtkastPubliserer, mockAdressebeskyttelseService)
     private val kilde = "barnepensjon-ui"
+
+    @Test
+    fun `Neste aars inntekt bevares ved mottak og lagring av utvidet OMS`() {
+        val soeknad =
+            InnsendtSoeknadFixtures.utvidetOmstillingsstoenad().copy(
+                inntektNesteAar =
+                    ForventetInntektTilNesteAar(
+                        arbeidsinntekt = Opplysning(FritekstSvar("345000")),
+                        naeringsinntekt = null,
+                        afpInntekt = null,
+                        inntektFraUtland = null,
+                        andreInntekter = null,
+                        noeSomKanPaavirkeInntekten = null,
+                    ),
+            )
+        val request = mapper.readValue("""{"soeknader":[${soeknad.toJson()}]}""", SoeknadRequest::class.java)
+        every { mockRepository.finnKladd(any(), any()) } returns null
+        every { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any()) } returns Unit
+        every { mockRepository.ferdigstillSoeknad(any()) } answers {
+            val payload = mapper.readTree(firstArg<UlagretSoeknad>().payload)
+            payload["inntekt"]["arbeidsinntekt"]["svar"]["innhold"].textValue() shouldBe "240000"
+            payload["inntektNesteAar"]["arbeidsinntekt"]["svar"]["innhold"].textValue() shouldBe "345000"
+            1
+        }
+
+        runBlocking {
+            service.sendSoeknad(soeknad.innsender.foedselsnummer.svar, request, "utvidet-omstillingsstoenad-ui")
+        } shouldBe true
+        verify(exactly = 1) { mockRepository.ferdigstillSoeknad(any()) }
+    }
 
     @Test
     fun `Gyldige søknader lagres OK som forventet`() {
