@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Inntekt } from '../typer/skjema'
 import { erGyldigBeloep, formaterBeloep, klargjoerInntekt, normaliserBeloep } from './inntekt'
 
@@ -26,6 +26,11 @@ describe('Beløp', () => {
 })
 
 describe('Klargjøring av inntektssteget', () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date(2026, 9, 1))
+    })
+    afterEach(() => vi.useRealTimers())
     const inntekt: Inntekt = {
         arbeidsinntekt: '100 000',
         naeringsinntekt: '0',
@@ -84,4 +89,74 @@ describe('Klargjøring av inntektssteget', () => {
         expect(resultat.andreInntekter.valg).toBeUndefined()
         expect(resultat.noeSomKanPaavirkeInntekten.valg).toBeUndefined()
     })
+
+    const nesteAar = {
+        arbeidsinntektNesteAar: '300 000',
+        naeringsinntektNesteAar: '10 000',
+        inntektFraUtlandNesteAar: '20 000',
+        andreInntekterNesteAar: { valg: 'JA', inntekt: '2 000', beskrivelse: 'Utleie neste år' },
+        noeSomKanPaavirkeInntektenNesteAar: {
+            valg: 'JA',
+            grunnTilPaavirkelseAvInntekt: 'ANNEN_GRUNN',
+            beskrivelse: 'Ny jobb',
+        },
+    } satisfies Partial<Inntekt>
+
+    it('normaliserer beløp for neste år uten å endre originalen', () => {
+        const resultat = klargjoerInntekt({ ...inntekt, ...nesteAar })
+        expect(resultat).toMatchObject({
+            arbeidsinntektNesteAar: '300000',
+            naeringsinntektNesteAar: '10000',
+            inntektFraUtlandNesteAar: '20000',
+            andreInntekterNesteAar: { ...nesteAar.andreInntekterNesteAar, inntekt: '2000' },
+            noeSomKanPaavirkeInntektenNesteAar: nesteAar.noeSomKanPaavirkeInntektenNesteAar,
+        })
+        expect(nesteAar.arbeidsinntektNesteAar).toBe('300 000')
+    })
+
+    it.each(['NEI', 'VET_IKKE'] as const)('fjerner skjulte svar neste år ved %s', (valg) => {
+        const resultat = klargjoerInntekt({
+            ...inntekt,
+            ...nesteAar,
+            andreInntekterNesteAar: { ...nesteAar.andreInntekterNesteAar, valg },
+            noeSomKanPaavirkeInntektenNesteAar: { ...nesteAar.noeSomKanPaavirkeInntektenNesteAar, valg },
+        })
+        expect(resultat.andreInntekterNesteAar).toEqual({ valg })
+        expect(resultat.noeSomKanPaavirkeInntektenNesteAar).toEqual({ valg })
+    })
+
+    it('fjerner beskrivelse neste år når grunnen ikke er annen', () => {
+        const resultat = klargjoerInntekt({
+            ...inntekt,
+            ...nesteAar,
+            noeSomKanPaavirkeInntektenNesteAar: {
+                ...nesteAar.noeSomKanPaavirkeInntektenNesteAar,
+                grunnTilPaavirkelseAvInntekt: 'BYTTE_AV_JOBB',
+            },
+        })
+        expect(resultat.noeSomKanPaavirkeInntektenNesteAar).toEqual({
+            valg: 'JA',
+            grunnTilPaavirkelseAvInntekt: 'BYTTE_AV_JOBB',
+        })
+    })
+
+    it('beholder ubesvarte neste-årsspørsmål i kladden', () => {
+        const resultat = klargjoerInntekt({
+            ...inntekt,
+            arbeidsinntektNesteAar: '',
+            andreInntekterNesteAar: {},
+            noeSomKanPaavirkeInntektenNesteAar: {},
+        })
+        expect(resultat.arbeidsinntektNesteAar).toBe('')
+        expect(resultat.andreInntekterNesteAar).toEqual({ valg: undefined })
+        expect(resultat.noeSomKanPaavirkeInntektenNesteAar).toEqual({ valg: undefined })
+    })
+
+    it.each([new Date(2026, 8, 30), new Date(2027, 0, 1)])(
+        'fjerner alle neste-årssvar utenfor perioden på %s',
+        (dato) => {
+            vi.setSystemTime(dato)
+            expect(klargjoerInntekt({ ...inntekt, ...nesteAar })).toEqual(klargjoerInntekt(inntekt))
+        }
+    )
 })

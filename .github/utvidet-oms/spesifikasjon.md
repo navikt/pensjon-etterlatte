@@ -112,7 +112,7 @@ Samme spørsmål som i OMS-søknaden (`ForventetInntektIAar`), men uten AFP. Gje
 |------|------|-----------|------------|----------|
 | Arbeidsinntekt og andre utbetalinger (med ReadMore) | Beløp | Alltid | Påkrevd | `inntekt.arbeidsinntekt` |
 | Næringsinntekt (med ReadMore) | Beløp, standard 0 | Alltid | Påkrevd | `inntekt.naeringsinntekt.inntekt` |
-| Inntekter fra utland («Inntektene skal oppgis i norske kroner.», med ReadMore) | Beløp, standard 0 | Alltid | Påkrevd | `inntekt.inntektFraUtland` |
+| Inntekter fra utland (med ReadMore) | Beløp, standard 0 | Alltid | Påkrevd | `inntekt.inntektFraUtland` |
 | Har du andre inntekter? | Radio: Ja / Nei / Vet ikke | Alltid | Påkrevd | `inntekt.andreInntekter.valg` |
 | Sum andre inntekter | Beløp | Andre inntekter = Ja | Påkrevd | `inntekt.andreInntekter.inntekt` |
 | Hva slags inntekter? | Textarea | Andre inntekter = Ja | Påkrevd, ikke bare mellomrom, maks 1000 tegn | `inntekt.andreInntekter.beskrivelse` |
@@ -126,6 +126,24 @@ ReadMore-innholdet til de tre beløpsfeltene følger OMS-søknaden på nb/nn/en.
 
 Oppfølgingsverdier fjernes også fra kladdens standardverdier når et felt skjules. Hvis feltet vises igjen i samme steg, skal det være tomt. Forrige steg og Fortsett senere kan lagre ubesvarte spørsmål uten å sette et svar.
 
+### Forventet inntekt neste år
+
+Fra og med 1. oktober til og med 31. desember hvert år vises en egen seksjon etter inneværende år, med samme utforming og ReadMore-innhold. Ingressen er «Oppgi hvor mye du forventer å tjene neste år, fra januar til desember. Beløpet skal være før skatt og oppgis i norske kroner.» Spørsmålet om andre inntekter er «Kommer du til å ha andre inntekter?». De øvrige spørsmålene og valideringsreglene er som for inneværende år.
+
+Feltene lagres separat i kladden som `arbeidsinntektNesteAar`, `naeringsinntektNesteAar`, `inntektFraUtlandNesteAar`, `andreInntekterNesteAar` og `noeSomKanPaavirkeInntektenNesteAar`. De tre beløpene har standardverdi 0, som i skissen. Alle tre beløp og begge radiovalg er påkrevd før Neste når seksjonen vises. Oppfølgingsfeltene er påkrevd etter samme regler som inneværende år og fjernes når de skjules. Kladd kan fortsatt være ufullstendig.
+
+Utenfor oktober–desember skal neste års felt verken vises eller valideres. Eventuelle verdier fra kladden fjernes ved lagring av inntektssteget og vises ikke i oppsummeringen utenfor perioden.
+
+Neste års svar lagres i kladd og vises som en egen svargruppe under «Inntekt» i oppsummeringen, sammen med inneværende år og én felles «Endre svar»-lenke. Kontrakten beholder `inntekt: ForventetInntektIAar` for inneværende år og legger til `inntektNesteAar: ForventetInntektTilNesteAar? = null`. Eksisterende søknader uten det nye feltet kan fortsatt leses. Versjon og PDF-template er uendret.
+
+Frontendmappingen sender `inntektNesteAar` i oktober–desember og krever da alle beløp, radiovalg og aktuelle oppfølgingssvar. Beløp normaliseres på samme måte som for inneværende år. Skjulte oppfølgingssvar utelates. Utenfor perioden utelates hele `inntektNesteAar`, selv om kladden inneholder gamle verdier. Spørsmål og svar sendes på valgt språk, med «Kommer du til å ha andre inntekter?» for neste år.
+
+Kontrakten er publisert med taggen `common.2026.11.27-12.04.24b609e286d5`. Versjonskatalogene i `pensjon-etterlatte` og `pensjon-etterlatte-saksbehandling` er oppdatert lokalt til Maven-versjonen `2026.11.27-12.04.24b609e286d5`.
+
+Typst-malen `utvidet_omstillingsstoenad_v1` i `ey-pdfgenrs` viser en egen bolk for neste års inntekt når `inntektNesteAar` finnes i søknaden. Da heter bolkene «Forventet inntekt i år» og «Forventet inntekt neste år», med oversettelser på nn/en. Spørsmål og svar hentes fra kontrakten. Begge år følger de samme reglene for oppfølgingssvar. Uten neste års felt, eller med eksplisitt `null`, beholder PDF-en dagens inntektsbolk. PDF-en bruker søknadens innhold, ikke datoen dokumentet genereres.
+
+Oppdatert `ey-pdfgenrs`, mottak og Gjenny må deployes før neste års inntekt tas i bruk gjennom hele løpet. Innsending til journalført PDF må fortsatt verifiseres i dev.
+
 ---
 
 ## Steg 6 – Dokumentasjon (WIP)
@@ -138,6 +156,7 @@ Tom side med tittel og navigasjon inntil Å4 er avklart. Ingen felt og ingen kon
 
 - **Veilederboble:** «Nå kan du se over at alt er riktig før du sender inn søknaden. Du kan endre opplysningene hvis de er feil. Når du har sendt inn søknaden kommer du til en kvitteringsside med informasjon om veien videre.»
 - **Seksjoner** (Aksel `FormSummary`): Personopplysninger (lenke til Folkeregisteret, ikke «Endre svar») · Situasjonen din i dag · Utdannelse og tiltak · Inntekt · Dokumenter. Hver seksjon unntatt Personopplysninger har «Endre svar», som fører til steget.
+- Under «Inntekt» grupperes svarene som «Forventet inntekt i år» og, i oktober–desember når neste års svar finnes, «Forventet inntekt neste år». Gruppene bruker `FormSummary.Answer` med `Label` og `Value`, og en nestet `FormSummary.Answers` i hver `Value`, etter Aksels mønster for grouped answers. Seksjonen har én felles «Endre svar»-lenke til inntektssteget.
 - **Visning:** Bare felt som er besvart vises. Spørsmålstekstene er de samme som i steget (Å6). Datoer vises som «Fra dd.mm.åååå / Til dd.mm.åååå», og beløp med tusenskille.
 - **Under seksjonene:** «Sist lagret: {dato} kl. {tid}»
 - **Knapper:** `Forrige steg`, `Send søknad`, `Fortsett senere` og `Slett søknaden`

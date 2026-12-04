@@ -1,7 +1,12 @@
 export default {
+    'inntekt.innevaerendeAar.tittel': 'Expected income this year',
+    'inntekt.nesteAar.tittel': 'Expected income next year',
+    'inntekt.nesteAar.ingress':
+        'State how much you expect to earn next year, from January to December. Enter the amount before tax in Norwegian kroner.',
+    'inntekt.nesteAar.andreInntekter': 'Will you have other income?',
+    'inntekt.nesteAar.feil.andreInntekter': 'Answer whether you will have other income',
     'inntekt.ingress':
         'State how much you expect to earn this year, from January to December. Enter the amount before tax in Norwegian kroner.',
-    'inntekt.utlandBeskrivelse': 'Enter the income in Norwegian kroner.',
     'inntekt.velg': 'Select a reason',
     'inntekt.feil.beloep': 'Enter a whole number that is 0 or higher',
     'inntekt.feil.paakrevdBeloep': 'You must enter an amount for {{felt}}. If you do not have {{felt}}, enter 0.',
@@ -148,6 +153,7 @@ export default {
     'kontrakt.naeringsinntekt': 'Income from self-employment',
     'kontrakt.inntektFraUtland': 'Income from abroad',
     'kontrakt.andreInntekter': 'Do you have other income?',
+    'kontrakt.andreInntekterNesteAar': 'Will you have other income?',
     'kontrakt.sumAndreInntekter': 'Total other income',
     'kontrakt.andreInntekterBeskrivelse': 'What type of income?',
     'kontrakt.paavirkeInntekt': 'Are you aware of anything today that may affect your future income?',

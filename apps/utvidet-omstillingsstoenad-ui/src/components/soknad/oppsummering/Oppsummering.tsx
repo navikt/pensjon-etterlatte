@@ -1,8 +1,9 @@
-import { BodyLong, GuidePanel, Link, VStack } from '@navikt/ds-react'
+import { BodyLong, FormSummary, GuidePanel, Link, VStack } from '@navikt/ds-react'
 import { useTranslation } from 'react-i18next'
 import { useBrukerContext } from '../../../context/bruker/BrukerContext'
 import { useSoknadContext } from '../../../context/soknad/SoknadContext'
 import { fullAdresse } from '../../../utils/adresse'
+import { erMellomOktoberogDesember } from '../../../utils/dato'
 import { OppsummeringSeksjon } from './OppsummeringSeksjon'
 import { OppsummeringSvar } from './OppsummeringSvar'
 
@@ -35,6 +36,14 @@ export const Oppsummering = () => {
     const situasjonenDin = soeknad.skjema.situasjonenDinIDag
     const utdanningOgTiltak = soeknad.skjema.utdanningOgTiltak
     const inntekt = soeknad.skjema.inntekt
+    const visInntektNesteAar =
+        erMellomOktoberogDesember() &&
+        !!inntekt &&
+        (inntekt.arbeidsinntektNesteAar !== undefined ||
+            inntekt.naeringsinntektNesteAar !== undefined ||
+            inntekt.inntektFraUtlandNesteAar !== undefined ||
+            inntekt.andreInntekterNesteAar !== undefined ||
+            inntekt.noeSomKanPaavirkeInntektenNesteAar !== undefined)
     const periode =
         utdanningOgTiltak?.utdanning?.startDato && utdanningOgTiltak?.utdanning?.sluttDato
             ? `${t('oppsummering.periode.fra')} ${visningsdato(utdanningOgTiltak.utdanning.startDato, locale)} \n ${t('oppsummering.periode.til')} ${visningsdato(utdanningOgTiltak.utdanning.sluttDato, locale)}`
@@ -164,54 +173,165 @@ export const Oppsummering = () => {
             </OppsummeringSeksjon>
 
             <OppsummeringSeksjon tittel={t('skjema.inntekt')} endrePath="inntekt">
-                <OppsummeringSvar
-                    spoersmaal={t('kontrakt.arbeidsinntekt')}
-                    svar={inntekt?.arbeidsinntekt ? visningsbeloep(inntekt.arbeidsinntekt, locale) : undefined}
-                />
-                <OppsummeringSvar
-                    spoersmaal={t('kontrakt.naeringsinntekt')}
-                    svar={inntekt?.naeringsinntekt ? visningsbeloep(inntekt.naeringsinntekt, locale) : undefined}
-                />
-                <OppsummeringSvar
-                    spoersmaal={t('kontrakt.inntektFraUtland')}
-                    svar={inntekt?.inntektFraUtland ? visningsbeloep(inntekt.inntektFraUtland, locale) : undefined}
-                />
-                <OppsummeringSvar
-                    spoersmaal={t('kontrakt.andreInntekter')}
-                    svar={inntekt?.andreInntekter?.valg ? t(`kontrakt.${inntekt.andreInntekter.valg}`) : undefined}
-                />
-                <OppsummeringSvar
-                    spoersmaal={t('kontrakt.sumAndreInntekter')}
-                    svar={
-                        inntekt?.andreInntekter?.inntekt
-                            ? visningsbeloep(inntekt.andreInntekter.inntekt, locale)
-                            : undefined
-                    }
-                />
-                <OppsummeringSvar
-                    spoersmaal={t('kontrakt.andreInntekterBeskrivelse')}
-                    svar={inntekt?.andreInntekter?.beskrivelse}
-                />
-                <OppsummeringSvar
-                    spoersmaal={t('kontrakt.paavirkeInntekt')}
-                    svar={
-                        inntekt?.noeSomKanPaavirkeInntekten?.valg
-                            ? t(`kontrakt.${inntekt.noeSomKanPaavirkeInntekten.valg}`)
-                            : undefined
-                    }
-                />
-                <OppsummeringSvar
-                    spoersmaal={t('kontrakt.grunnTilPaavirkelseAvInntekt')}
-                    svar={
-                        inntekt?.noeSomKanPaavirkeInntekten?.grunnTilPaavirkelseAvInntekt
-                            ? t(`kontrakt.${inntekt.noeSomKanPaavirkeInntekten.grunnTilPaavirkelseAvInntekt}`)
-                            : undefined
-                    }
-                />
-                <OppsummeringSvar
-                    spoersmaal={t('kontrakt.endringBeskrivelse')}
-                    svar={inntekt?.noeSomKanPaavirkeInntekten?.beskrivelse}
-                />
+                <FormSummary.Answer>
+                    <FormSummary.Label>{t('inntekt.innevaerendeAar.tittel')}</FormSummary.Label>
+                    <FormSummary.Value>
+                        <FormSummary.Answers>
+                            <OppsummeringSvar
+                                spoersmaal={t('kontrakt.arbeidsinntekt')}
+                                svar={
+                                    inntekt?.arbeidsinntekt ? visningsbeloep(inntekt.arbeidsinntekt, locale) : undefined
+                                }
+                            />
+                            <OppsummeringSvar
+                                spoersmaal={t('kontrakt.naeringsinntekt')}
+                                svar={
+                                    inntekt?.naeringsinntekt
+                                        ? visningsbeloep(inntekt.naeringsinntekt, locale)
+                                        : undefined
+                                }
+                            />
+                            <OppsummeringSvar
+                                spoersmaal={t('kontrakt.inntektFraUtland')}
+                                svar={
+                                    inntekt?.inntektFraUtland
+                                        ? visningsbeloep(inntekt.inntektFraUtland, locale)
+                                        : undefined
+                                }
+                            />
+                            <OppsummeringSvar
+                                spoersmaal={t('kontrakt.andreInntekter')}
+                                svar={
+                                    inntekt?.andreInntekter?.valg
+                                        ? t(`kontrakt.${inntekt.andreInntekter.valg}`)
+                                        : undefined
+                                }
+                            />
+                            <OppsummeringSvar
+                                spoersmaal={t('kontrakt.sumAndreInntekter')}
+                                svar={
+                                    inntekt?.andreInntekter?.inntekt
+                                        ? visningsbeloep(inntekt.andreInntekter.inntekt, locale)
+                                        : undefined
+                                }
+                            />
+                            <OppsummeringSvar
+                                spoersmaal={t('kontrakt.andreInntekterBeskrivelse')}
+                                svar={inntekt?.andreInntekter?.beskrivelse}
+                            />
+                            <OppsummeringSvar
+                                spoersmaal={t('kontrakt.paavirkeInntekt')}
+                                svar={
+                                    inntekt?.noeSomKanPaavirkeInntekten?.valg
+                                        ? t(`kontrakt.${inntekt.noeSomKanPaavirkeInntekten.valg}`)
+                                        : undefined
+                                }
+                            />
+                            <OppsummeringSvar
+                                spoersmaal={t('kontrakt.grunnTilPaavirkelseAvInntekt')}
+                                svar={
+                                    inntekt?.noeSomKanPaavirkeInntekten?.grunnTilPaavirkelseAvInntekt
+                                        ? t(
+                                              `kontrakt.${inntekt.noeSomKanPaavirkeInntekten.grunnTilPaavirkelseAvInntekt}`
+                                          )
+                                        : undefined
+                                }
+                            />
+                            <OppsummeringSvar
+                                spoersmaal={t('kontrakt.endringBeskrivelse')}
+                                svar={inntekt?.noeSomKanPaavirkeInntekten?.beskrivelse}
+                            />
+                        </FormSummary.Answers>
+                    </FormSummary.Value>
+                </FormSummary.Answer>
+
+                {visInntektNesteAar && (
+                    <FormSummary.Answer>
+                        <FormSummary.Label>{t('inntekt.nesteAar.tittel')}</FormSummary.Label>
+                        <FormSummary.Value>
+                            <FormSummary.Answers>
+                                <OppsummeringSvar
+                                    spoersmaal={t('kontrakt.arbeidsinntekt')}
+                                    svar={
+                                        inntekt.arbeidsinntektNesteAar
+                                            ? visningsbeloep(inntekt.arbeidsinntektNesteAar, locale)
+                                            : undefined
+                                    }
+                                />
+                                <OppsummeringSvar
+                                    spoersmaal={t('kontrakt.naeringsinntekt')}
+                                    svar={
+                                        inntekt.naeringsinntektNesteAar
+                                            ? visningsbeloep(inntekt.naeringsinntektNesteAar, locale)
+                                            : undefined
+                                    }
+                                />
+                                <OppsummeringSvar
+                                    spoersmaal={t('kontrakt.inntektFraUtland')}
+                                    svar={
+                                        inntekt.inntektFraUtlandNesteAar
+                                            ? visningsbeloep(inntekt.inntektFraUtlandNesteAar, locale)
+                                            : undefined
+                                    }
+                                />
+                                <OppsummeringSvar
+                                    spoersmaal={t('inntekt.nesteAar.andreInntekter')}
+                                    svar={
+                                        inntekt.andreInntekterNesteAar?.valg
+                                            ? t(`kontrakt.${inntekt.andreInntekterNesteAar.valg}`)
+                                            : undefined
+                                    }
+                                />
+                                <OppsummeringSvar
+                                    spoersmaal={t('kontrakt.sumAndreInntekter')}
+                                    svar={
+                                        inntekt.andreInntekterNesteAar?.valg === 'JA' &&
+                                        inntekt.andreInntekterNesteAar.inntekt
+                                            ? visningsbeloep(inntekt.andreInntekterNesteAar.inntekt, locale)
+                                            : undefined
+                                    }
+                                />
+                                <OppsummeringSvar
+                                    spoersmaal={t('kontrakt.andreInntekterBeskrivelse')}
+                                    svar={
+                                        inntekt.andreInntekterNesteAar?.valg === 'JA'
+                                            ? inntekt.andreInntekterNesteAar.beskrivelse
+                                            : undefined
+                                    }
+                                />
+                                <OppsummeringSvar
+                                    spoersmaal={t('kontrakt.paavirkeInntekt')}
+                                    svar={
+                                        inntekt.noeSomKanPaavirkeInntektenNesteAar?.valg
+                                            ? t(`kontrakt.${inntekt.noeSomKanPaavirkeInntektenNesteAar.valg}`)
+                                            : undefined
+                                    }
+                                />
+                                <OppsummeringSvar
+                                    spoersmaal={t('kontrakt.grunnTilPaavirkelseAvInntekt')}
+                                    svar={
+                                        inntekt.noeSomKanPaavirkeInntektenNesteAar?.valg === 'JA' &&
+                                        inntekt.noeSomKanPaavirkeInntektenNesteAar.grunnTilPaavirkelseAvInntekt
+                                            ? t(
+                                                  `kontrakt.${inntekt.noeSomKanPaavirkeInntektenNesteAar.grunnTilPaavirkelseAvInntekt}`
+                                              )
+                                            : undefined
+                                    }
+                                />
+                                <OppsummeringSvar
+                                    spoersmaal={t('kontrakt.endringBeskrivelse')}
+                                    svar={
+                                        inntekt.noeSomKanPaavirkeInntektenNesteAar?.valg === 'JA' &&
+                                        inntekt.noeSomKanPaavirkeInntektenNesteAar.grunnTilPaavirkelseAvInntekt ===
+                                            'ANNEN_GRUNN'
+                                            ? inntekt.noeSomKanPaavirkeInntektenNesteAar.beskrivelse
+                                            : undefined
+                                    }
+                                />
+                            </FormSummary.Answers>
+                        </FormSummary.Value>
+                    </FormSummary.Answer>
+                )}
             </OppsummeringSeksjon>
 
             <OppsummeringSeksjon tittel={t('skjema.dokumentasjon')} endrePath="dokumentasjon">

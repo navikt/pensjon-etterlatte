@@ -106,22 +106,33 @@ const gyldig = {
 
 beforeEach(async () => {
     vi.clearAllMocks()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 8, 30, 12))
     await i18n.changeLanguage('nb')
     lagreKladd.mockImplementation(async (state) => state)
 })
-afterEach(cleanup)
+afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+})
 
 describe('Inntektssteget', () => {
     it('viser ingress, påkrevde beløp med riktige standardverdier og ingen AFP', async () => {
         setup()
-        expect(screen.getByText(i18n.t('inntekt.ingress'))).toBeDefined()
+        const seksjon = screen.getByRole('region', { name: i18n.t('inntekt.innevaerendeAar.tittel') })
+        expect(
+            within(seksjon).getByRole('heading', { name: i18n.t('inntekt.innevaerendeAar.tittel'), level: 3 })
+        ).toBeDefined()
+        expect(within(seksjon).getByText(i18n.t('inntekt.ingress'))).toBeDefined()
+        expect(within(seksjon).getAllByRole('textbox')).toHaveLength(3)
+        expect(within(seksjon).getAllByRole('radiogroup')).toHaveLength(2)
         expect(felt('arbeidsinntekt').value).toBe('')
         expect(felt('naeringsinntekt').value).toBe('0')
         expect(felt('inntektFraUtland').value).toBe('0')
         for (const name of ['arbeidsinntekt', 'naeringsinntekt', 'inntektFraUtland']) {
             expect(felt(name).getAttribute('size')).toBe('25')
         }
-        expect(screen.getByText(i18n.t('inntekt.utlandBeskrivelse'))).toBeDefined()
+        expect(felt('inntektFraUtland').getAttribute('aria-describedby')).toBeNull()
         expect(screen.queryByText(/AFP/)).toBeNull()
         expect(screen.queryByRole('textbox', { name: i18n.t('kontrakt.sumAndreInntekter') })).toBeNull()
         expect(screen.queryByRole('combobox')).toBeNull()
@@ -141,6 +152,244 @@ describe('Inntektssteget', () => {
             if (link.getAttribute('href')?.startsWith('#')) expect(document.getElementById(id)).not.toBeNull()
         }
         expect(lagreKladd).not.toHaveBeenCalled()
+    })
+
+    describe('Inntekt neste år', () => {
+        const nesteAar = {
+            arbeidsinntektNesteAar: '300 000',
+            naeringsinntektNesteAar: '10 000',
+            inntektFraUtlandNesteAar: '20 000',
+            andreInntekterNesteAar: { valg: 'NEI' },
+            noeSomKanPaavirkeInntektenNesteAar: { valg: 'NEI' },
+        }
+        const seksjon = () => within(screen.getByRole('region', { name: i18n.t('inntekt.nesteAar.tittel') }))
+        const nesteFelt = (key) => seksjon().getByRole('textbox', { name: i18n.t(`kontrakt.${key}`) })
+        const nesteSvar = (key, value) =>
+            fireEvent.click(
+                within(
+                    seksjon().getByRole('radiogroup', {
+                        name: i18n.t(
+                            key === 'andreInntekter' ? 'inntekt.nesteAar.andreInntekter' : 'kontrakt.paavirkeInntekt'
+                        ),
+                    })
+                ).getByRole('radio', { name: i18n.t(`kontrakt.${value}`) })
+            )
+        const nesteGrunn = (value) => fireEvent.change(seksjon().getByRole('combobox'), { target: { value } })
+
+        beforeEach(() => {
+            vi.setSystemTime(new Date(2026, 9, 1))
+        })
+
+        it.each([
+            [new Date(2026, 8, 30, 23, 59, 59), false],
+            [new Date(2026, 9, 1, 0, 0, 0), true],
+            [new Date(2026, 11, 31, 23, 59, 59), true],
+            [new Date(2027, 0, 1, 0, 0, 0), false],
+            [new Date(2027, 8, 30), false],
+            [new Date(2027, 9, 1), true],
+        ])('viser neste år på %s: %s', (dato, synlig) => {
+            vi.setSystemTime(dato)
+            setup()
+            expect(!!screen.queryByRole('region', { name: i18n.t('inntekt.nesteAar.tittel') })).toBe(synlig)
+            if (synlig) {
+                for (const key of ['arbeidsinntekt', 'naeringsinntekt', 'inntektFraUtland']) {
+                    expect(nesteFelt(key).value).toBe('0')
+                }
+            }
+        })
+
+        it('krever begge radiovalg og alle beløp før Neste', async () => {
+            setup({
+                ...gyldig,
+                arbeidsinntektNesteAar: '',
+                naeringsinntektNesteAar: '',
+                inntektFraUtlandNesteAar: '',
+            })
+            neste()
+            await screen.findByRole('heading', { name: i18n.t('skjema.feil') })
+            const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+            for (const id of [
+                'arbeidsinntektNesteAar',
+                'naeringsinntektNesteAar',
+                'inntektFraUtlandNesteAar',
+                'andreInntekterNesteAar.valg',
+                'noeSomKanPaavirkeInntektenNesteAar.valg',
+            ]) {
+                expect(hrefs).toContain(`#${id}`)
+                expect(document.getElementById(id)).not.toBeNull()
+            }
+            expect(lagreKladd).not.toHaveBeenCalled()
+        })
+
+        it.each(['arbeidsinntekt', 'naeringsinntekt', 'inntektFraUtland'])(
+            'avviser ugyldig %s neste år',
+            async (key) => {
+                setup({ ...gyldig, ...nesteAar })
+                fireEvent.change(nesteFelt(key), { target: { value: '-1' } })
+                neste()
+                const link = await screen.findByRole('link', { name: i18n.t('inntekt.feil.beloep') })
+                expect(link.getAttribute('href')).toBe(`#${key}NesteAar`)
+                expect(lagreKladd).not.toHaveBeenCalled()
+            }
+        )
+
+        it('lagrer årene uavhengig og henter begge fra kladd ved tilbakekomst', async () => {
+            setup({ ...gyldig, ...nesteAar })
+            fireEvent.change(nesteFelt('arbeidsinntekt'), { target: { value: '400000' } })
+            expect(nesteFelt('arbeidsinntekt').value).toBe('400 000')
+            neste()
+            await waitFor(() => expect(status().path).toBe('/skjema/steg/dokumentasjon'))
+            expect(lagretInntekt()).toEqual({
+                ...gyldig,
+                arbeidsinntekt: '250000',
+                ...nesteAar,
+                arbeidsinntektNesteAar: '400000',
+                naeringsinntektNesteAar: '10000',
+                inntektFraUtlandNesteAar: '20000',
+            })
+            fireEvent.click(screen.getByRole('button', { name: i18n.t('knapp.tilbake') }))
+            await screen.findByRole('region', { name: i18n.t('inntekt.nesteAar.tittel') })
+            expect(nesteFelt('arbeidsinntekt').value).toBe('400000')
+            const innevaerende = within(screen.getByRole('region', { name: i18n.t('inntekt.innevaerendeAar.tittel') }))
+            expect(innevaerende.getByRole('textbox', { name: i18n.t('kontrakt.arbeidsinntekt') }).value).toBe('250000')
+        })
+
+        it('krever oppfølgingssvar ved Ja og lagrer dem', async () => {
+            setup({ ...gyldig, ...nesteAar })
+            nesteSvar('andreInntekter', 'JA')
+            nesteSvar('paavirkeInntekt', 'JA')
+            neste()
+            await screen.findByRole('heading', { name: i18n.t('skjema.feil') })
+            const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+            expect(hrefs).toContain('#andreInntekterNesteAar.inntekt')
+            expect(hrefs).toContain('#andreInntekterNesteAar.beskrivelse')
+            expect(hrefs).toContain('#noeSomKanPaavirkeInntektenNesteAar.grunnTilPaavirkelseAvInntekt')
+            nesteGrunn('ANNEN_GRUNN')
+            neste()
+            await waitFor(() =>
+                expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toContain(
+                    '#noeSomKanPaavirkeInntektenNesteAar.beskrivelse'
+                )
+            )
+            fireEvent.change(nesteFelt('sumAndreInntekter'), { target: { value: '12000' } })
+            fireEvent.change(nesteFelt('andreInntekterBeskrivelse'), { target: { value: 'Utleie neste år' } })
+            fireEvent.change(nesteFelt('endringBeskrivelse'), { target: { value: 'Ny jobb neste år' } })
+            neste()
+            await waitFor(() => expect(lagreKladd).toHaveBeenCalledTimes(1))
+            expect(lagretInntekt().andreInntekterNesteAar).toEqual({
+                valg: 'JA',
+                inntekt: '12000',
+                beskrivelse: 'Utleie neste år',
+            })
+            expect(lagretInntekt().noeSomKanPaavirkeInntektenNesteAar).toEqual({
+                valg: 'JA',
+                grunnTilPaavirkelseAvInntekt: 'ANNEN_GRUNN',
+                beskrivelse: 'Ny jobb neste år',
+            })
+            expect(lagretInntekt().andreInntekter).toEqual({ valg: 'NEI' })
+        })
+
+        it.each([' ', 'a'.repeat(1001)])('avviser ugyldige beskrivelser neste år', async (beskrivelse) => {
+            setup({
+                ...gyldig,
+                ...nesteAar,
+                andreInntekterNesteAar: { valg: 'JA', inntekt: '0', beskrivelse },
+                noeSomKanPaavirkeInntektenNesteAar: {
+                    valg: 'JA',
+                    grunnTilPaavirkelseAvInntekt: 'ANNEN_GRUNN',
+                    beskrivelse,
+                },
+            })
+            neste()
+            await screen.findByRole('heading', { name: i18n.t('skjema.feil') })
+            const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+            expect(hrefs).toContain('#andreInntekterNesteAar.beskrivelse')
+            expect(hrefs).toContain('#noeSomKanPaavirkeInntektenNesteAar.beskrivelse')
+            expect(lagreKladd).not.toHaveBeenCalled()
+        })
+
+        it.each(['NEI', 'VET_IKKE'])('fjerner skjulte oppfølgingssvar neste år ved %s', async (valg) => {
+            setup({
+                ...gyldig,
+                ...nesteAar,
+                andreInntekterNesteAar: { valg: 'JA', inntekt: '1000', beskrivelse: 'Utleie' },
+                noeSomKanPaavirkeInntektenNesteAar: {
+                    valg: 'JA',
+                    grunnTilPaavirkelseAvInntekt: 'ANNEN_GRUNN',
+                    beskrivelse: 'Gammelt svar',
+                },
+            })
+            nesteSvar('andreInntekter', valg)
+            nesteSvar('paavirkeInntekt', valg)
+            nesteSvar('andreInntekter', 'JA')
+            expect(nesteFelt('sumAndreInntekter').value).toBe('')
+            expect(nesteFelt('andreInntekterBeskrivelse').value).toBe('')
+            nesteSvar('andreInntekter', valg)
+            nesteSvar('paavirkeInntekt', 'JA')
+            expect(seksjon().getByRole('combobox').value).toBe('')
+            nesteGrunn('ANNEN_GRUNN')
+            expect(nesteFelt('endringBeskrivelse').value).toBe('')
+            nesteSvar('paavirkeInntekt', valg)
+            neste()
+            await waitFor(() => expect(lagreKladd).toHaveBeenCalledTimes(1))
+            expect(lagretInntekt().andreInntekterNesteAar).toEqual({ valg })
+            expect(lagretInntekt().noeSomKanPaavirkeInntektenNesteAar).toEqual({ valg })
+        })
+
+        it('fjerner beskrivelse når grunnen neste år endres', async () => {
+            setup({
+                ...gyldig,
+                ...nesteAar,
+                noeSomKanPaavirkeInntektenNesteAar: {
+                    valg: 'JA',
+                    grunnTilPaavirkelseAvInntekt: 'ANNEN_GRUNN',
+                    beskrivelse: 'Gammelt svar',
+                },
+            })
+            nesteGrunn('BYTTE_AV_JOBB')
+            nesteGrunn('ANNEN_GRUNN')
+            expect(nesteFelt('endringBeskrivelse').value).toBe('')
+            nesteGrunn('BYTTE_AV_JOBB')
+            neste()
+            await waitFor(() => expect(lagreKladd).toHaveBeenCalledTimes(1))
+            expect(lagretInntekt().noeSomKanPaavirkeInntektenNesteAar).toEqual({
+                valg: 'JA',
+                grunnTilPaavirkelseAvInntekt: 'BYTTE_AV_JOBB',
+            })
+        })
+
+        it('kan lagre ufullstendige svar neste år med Forrige', async () => {
+            setup()
+            nesteSvar('andreInntekter', 'JA')
+            fireEvent.click(screen.getByRole('button', { name: i18n.t('knapp.tilbake') }))
+            await waitFor(() => expect(lagreKladd).toHaveBeenCalledTimes(1))
+            expect(lagretInntekt().arbeidsinntektNesteAar).toBe('0')
+            expect(lagretInntekt().andreInntekterNesteAar).toEqual({ valg: 'JA' })
+        })
+
+        it('validerer og lagrer ikke gamle neste-årsverdier utenfor perioden', async () => {
+            vi.setSystemTime(new Date(2027, 0, 1))
+            setup({ ...gyldig, ...nesteAar, arbeidsinntektNesteAar: '-1' })
+            neste()
+            await waitFor(() => expect(lagreKladd).toHaveBeenCalledTimes(1))
+            expect(lagretInntekt()).toEqual({ ...gyldig, arbeidsinntekt: '250000' })
+        })
+
+        it.each(['nb', 'nn', 'en'])('viser tekster og tilgjengelige felt for neste år på %s', async (spraak) => {
+            await i18n.changeLanguage(spraak)
+            const { container } = setup({ ...gyldig, ...nesteAar })
+            expect(seksjon().getByText(i18n.t('inntekt.nesteAar.ingress'))).toBeDefined()
+            nesteSvar('andreInntekter', 'JA')
+            nesteSvar('paavirkeInntekt', 'JA')
+            nesteGrunn('ANNEN_GRUNN')
+            for (const button of seksjon().getAllByRole('button', { expanded: false })) fireEvent.click(button)
+            const ids = Array.from(container.querySelectorAll('[id]'), (element) => element.id)
+            expect(new Set(ids).size).toBe(ids.length)
+            const result = await axe.run(container, {
+                rules: { region: { enabled: false }, 'color-contrast': { enabled: false } },
+            })
+            expect(result.violations).toEqual([])
+        })
     })
 
     it.each(['', ' ', '-1', '1.5', '1,5', 'abc', '1e3'])('avviser ugyldig arbeidsinntekt «%s»', async (value) => {
