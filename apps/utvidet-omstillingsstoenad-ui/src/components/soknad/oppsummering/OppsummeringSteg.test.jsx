@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core'
 import { useEffect, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -176,11 +176,24 @@ describe('Innsending fra oppsummering', () => {
         it.each(['nb', 'nn', 'en'])('viser begge år med riktige spørsmål og formaterte beløp på %s', async (spraak) => {
             await i18n.changeLanguage(spraak)
             setup(medNesteAar)
-            expect(screen.getByRole('heading', { name: i18n.t('inntekt.innevaerendeAar.tittel') })).toBeDefined()
-            expect(screen.getByRole('heading', { name: i18n.t('inntekt.nesteAar.tittel') })).toBeDefined()
+            expect(screen.getByRole('heading', { name: i18n.t('skjema.inntekt'), level: 3 })).toBeDefined()
+            const innevaerende = screen.getByText(i18n.t('inntekt.innevaerendeAar.tittel'), { selector: 'dt' })
+            const nesteAar = screen.getByText(i18n.t('inntekt.nesteAar.tittel'), { selector: 'dt' })
+            const innevaerendeSvar = innevaerende.nextElementSibling.querySelector('dl')
+            const nesteAarSvar = nesteAar.nextElementSibling.querySelector('dl')
+            expect(innevaerende.closest('dl')).toBe(nesteAar.closest('dl'))
+            expect(within(innevaerendeSvar).getByText(i18n.t('kontrakt.arbeidsinntekt'))).toBeDefined()
+            expect(within(nesteAarSvar).getByText(i18n.t('kontrakt.arbeidsinntekt'))).toBeDefined()
             const locale = spraak === 'en' ? 'en-GB' : spraak === 'nn' ? 'nn-NO' : 'nb-NO'
             expect(
-                screen.getByText(new Intl.NumberFormat(locale).format(345000), { normalizer: (text) => text })
+                within(innevaerendeSvar).getByText(new Intl.NumberFormat(locale).format(250000), {
+                    normalizer: (text) => text,
+                })
+            ).toBeDefined()
+            expect(
+                within(nesteAarSvar).getByText(new Intl.NumberFormat(locale).format(345000), {
+                    normalizer: (text) => text,
+                })
             ).toBeDefined()
             expect(screen.getByText(i18n.t('inntekt.nesteAar.andreInntekter'))).toBeDefined()
             expect(screen.getByText('Utleie neste år')).toBeDefined()
@@ -189,7 +202,7 @@ describe('Innsending fra oppsummering', () => {
                 screen
                     .getAllByRole('link', { name: i18n.t('oppsummering.endreSvar') })
                     .filter((link) => link.getAttribute('href') === '/skjema/steg/inntekt')
-            ).toHaveLength(2)
+            ).toHaveLength(1)
         })
 
         it('skjuler gamle oppfølgingssvar når valget er Nei', () => {
@@ -216,11 +229,12 @@ describe('Innsending fra oppsummering', () => {
 
         it('viser ikke neste år uten svar eller utenfor perioden', () => {
             const { unmount } = setup()
-            expect(screen.queryByRole('heading', { name: i18n.t('inntekt.nesteAar.tittel') })).toBeNull()
+            expect(screen.queryByText(i18n.t('inntekt.nesteAar.tittel'), { selector: 'dt' })).toBeNull()
+            expect(screen.getByText(i18n.t('inntekt.innevaerendeAar.tittel'), { selector: 'dt' })).toBeDefined()
             unmount()
             vi.setSystemTime(new Date(2027, 0, 1))
             setup(medNesteAar)
-            expect(screen.queryByRole('heading', { name: i18n.t('inntekt.nesteAar.tittel') })).toBeNull()
+            expect(screen.queryByText(i18n.t('inntekt.nesteAar.tittel'), { selector: 'dt' })).toBeNull()
             expect(screen.queryByText('Utleie neste år')).toBeNull()
         })
     })
