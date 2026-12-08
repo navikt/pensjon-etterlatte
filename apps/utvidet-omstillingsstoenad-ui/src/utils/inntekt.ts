@@ -1,4 +1,4 @@
-import { Inntekt } from '../typer/skjema'
+import type { Inntekt } from '../typer/skjema'
 import { erMellomOktoberogDesember } from './dato'
 
 export const normaliserBeloep = (verdi: string) => verdi.replace(/\s/g, '')
@@ -17,9 +17,7 @@ export const formaterBeloep = (verdi: string) => {
 export const klargjoerInntekt = (data: Inntekt): Inntekt => {
     const andre = data.andreInntekter
     const endring = data.noeSomKanPaavirkeInntekten
-    const andreNesteAar = data.andreInntekterNesteAar
-    const endringNesteAar = data.noeSomKanPaavirkeInntektenNesteAar
-    return {
+    const klargjortInntekt:Inntekt = {
         arbeidsinntekt: normaliserBeloep(data.arbeidsinntekt),
         naeringsinntekt: normaliserBeloep(data.naeringsinntekt),
         inntektFraUtland: normaliserBeloep(data.inntektFraUtland),
@@ -42,50 +40,51 @@ export const klargjoerInntekt = (data: Inntekt): Inntekt => {
                           : {}),
                   }
                 : {}),
-        },
-        ...(erMellomOktoberogDesember()
-            ? {
-                  ...(data.arbeidsinntektNesteAar !== undefined
-                      ? { arbeidsinntektNesteAar: normaliserBeloep(data.arbeidsinntektNesteAar) }
-                      : {}),
-                  ...(data.naeringsinntektNesteAar !== undefined
-                      ? { naeringsinntektNesteAar: normaliserBeloep(data.naeringsinntektNesteAar) }
-                      : {}),
-                  ...(data.inntektFraUtlandNesteAar !== undefined
-                      ? { inntektFraUtlandNesteAar: normaliserBeloep(data.inntektFraUtlandNesteAar) }
-                      : {}),
-                  ...(andreNesteAar
-                      ? {
-                            andreInntekterNesteAar: {
-                                valg: andreNesteAar.valg,
-                                ...(andreNesteAar.valg === 'JA'
-                                    ? {
-                                          inntekt:
-                                              andreNesteAar.inntekt === undefined
-                                                  ? undefined
-                                                  : normaliserBeloep(andreNesteAar.inntekt),
-                                          beskrivelse: andreNesteAar.beskrivelse,
-                                      }
-                                    : {}),
-                            },
+        }
+    };
+
+    if(erMellomOktoberogDesember()) {
+        if(data.arbeidsinntektNesteAar !== undefined) {
+            klargjortInntekt.arbeidsinntektNesteAar = normaliserBeloep(data.arbeidsinntektNesteAar) 
+        }
+
+        if(data.naeringsinntektNesteAar !== undefined) {
+            klargjortInntekt.naeringsinntektNesteAar = normaliserBeloep(data.naeringsinntektNesteAar)
+        }
+
+        if(data.inntektFraUtlandNesteAar !== undefined) {
+            klargjortInntekt.inntektFraUtlandNesteAar = normaliserBeloep(data.inntektFraUtlandNesteAar)
+        }
+
+        if(data.andreInntekterNesteAar) {
+            klargjortInntekt.andreInntekterNesteAar = {
+                valg: data.andreInntekterNesteAar.valg,
+                ...(data.andreInntekterNesteAar.valg === 'JA'
+                    ? {
+                            inntekt:
+                                data.andreInntekterNesteAar.inntekt === undefined
+                                    ? undefined
+                                    : normaliserBeloep(data.andreInntekterNesteAar.inntekt),
+                            beskrivelse: data.andreInntekterNesteAar.beskrivelse,
                         }
-                      : {}),
-                  ...(endringNesteAar
-                      ? {
-                            noeSomKanPaavirkeInntektenNesteAar: {
-                                valg: endringNesteAar.valg,
-                                ...(endringNesteAar.valg === 'JA'
-                                    ? {
-                                          grunnTilPaavirkelseAvInntekt: endringNesteAar.grunnTilPaavirkelseAvInntekt,
-                                          ...(endringNesteAar.grunnTilPaavirkelseAvInntekt === 'ANNEN_GRUNN'
-                                              ? { beskrivelse: endringNesteAar.beskrivelse }
-                                              : {}),
-                                      }
-                                    : {}),
-                            },
+                    : {}),
+            }
+        }
+
+        if(data.noeSomKanPaavirkeInntektenNesteAar) {
+            klargjortInntekt.noeSomKanPaavirkeInntektenNesteAar = {
+                valg: data.noeSomKanPaavirkeInntektenNesteAar.valg,
+                ...(data.noeSomKanPaavirkeInntektenNesteAar.valg === 'JA'
+                    ? {
+                            grunnTilPaavirkelseAvInntekt: data.noeSomKanPaavirkeInntektenNesteAar.grunnTilPaavirkelseAvInntekt,
+                            ...(data.noeSomKanPaavirkeInntektenNesteAar.grunnTilPaavirkelseAvInntekt === 'ANNEN_GRUNN'
+                                ? { beskrivelse: data.noeSomKanPaavirkeInntektenNesteAar.beskrivelse }
+                                : {}),
                         }
-                      : {}),
-              }
-            : {}),
+                    : {}),
+            }
+        }
     }
+        
+    return klargjortInntekt;
 }
