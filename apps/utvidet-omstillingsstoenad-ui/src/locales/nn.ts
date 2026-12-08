@@ -1,4 +1,5 @@
 export default {
+    'inntekt.utlandBeskrivelse': 'Inntektene skal oppgivast i norske kroner.',
     'inntekt.innevaerendeAar.tittel': 'Forventa inntekt i år',
     'inntekt.nesteAar.tittel': 'Forventa inntekt neste år',
     'inntekt.nesteAar.ingress':

@@ -28,6 +28,7 @@ const grunner: Inntektsendring[] = [
 const RHFInntektInput = ({
     name,
     label,
+    description,
 }: {
     name:
         | 'arbeidsinntekt'
@@ -39,6 +40,7 @@ const RHFInntektInput = ({
         | 'inntektFraUtlandNesteAar'
         | 'andreInntekterNesteAar.inntekt'
     label: string
+    description?: string
 }) => {
     const { t, i18n } = useTranslation()
     const { control } = useFormContext<InntektSkjema>()
@@ -56,6 +58,7 @@ const RHFInntektInput = ({
                     id={name}
                     value={field.value ?? ''}
                     label={label}
+                    description={description}
                     error={fieldState.error?.message}
                     inputMode="numeric"
                     htmlSize={25}
@@ -233,7 +236,11 @@ const Inntekt = () => {
                             <NaeringsinntekterDuSkalFylleUtReadMore />
                         </VStack>
                         <VStack gap="space-16">
-                            <RHFInntektInput name="inntektFraUtland" label={t('kontrakt.inntektFraUtland')} />
+                            <RHFInntektInput
+                                name="inntektFraUtland"
+                                label={t('kontrakt.inntektFraUtland')}
+                                description={t('inntekt.utlandBeskrivelse')}
+                            />
                             <InntekterFraUtlandDuSkalFylleUt />
                         </VStack>
                     </VStack>
@@ -327,6 +334,7 @@ const Inntekt = () => {
                                 <RHFInntektInput
                                     name="inntektFraUtlandNesteAar"
                                     label={t('kontrakt.inntektFraUtland')}
+                                    description={t('inntekt.utlandBeskrivelse')}
                                 />
                                 <InntekterFraUtlandDuSkalFylleUt />
                             </VStack>

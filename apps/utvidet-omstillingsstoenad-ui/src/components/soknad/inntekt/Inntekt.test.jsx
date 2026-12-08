@@ -132,7 +132,12 @@ describe('Inntektssteget', () => {
         for (const name of ['arbeidsinntekt', 'naeringsinntekt', 'inntektFraUtland']) {
             expect(felt(name).getAttribute('size')).toBe('25')
         }
-        expect(felt('inntektFraUtland').getAttribute('aria-describedby')).toBeNull()
+        expect(
+            within(seksjon).getByRole('textbox', {
+                name: i18n.t('kontrakt.inntektFraUtland'),
+                description: i18n.t('inntekt.utlandBeskrivelse'),
+            })
+        ).toBe(felt('inntektFraUtland'))
         expect(screen.queryByText(/AFP/)).toBeNull()
         expect(screen.queryByRole('textbox', { name: i18n.t('kontrakt.sumAndreInntekter') })).toBeNull()
         expect(screen.queryByRole('combobox')).toBeNull()
@@ -195,6 +200,12 @@ describe('Inntektssteget', () => {
                 for (const key of ['arbeidsinntekt', 'naeringsinntekt', 'inntektFraUtland']) {
                     expect(nesteFelt(key).value).toBe('0')
                 }
+                expect(
+                    seksjon().getByRole('textbox', {
+                        name: i18n.t('kontrakt.inntektFraUtland'),
+                        description: i18n.t('inntekt.utlandBeskrivelse'),
+                    })
+                ).toBe(nesteFelt('inntektFraUtland'))
             }
         })
 
