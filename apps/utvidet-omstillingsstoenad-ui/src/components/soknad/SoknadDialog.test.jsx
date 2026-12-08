@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { lagreKladd } from '../../api/api'
 import { tomSoeknad } from '../../context/soknad/soknad'
@@ -49,8 +49,14 @@ const setup = (path) =>
         </MemoryRouter>
     )
 
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 8, 30, 12))
+})
+
 afterEach(() => {
     cleanup()
+    vi.useRealTimers()
     vi.clearAllMocks()
     stegMock.steg = undefined
     state = { ...tomSoeknad, harSamtykket: true }

@@ -114,6 +114,18 @@ Status: ✅ ferdig · 🚧 pågår · ⏳ ikke startet · ⛔ blokkert (se beslu
 | 3.9 | Steg 8 Kvittering etter Figma | | ⏳ |
 | 3.10 | Cypress-flyt og axe gjennom hele søknaden | | ⏳ |
 
+Inntektssteget endres gradvis etter den nye skissen. Begge år vises i egne lyseblå seksjoner med blå venstrekant. Opplysningen om norske kroner står i ingressen, uten å gjentas under utenlandsinntekt. Fra og med 1. oktober til og med 31. desember vises også «Forventet inntekt neste år», med separate felt, påkrevde svar før Neste, kladdlagring og oppsummering. Ufullstendige svar kan fortsatt lagres med Forrige og Avbryt. Utenfor perioden skjules neste års seksjon, og disse verdiene fjernes ved lagring av inntektssteget.
+
+I oppsummeringen ligger begge år som separate grupper under én «Inntekt»-seksjon, etter Aksels mønster for grouped answers i `FormSummary`. Seksjonen har én felles «Endre svar»-lenke. Datostyringen og hvilke svar som vises, er uendret.
+
+Kontrakten med `inntektNesteAar: ForventetInntektTilNesteAar? = null` er publisert med taggen `common.2026.11.27-12.04.24b609e286d5`. Dagens `inntekt` er uendret, og eksisterende søknader kan fortsatt leses. Frontendmappingen sender neste års inntekt bare i oktober–desember, med påkrevde svar, normaliserte beløp og spørsmål på nb/nn/en. Versjonskatalogene i pe og sb er oppdatert lokalt til den publiserte versjonen.
+
+Typst-malen i `ey-pdfgenrs` er utvidet lokalt med en egen bolk for neste år, basert på innholdet i søknaden. Når begge år finnes, har de egne overskrifter på nb/nn/en. Eldre søknader uten feltet eller med `null` beholder dagens PDF. PDF-testene kompilerer PDF/UA-1 og kontrollerer begge år, skjulte oppfølgingssvar, nullbeløp og lange fritekstsvar. Mottaket og Gjennys PDF-klient har fått regresjonstester for at neste års inntekt bevares. Gradle-kjøringen er fortsatt blokkert av daemon-tilkoblingen. Oppdatert `ey-pdfgenrs`, mottak og Gjenny må deployes; innsending til journalført PDF er ikke verifisert i dev.
+
+Kontrakttestene dekker eldre søknader uten feltet, eksplisitt `null` og serialisering/deserialisering med begge år. Lokal kjøring er blokkert av `Could not connect to the Gradle daemon`, også med `--no-daemon`. Frontendtestene dekker kontraktmapping og innsending av begge år på nb/nn/en.
+
+Cypress-testene i `apps/utvidet-omstillingsstoenad-ui/cypress/e2e/inntekt_neste_aar.cy.js` dekker datogrenser over flere år, standardverdier, påkrevde svar, ugyldig beløp, oppfølgingsfelt, kladdlagring, gjenopptakelse etter reload, oppsummering og axe. Testene bruker fast dato og mockede API-kall, uten egne varianter for skjermstørrelser. Kjør fra appmappen med `yarn cy:test --spec cypress/e2e/inntekt_neste_aar.cy.js` mens frontend kjører på port 5173. Nettleserkjøringen er foreløpig ikke bekreftet: lokal oppstart av Cypress ble blokkert av `spawn EPERM`.
+
 ### Fase 4 – Ende-til-ende og prod
 
 | # | Arbeidspakke | Repo | Favro | Status |
@@ -166,6 +178,8 @@ Mottaket i Gjenny flyttes fra den synkrone `NySoeknadRiver` til en kjede av task
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
 
+- **2026-11-24**: Neste års inntekt er lagt til lokalt i skjema, validering, kladd og oppsummering på nb/nn/en, med visning fra 1. oktober til årsslutt. Neste års felt har egne navn og `useWatch`-variabler. Kontrakt, mottak og PDF er ikke endret; neste års svar sendes ikke inn ennå.
+- **2026-11-24**: Utformingen for inntekt i inneværende år er oppdatert lokalt etter PNG-skissen, med Aksel-layout og overskrift på nb/nn/en. Ingen commit eller PR. Inntekt for neste år og datostyrt visning er ikke implementert i denne endringen.
 - **2026-11-13**: Legger til `https://etterlatte.ansatt.dev.nav.no/utvidet-omstillingsstonad/soknad` i dev-manifestet. Intern ingress og ID-porten er uendret, og ekstern ingress er fortsatt deaktivert. Ingen commit eller PR.
 - **2026-11-13**: Nav-32022, 5.11: sb `4fc07d911` og felles `ee186e90` er pushet og deployet til dev. Utvikleren melder at prøvesøknaden kl. 10.38 ser ut til å ha gått bra gjennom dagens mottak. Dette bekrefter ikke dokarkiv-tilgangen fra behandling (Å11). PDF-støtten er allerede merget i sb #9045 og felles #640; prod-manifestet i felles #641. PR-tekster for 5.11 er klargjort, men PR-ene er ikke opprettet. Merge vil trigge prod-deploy av Gjenny-appene og PDF-generatorene, uten å aktivere task-kjeden.
 - **2026-11-13**: 5.11 implementert lokalt i sb og felles: `etterlatte-soeknad-journalfoering` deles av behandling og Kafka-appen, med lazy klienter og service i behandling. Dev-konfigurasjonen gir nettverkstilgang til dokarkiv, ey-pdfgen og ey-pdfgenrs. Eksisterende mottak og ny PDF-støtte er beholdt. Bibliotekbygg, kompilering av behandling og 16 regresjonstester i Kafka-appen samt 4 dokarkiv-tester er bestått. 5.3 er bekreftet committet og pushet, og PDF-malene finnes på lokal branch. Release-/PR-status kan ikke kontrolleres fordi GitHub-tilgangen er blokkert. Ingen commit, push eller PR for 5.11; dokarkiv-tilgang og deployment gjenstår (Å11).

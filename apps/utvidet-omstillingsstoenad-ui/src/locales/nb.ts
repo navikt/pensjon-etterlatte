@@ -1,7 +1,13 @@
 export default {
+    'inntekt.utlandBeskrivelse': 'Inntektene skal oppgis i norske kroner.',
+    'inntekt.innevaerendeAar.tittel': 'Forventet inntekt i år',
+    'inntekt.nesteAar.tittel': 'Forventet inntekt neste år',
+    'inntekt.nesteAar.ingress':
+        'Oppgi hvor mye du forventer å tjene neste år, fra januar til desember. Beløpet skal være før skatt og oppgis i norske kroner.',
+    'inntekt.nesteAar.andreInntekter': 'Kommer du til å ha andre inntekter?',
+    'inntekt.nesteAar.feil.andreInntekter': 'Svar på om du kommer til å ha andre inntekter',
     'inntekt.ingress':
         'Oppgi hvor mye du forventer å tjene i år, fra januar til desember. Beløpet skal være før skatt og oppgis i norske kroner.',
-    'inntekt.utlandBeskrivelse': 'Inntektene skal oppgis i norske kroner.',
     'inntekt.velg': 'Velg grunn',
     'inntekt.feil.beloep': 'Oppgi et heltall som er 0 eller høyere',
     'inntekt.feil.paakrevdBeloep': 'Du må oppgi beløp for {{felt}}. Hvis du ikke har {{felt}} skriver du 0.',
@@ -149,6 +155,7 @@ export default {
     'kontrakt.naeringsinntekt': 'Næringsinntekt',
     'kontrakt.inntektFraUtland': 'Inntekter fra utland',
     'kontrakt.andreInntekter': 'Har du andre inntekter?',
+    'kontrakt.andreInntekterNesteAar': 'Kommer du til å ha andre inntekter?',
     'kontrakt.sumAndreInntekter': 'Sum andre inntekter',
     'kontrakt.andreInntekterBeskrivelse': 'Hva slags inntekter?',
     'kontrakt.paavirkeInntekt': 'Er det noe du vet om i dag som kan påvirke inntekten din fremover?',
