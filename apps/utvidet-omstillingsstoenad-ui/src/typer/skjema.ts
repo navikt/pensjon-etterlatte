@@ -72,6 +72,19 @@ export interface Inntekt {
         grunnTilPaavirkelseAvInntekt?: Inntektsendring
         beskrivelse?: string
     }
+    arbeidsinntektNesteAar?: string
+    naeringsinntektNesteAar?: string
+    inntektFraUtlandNesteAar?: string
+    andreInntekterNesteAar?: {
+        valg?: JaNeiVetIkke
+        inntekt?: string
+        beskrivelse?: string
+    }
+    noeSomKanPaavirkeInntektenNesteAar?: {
+        valg?: JaNeiVetIkke
+        grunnTilPaavirkelseAvInntekt?: Inntektsendring
+        beskrivelse?: string
+    }
 }
 
 export interface Skjema {

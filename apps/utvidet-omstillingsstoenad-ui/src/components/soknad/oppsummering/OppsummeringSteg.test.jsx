@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core'
 import { useEffect, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -87,11 +87,16 @@ const kvittering = () => screen.findByRole('heading', { name: i18n.t('soeknadKvi
 
 beforeEach(async () => {
     vi.clearAllMocks()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 8, 30, 12))
     await i18n.changeLanguage('nb')
     sendSoeknad.mockResolvedValue(200)
     lagreKladd.mockImplementation(async (soeknad) => soeknad)
 })
-afterEach(cleanup)
+afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+})
 
 describe('Innsending fra oppsummering', () => {
     it.each([
@@ -119,10 +124,119 @@ describe('Innsending fra oppsummering', () => {
                 },
             },
         })
+
         expect(request.soeknader[0]).not.toHaveProperty('skjema')
         await waitFor(() => expect(status().state).toEqual(tomSoeknad))
         expect(mocks.logEvent).toHaveBeenCalledWith('send soknad', { type: 'UTVIDET_OMSTILLINGSSTOENAD' })
         expect(lagreKladd).not.toHaveBeenCalled()
+    })
+
+    describe('Oppsummering av inntekt neste år', () => {
+        const medNesteAar = {
+            ...kladd,
+            skjema: {
+                ...kladd.skjema,
+                inntekt: {
+                    ...kladd.skjema.inntekt,
+                    arbeidsinntektNesteAar: '345000',
+                    naeringsinntektNesteAar: '0',
+                    inntektFraUtlandNesteAar: '12000',
+                    andreInntekterNesteAar: { valg: 'JA', inntekt: '4000', beskrivelse: 'Utleie neste år' },
+                    noeSomKanPaavirkeInntektenNesteAar: {
+                        valg: 'JA',
+                        grunnTilPaavirkelseAvInntekt: 'ANNEN_GRUNN',
+                        beskrivelse: 'Ny jobb neste år',
+                    },
+                },
+            },
+        }
+
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['Date'] })
+            vi.setSystemTime(new Date(2026, 9, 1))
+        })
+
+        it.each(['nb', 'nn', 'en'])('sender begge års inntekt fra oppsummeringen på %s', async (spraak) => {
+            await i18n.changeLanguage(spraak)
+            setup({ ...medNesteAar, spraak })
+            fireEvent.click(screen.getByRole('button', { name: i18n.t('knapp.sendSoeknad') }))
+            await kvittering()
+            const kontrakt = sendSoeknad.mock.calls[0][0].soeknader[0]
+            expect(kontrakt.inntekt.arbeidsinntekt.svar.innhold).toBe('250000')
+            expect(kontrakt.inntektNesteAar).toMatchObject({
+                arbeidsinntekt: { svar: { innhold: '345000' } },
+                andreInntekter: {
+                    valg: { spoersmaal: i18n.t('inntekt.nesteAar.andreInntekter') },
+                    inntekt: { svar: { innhold: '4000' } },
+                },
+                noeSomKanPaavirkeInntekten: { beskrivelse: { svar: { innhold: 'Ny jobb neste år' } } },
+            })
+        })
+
+        it.each(['nb', 'nn', 'en'])('viser begge år med riktige spørsmål og formaterte beløp på %s', async (spraak) => {
+            await i18n.changeLanguage(spraak)
+            setup(medNesteAar)
+            expect(screen.getByRole('heading', { name: i18n.t('skjema.inntekt'), level: 3 })).toBeDefined()
+            const innevaerende = screen.getByText(i18n.t('inntekt.innevaerendeAar.tittel'), { selector: 'dt' })
+            const nesteAar = screen.getByText(i18n.t('inntekt.nesteAar.tittel'), { selector: 'dt' })
+            const innevaerendeSvar = innevaerende.nextElementSibling.querySelector('dl')
+            const nesteAarSvar = nesteAar.nextElementSibling.querySelector('dl')
+            expect(innevaerende.closest('dl')).toBe(nesteAar.closest('dl'))
+            expect(within(innevaerendeSvar).getByText(i18n.t('kontrakt.arbeidsinntekt'))).toBeDefined()
+            expect(within(nesteAarSvar).getByText(i18n.t('kontrakt.arbeidsinntekt'))).toBeDefined()
+            const locale = spraak === 'en' ? 'en-GB' : spraak === 'nn' ? 'nn-NO' : 'nb-NO'
+            expect(
+                within(innevaerendeSvar).getByText(new Intl.NumberFormat(locale).format(250000), {
+                    normalizer: (text) => text,
+                })
+            ).toBeDefined()
+            expect(
+                within(nesteAarSvar).getByText(new Intl.NumberFormat(locale).format(345000), {
+                    normalizer: (text) => text,
+                })
+            ).toBeDefined()
+            expect(screen.getByText(i18n.t('inntekt.nesteAar.andreInntekter'))).toBeDefined()
+            expect(screen.getByText('Utleie neste år')).toBeDefined()
+            expect(screen.getByText('Ny jobb neste år')).toBeDefined()
+            expect(
+                screen
+                    .getAllByRole('link', { name: i18n.t('oppsummering.endreSvar') })
+                    .filter((link) => link.getAttribute('href') === '/skjema/steg/inntekt')
+            ).toHaveLength(1)
+        })
+
+        it('skjuler gamle oppfølgingssvar når valget er Nei', () => {
+            setup({
+                ...medNesteAar,
+                skjema: {
+                    ...medNesteAar.skjema,
+                    inntekt: {
+                        ...medNesteAar.skjema.inntekt,
+                        andreInntekterNesteAar: {
+                            ...medNesteAar.skjema.inntekt.andreInntekterNesteAar,
+                            valg: 'NEI',
+                        },
+                        noeSomKanPaavirkeInntektenNesteAar: {
+                            ...medNesteAar.skjema.inntekt.noeSomKanPaavirkeInntektenNesteAar,
+                            valg: 'NEI',
+                        },
+                    },
+                },
+            })
+            expect(screen.queryByText('Utleie neste år')).toBeNull()
+            expect(screen.queryByText('Ny jobb neste år')).toBeNull()
+        })
+
+        it('viser ikke neste år uten svar eller utenfor perioden', () => {
+            const { unmount } = setup()
+            expect(screen.queryByText(i18n.t('inntekt.nesteAar.tittel'), { selector: 'dt' })).toBeNull()
+            expect(screen.getByText(i18n.t('inntekt.innevaerendeAar.tittel'), { selector: 'dt' })).toBeDefined()
+            unmount()
+            vi.setSystemTime(new Date(2027, 0, 1))
+            setup(medNesteAar)
+            expect(screen.queryByText(i18n.t('inntekt.nesteAar.tittel'), { selector: 'dt' })).toBeNull()
+            expect(screen.queryByText('Utleie neste år')).toBeNull()
+        })
     })
 
     it('venter på svaret og hindrer dobbel innsending, tilbake og avbryt mens den sender', async () => {
