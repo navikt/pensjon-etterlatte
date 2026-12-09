@@ -1,21 +1,21 @@
-import { Request, Response } from 'express'
-import { requestTokenxOboToken, validateIdportenToken } from '@navikt/oasis'
+import type { Request, Response } from 'express'
+import fetch from 'node-fetch'
+import { oasis, type Tokentjenester } from './auth/tokentjenester'
 import config from './config'
 import { logger } from './monitoring/logger'
-import fetch from 'node-fetch'
 
 const isEmpty = (obj: any) => !obj || !Object.keys(obj).length
 
-const isOK = (status: any) => [200, 404, 409].includes(status)
+const isOK = (status: any) => [200, 201, 204, 404, 409].includes(status)
 
-const prepareSecuredRequest = async (req: Request, token: any) => {
-    const validation = await validateIdportenToken(token)
+const prepareSecuredRequest = async (req: Request, token: any, tokentjenester: Tokentjenester) => {
+    const validation = await tokentjenester.validateIdportenToken(token)
     if (!validation.ok) {
         logger.error('Validering av token feilet: ', validation.error)
         throw validation.error
     }
 
-    const obo = await requestTokenxOboToken(token, config.app.targetAudience!)
+    const obo = await tokentjenester.requestTokenxOboToken(token, config.app.targetAudience!)
     if (!obo.ok) {
         logger.error('Henting av obo-token feilet: ', obo.error)
         throw obo.error
@@ -27,7 +27,7 @@ const prepareSecuredRequest = async (req: Request, token: any) => {
         x_correlation_id: logger.defaultMeta.x_correlation_id,
     }
 
-    let body = undefined
+    let body: string | undefined
     if (!isEmpty(req.body) && req.method === 'POST') {
         const imageTag = process.env.NAIS_APP_IMAGE?.replace(/^.*:(.*)/, '$1')
         if (req.path === '/api/soeknad') {
@@ -48,7 +48,10 @@ const prepareSecuredRequest = async (req: Request, token: any) => {
     }
 }
 
-export default function proxy(host: string): (req: Request, res: Response) => Promise<void> {
+export default function proxy(
+    host: string,
+    tokentjenester: Tokentjenester = oasis
+): (req: Request, res: Response) => Promise<void> {
     return async (req: Request, res: Response) => {
         try {
             const token = getHeaderTokenReq(req)
@@ -56,11 +59,11 @@ export default function proxy(host: string): (req: Request, res: Response) => Pr
                 res.sendStatus(401)
                 return
             }
-            const request = await prepareSecuredRequest(req, token)
+            const request = await prepareSecuredRequest(req, token, tokentjenester)
 
             const params = new URLSearchParams({
                 ...req.query,
-                kilde: process.env.NAIS_APP_NAME!!,
+                kilde: process.env.NAIS_APP_NAME!,
             })
 
             const response = await fetch(`${host}${req.path}?${params}`, request)
@@ -85,6 +88,6 @@ export const getHeaderTokenReq = (req: Request) => {
     return authorization?.split(' ')[1]
 }
 
-function sanitize(value: String) {
-    return value.replace(/[\n\r]/g, '');
+function sanitize(value: string) {
+    return value.replace(/[\n\r]/g, '')
 }

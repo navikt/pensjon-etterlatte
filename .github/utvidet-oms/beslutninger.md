@@ -120,8 +120,15 @@ Payload-regelen beholdes i B12. Søknadsinnholdet blir i `innsendt-soeknad`, ikk
 - **Beslutning:** Tabellen er fasit. Ved innsending blir alle `LAGRET`-vedlegg på kladden `INNSENDT`, i samme transaksjon og under samme `FOR UPDATE` som ferdigstillingen. En søknad med vedlegg får mottaksflyt `PROSESSERING` når motoren er aktivert, uavhengig av mottakstogglen. Er motoren av, avvises søknaden tydelig, og ingenting lagres. Andre søknadstyper enn utvidet OMS med vedlegg avvises inntil videre. Innsendte vedlegg slettes aldri før mottaket er fullført.
 - **Hvorfor:** Bruker skal ikke bli stående fast på siste steg fordi togglen er av, og vedlegg skal aldri forkastes uten at bruker får beskjed. Kafka-løpet kan ikke journalføre vedlegg.
 - **Konsekvens:** `POST /api/soeknad` svarer 422 med `kode` `VEDLEGG_MOTTAK_AV` eller `VEDLEGG_IKKE_STOETTET` (statuskoden og kodene er valgt av agenten). Avvisningen gjelder også innsending der innsender ikke er søker, fordi kladden da ville blitt konvertert (BP). Kladdsletting, konvertering og utløp markerer vedleggene `SKAL_SLETTES` på samme connection, og `VedleggOppryddingJobb` sletter dem. T4 markerer innsendte vedlegg i 6.6. UI må vise feilen når 6.8 bygges.
-- **Status:** Implementert lokalt 2026-12-09 på pe `utvidet-oms-vedlegg-kobling` (6.5). Se [`vedlegg.md`](vedlegg.md).
+- **Status:** Committet og pushet 2026-12-09 på pe `utvidet-oms-vedlegg-kobling` (`0384b09e`, 6.5), ikke deployet. Se [`vedlegg.md`](vedlegg.md).
 - **Avklart:** 2026-12-09, utvikleren i oppgaven for 6.5
+
+### B15 – Opplasting strømmes gjennom node-serveren, og ingressen styres med HAProxy-annotasjoner
+- **Beslutning:** Etterlatte-node-server har en egen handler for `POST /api/api/vedlegg`. Den strømmer multipart-requesten uendret til innsendt-soeknad med TokenX og bare nødvendige headere. Den avviser over grensen (10 MiB + 64 KiB, som i innsendt-soeknad) med 413 og `FOR_STOR` før noe sendes videre. UI-appen får `haproxy.org/timeout-server: "120s"`. Node-serveren testes med `node:test` og ts-node, uten nye avhengigheter.
+- **Hvorfor:** Den generelle proxyen sender bare JSON, og `parser.json()` har en grense på 100 kB. Nais byttet fra nginx til HAProxy i mai 2026, og `nginx.ingress.kubernetes.io/*` har ingen effekt lenger. Standard `timeout-server` er 60 s, men skanningen kan ta 95 s. Node-serveren hadde ingen tester. ts-node fulgte allerede med ts-node-dev, så vi slapp endringer i `yarn.lock`.
+- **Konsekvens:** Handleren finnes i alle UI-appene. Mot backends uten vedleggsrute svarer den 404. Grensen må holdes lik `VedleggGrenser.maksBytesPerFil` + `MULTIPART_MARGIN` i innsendt-soeknad. Body-grense i HAProxy og Wonderwall må bekreftes i dev.
+- **Status:** Implementert lokalt 2026-12-09 på pe `utvidet-oms-vedlegg-node-server` (6.7). Se [`vedlegg.md`](vedlegg.md).
+- **Avklart:** 2026-12-09, utvikleren (HAProxy i stedet for nginx, `node:test` og mock for vedlegg)
 
 ---
 
@@ -143,7 +150,7 @@ Teknisk forslag 2026-12-09 i [`vedlegg.md`](vedlegg.md): egen bucket og ClamAV v
 
 Planen ble gjennomgått mot koden 2026-12-09 med tolv endringer (se «Endret etter gjennomgang» i `vedlegg.md`). 6.3 og 6.4 er bygd lokalt med midlertidige valg for Å14–Å18, som er lette å endre.
 
-6.5 er implementert lokalt 2026-12-09 etter B14, sammen med EXIF-orientering for mobilbilder. Å14–Å18 er fortsatt åpne.
+6.5 er committet og pushet 2026-12-09 etter B14, sammen med EXIF-orientering for mobilbilder. 6.7 (node-server) er implementert lokalt (B15). Å14–Å18 er fortsatt åpne.
 
 ### Å5 – Utbetalingsinformasjon
 Dette er ikke med i Figma. Kontrakten har `utbetalingsInformasjon` som valgfri. **Forslag:** Send `null`, siden bruker allerede har utbetaling.
@@ -183,6 +190,19 @@ Hvilke dokumenttyper trengs for utdanning og tiltak? Er vedlegg påkrevd, eller 
 
 **Midlertidig (2026-12-09):** lokal enum `Dokumenttype` i innsendt-soeknad med `UTDANNING`, `ARBEIDSRETTET_TILTAK` og `ANNET`. Vedlegg er valgfritt.
 
+**Forslag til spørsmål til fag (2026-12-09).** Svarene avgjør kontrakten (6.1) og steg 6 (6.8), og skal skrives inn i `spesifikasjon.md` før 6.8 starter (B6).
+
+1. **Hva må dokumenteres?** Introsiden krever studiested, studie, omfang og periode ved utdanning, og at det tydelig går fram hvem dokumentasjonen gjelder. Hva trengs ved arbeidsrettet tiltak? Har Nav det allerede når bruker har aktivitetsplan?
+2. **Påkrevd eller valgfritt?** Må bruker laste opp noe for å sende inn? Hvis ikke: skal bruker svare «sender senere» eller «har sendt før», eller er det nok at feltet er tomt? Skal vi vise en advarsel som ikke blokkerer (B3)?
+3. **Ettersending:** Hvordan sender bruker dokumentasjon etter innsending? Via ettersending på nav.no (hvilket skjemanummer?), eller ved at saksbehandler ber om det? Finnes det en frist, og hva skjer hvis den går ut?
+4. **Dokumenttyper:** Holder én type per aktivitet («Dokumentasjon av utdanning», «Dokumentasjon av arbeidsrettet tiltak»)? Da settes typen automatisk ut fra steg 4, og bruker slipper å velge. Trenger vi «Annet»?
+5. **Ingen av disse:** Skal steg 6 vises når bruker har svart «Ingen av disse gjelder for meg» i steg 4?
+6. **Hva skal vi ikke ha?** Hvilke opplysninger skal bruker ikke sende, for eksempel helseopplysninger (PVK)? Teksten i steget bør si det.
+7. **Titler i journalposten:** Er titlene ovenfor riktige for saksbehandler i Gjenny? Brevkode og kategori avklares med arkiv (Å15).
+8. **Grenser (Å17):** Holder 10 filer, 10 MB per fil og 30 MB totalt? Er 50 sider per PDF nok?
+
+Spørsmål til innholdsdesign: tittel, ingress og hjelpetekst for steget, tekster for filkrav, feilmeldinger for hver avvisningskode (`FILTYPE`, `FOR_STOR`, `FOR_MANGE`, `FOR_MANGE_SIDER`, `KRYPTERT_PDF`, `UGYLDIG_FIL` og `VIRUS`, pluss 503 og 409) og for `VEDLEGG_MOTTAK_AV` ved innsending, og hvordan seksjonen «Dokumenter» ser ut i oppsummeringen. Figma viser filnavnet («Studieplan.pdf»).
+
 ### Å15 – Arkivering av vedlegg
 Hvilken brevkode og dokumentkategori skal søknaden og vedleggene ha? I dag er `brevkode="XX.YY-ZZ"` hardkodet i innsendt-soeknad. Godtar dokarkiv PDF i `ARKIV`-varianten, eller kreves PDF/A? Hvor stor kan én request til dokarkiv være? **Avklares med fag og teamdokumenthandtering.**
 
@@ -195,6 +215,8 @@ GCS krypterer i hvile, men teammedlemmer med tilgang til GCP-prosjektet kan lese
 **Forslag:** 10 MB per fil, 10 filer og 30 MB totalt per søknad, 50 sider per PDF. Totalgrensen må passe med grensen i dokarkiv (Å15).
 
 **Midlertidig (2026-12-09, `VedleggGrenser`):** som forslaget, pluss 40 megapiksler per bilde, 30 opplastinger per kladd (også slettede), 2 samtidige filer per pod og ClamAV-timeout på 95 sekunder.
+
+Node-serveren har samme grense per fil (`MAKS_OPPLASTING_BYTES`, B15). Endres grensen, må begge endres.
 
 ### Å18 – Vedlegg når mottaket har stoppet
 Innsendte vedlegg slettes ikke før de er journalført. Bucketens livssyklusregel (forslag: 30 dager) sletter likevel alle objekter etter en tid. Hvor lenge kan et stoppet mottak stå, og hvilken alarm trengs? Henger sammen med Å10.

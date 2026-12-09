@@ -5,6 +5,10 @@ metadata:
   namespace: etterlatte
   labels:
     team: etterlatte
+  annotations:
+    # Opplasting av vedlegg venter på virusskanning (ClamAV-timeout 95 s). Nais/HAProxy dokumenterer ingen grense for
+    # body-størrelse, og node-serveren avviser filer over grensen (MAKS_OPPLASTING_BYTES).
+    haproxy.org/timeout-server: "120s"
 spec:
   image: {{ image }}
   port: 8080

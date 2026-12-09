@@ -42,12 +42,12 @@ På pe `utvidet-oms-vedlegg-innsendt-soeknad`, som bygger på `utvidet-oms-motta
 
 **Gjenstår før 6.10:**
 
-- verifisere i dev at podden når `storage.googleapis.com` og metadataserveren, og at ClamAV svarer. Det krever et TokenX-token for innsendt-soeknad, enten via 6.7 eller ved midlertidig å gi `tokenx-token-generator` inbound i dev.
+- verifisere i dev at podden når `storage.googleapis.com` og metadataserveren, og at ClamAV svarer. Det gjøres gjennom node-serveren etter 6.7 (se [Prøving i dev](#prøving-i-dev-67)). Vi trenger ikke midlertidig inbound for `tokenx-token-generator`.
 - opprette togglen i Unleash (dev)
 
 ### Implementasjonsstatus 6.5 og EXIF-orientering (2026-12-09)
 
-På pe `utvidet-oms-vedlegg-kobling`, som bygger på `utvidet-oms-vedlegg-innsendt-soeknad`. Lokalt, uten commit og uten deployment.
+På pe `utvidet-oms-vedlegg-kobling`, som bygger på `utvidet-oms-vedlegg-innsendt-soeknad`. Committet og pushet (`0384b09e`), uten PR og ikke deployet.
 
 - **Innsending:** `PostgresSoeknadRepository.ferdigstillSoeknad(soeknad, velgMottak)` teller `LAGRET`-vedlegg etter `FOR UPDATE` på kladden og gir antallet til `velgMottak`. Alle `LAGRET`-vedlegg blir `INNSENDT` (`innsendt = now()`) i samme transaksjon som ferdigstillingen, flytvalget og T1. Repoet avviser `KAFKA` når søknaden har vedlegg, så tabellen alltid er fasit.
 - **Flytvalg (B14):** `SoeknadService` gir søknader med vedlegg `PROSESSERING` når motoren er aktivert, uavhengig av mottakstogglen. Uten motor (`KunKafkaMottak`) svarer `POST /api/soeknad` 422 med `kode` `VEDLEGG_MOTTAK_AV`. Andre søknadstyper, flere søknader i samme innsending og innsending der innsender ikke er søker, gir 422 med `VEDLEGG_IKKE_STOETTET`. Siste regel dekker BP, der kladden ellers ville blitt konvertert og vedleggene slettet. Kontrollen kjøres før noe lagres, og på nytt under låsen. Kladden og vedleggene står da urørt.
@@ -58,6 +58,81 @@ På pe `utvidet-oms-vedlegg-kobling`, som bygger på `utvidet-oms-vedlegg-innsen
 - **EXIF-orientering:** `ExifOrientering` leser bare orienteringen (tag 0x0112) fra APP1 i JPEG, i begge byterekkefølger, og uten nye avhengigheter. Ugyldig eller manglende EXIF gir normal orientering. Bildet roteres eller speiles i hele 90 grader etter dekoding, og subsamplingen tar hensyn til at bredde og høyde bytter plass. PDF-en lages fortsatt fra pikslene, så ingen EXIF følger med. PNG med `eXIf` roteres ikke. Det er uvanlig fra mobil.
 - **Lokalt:** `POST /lokal/vedlegg/opprydding` kjører jobben én gang. Prøvd med `runLokalt`. Opplasting og innsending med mottakstogglen av ga `PROSESSERING` og T1. Etter det ga både ny opplasting og `GET /api/vedlegg` 409. Sletting av kladd fulgt av opprydding slettet objekt og rad.
 - **Tester:** innsendt-soeknad har 175 tester, 11 av dem nye: innsending låser vedlegg og tvinger prosessering, avvisning uten motor, avvisning av andre typer og konvertering, innsending som venter på opplastingens lås, opplasting som blir ferdig etter innsendingen, sletting og konvertering av kladd, foreldreløse vedlegg, jobben (objekt borte og GCS-feil), utløp med nylig opplasting og EXIF-orientering 6 og 1–8. Bygg, `checkLicense` og ktlint på endrede linjer er grønne. En mutasjonssjekk viser at EXIF-testen feiler uten rotasjon.
+
+### Implementasjonsstatus 6.7 (2026-12-09)
+
+På pe `utvidet-oms-vedlegg-node-server`, som bygger på `utvidet-oms-vedlegg-kobling`. Lokalt, uten commit og uten deployment.
+
+- **Handler:** `src/routers/vedleggOpplasting.ts` i etterlatte-node-server er registrert på `POST {basePath}/api/api/vedlegg` før `parser.json()` og den generelle proxyen. Den svarer 401 uten token, 411 uten `content-length`, 413 med `{ kode: "FOR_STOR" }` over `MAKS_OPPLASTING_BYTES` (10 MiB + 64 KiB, som `MULTIPART_MARGIN` i innsendt-soeknad) og 415 når det ikke er `multipart/form-data`. Deretter valideres ID-porten-tokenet (401 ved feil), og vi bytter til TokenX (502 ved feil).
+- **Strømming:** Requesten går uendret til `POST /api/vedlegg` med `authorization`, `content-type`, `content-length`, `accept` og `x_correlation_id`. Andre headere, også cookies, blir ikke sendt videre. `kilde` settes fra `NAIS_APP_NAME`, og bare `dokumenttype` hentes fra spørringen. Status, `content-type` og innholdet i svaret, også `{ kode }`, sendes uendret tilbake. Timeouten er 110 sekunder (504), mellom ClamAV-timeouten (95 s) og ingress-timeouten (120 s). Når klienten forsvinner, avbrytes kallet til innsendt-soeknad.
+- **To feller som er løst:** Bodyen går gjennom en `PassThrough`, så en feil mot innsendt-soeknad ikke river ned forbindelsen til klienten. Svarer innsendt-soeknad før hele fila er lest, leser og kaster vi resten. Ellers blir keep-alive-forbindelsen fra Wonderwall hengende i 5 sekunder. innsendt-soeknad leser hele fila før den svarer 404 eller 409, så bare 400, 401, 413 og 415 kan komme tidlig. Node-serveren fanger de fleste av dem selv.
+- **Logging:** Bare status, tid og byte. Aldri fnr, filnavn, filinnhold eller feilmeldinger fra token-validering. Testene kontrollerer dette.
+- **Proxy:** `GET /api/vedlegg`, `DELETE /api/vedlegg/{id}` og 422 fra `POST /api/soeknad` går gjennom `proxy.ts` som før. 201 og 204 logges ikke lenger som feil. Token-tjenestene kan byttes ut i tester (`auth/tokentjenester.ts`).
+- **Mock:** `yarn start:utvidet-oms` har vedlegg i minnet: POST med ett sekunds forsinkelse, GET og DELETE. Filnavn med «virus» gir `VIRUS`, med «kryptert» gir det `KRYPTERT_PDF`, og over 10 filer gir `FOR_MANGE`. Sletting av kladden tømmer vedleggene. Resten av 2.2 (person, `har_sak` og kladd) fantes fra før.
+- **Ingress:** Nais byttet fra nginx til HAProxy i mai 2026 (nais/doc `1d70aea7`). Bare `haproxy.org/`-annotasjoner kopieres, så `nginx.ingress.kubernetes.io/proxy-body-size` har ingen effekt. UI-appen har fått `haproxy.org/timeout-server: "120s"` i `dev.yaml` (standard er 60 s). Nais dokumenterer ingen grense for body-størrelse. Wonderwall har heller ingen grense, og ingen lese- eller skrivetimeout (`nais/wonderwall` `60b9957`, `pkg/server/server.go`). Begge deler må bekreftes med en fil på nær 10 MB i dev.
+- **Nettverk:** `metadata.google.internal:80` og `private.googleapis.com:443` er åpne som standard i Nais. innsendt-soeknad trenger derfor ingen `external`-regel for GCS. Det må bekreftes i dev.
+- **Tester:** Node-serveren har fått sitt første testoppsett: `node:test` med ts-node, som allerede fulgte med ts-node-dev. `yarn test` kjører `tsc` og deretter `src/**/*.test.ts`, og CI kjører `yarn test` fra før. 23 tester: strømming uendret på og under grensen, bare nødvendige headere, videreformidling av 201, 400, 404, 409, 413, 422 og 503, 401, 411, 413, 415, 502 og 504, klient som forsvinner, tidlig svar fra innsendt-soeknad med keep-alive, logger uten fnr og filnavn, og GET og DELETE gjennom proxyen. En mutasjonssjekk viser at keep-alive-testen feiler uten uttømmingen. Bygg er grønt. Biome har ingen feil i nye filer.
+- **Felles node-server:** Endringen bygger og deployer alle UI-appene ved merge til `main`, også BP, OMS og selvbetjening i prod. Handleren er ufarlig der: innsendt-soeknad i prod har ingen vedleggsrute (404), og selvbetjening-backend har heller ingen.
+
+### Prøving i dev (6.7)
+
+**Rekkefølge** (spør før deployment og Unleash):
+
+1. Deploy innsendt-soeknad fra `utvidet-oms-vedlegg-kobling`: `gh workflow run app-innsendt-soeknad.yaml --ref utvidet-oms-vedlegg-kobling -f deploy-prod=false`. Det tar med 6.5, som ikke er deployet ennå.
+2. Push `utvidet-oms-vedlegg-node-server` og deploy UI-appen: `gh workflow run app-utvidet-omstillingsstoenad-ui.yaml --ref utvidet-oms-vedlegg-node-server`. Workflowen deployer bare til dev.
+3. Prøv opplasting med togglen av. Forventet: 404 fra innsendt-soeknad. Det bekrefter ingress, Wonderwall, node-serveren, TokenX og ruten uten å røre GCS eller ClamAV.
+4. Opprett `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg` i Unleash for development, slå den på, og prøv resten.
+
+**Oppsett:** Logg inn med en testbruker fra TestID på `https://etterlatte.ansatt.dev.nav.no/utvidet-omstillingsstonad/soknad` (naisdevice). Bruk en testbruker som har OMS-sak i dev. Start søknaden og gå til steg 2, så kladden blir lagret. Kopier `io.nais.wonderwall.session` fra cookies i DevTools.
+
+```bash
+export SOKNAD=https://etterlatte.ansatt.dev.nav.no/utvidet-omstillingsstonad/soknad
+export COOKIE='io.nais.wonderwall.session=<verdi>'
+last_opp() { curl -sS -w '\n%{http_code} %{time_total}s\n' -b "$COOKIE" -F "file=@$1" "$SOKNAD/api/api/vedlegg?dokumenttype=${2:-UTDANNING}"; }
+```
+
+**Testfiler** (lag dem i en tom mappe, uten personopplysninger):
+
+```bash
+echo Testdokument > test.txt && cupsfilter test.txt > test.pdf 2>/dev/null
+python3 - <<'EOF'
+import os, struct, zlib
+def png(navn, b, h, rad):
+    c = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    data = b''.join(b'\0' + rad(y) for y in range(h))
+    open(navn, 'wb').write(b'\x89PNG\r\n\x1a\n' + c(b'IHDR', struct.pack('>IIBBBBB', b, h, 8, 2, 0, 0, 0)) + c(b'IDAT', zlib.compress(data)) + c(b'IEND', b''))
+png('test.png', 800, 600, lambda y: bytes([200, 220, 255]) * 800)
+png('stor.png', 1700, 1700, lambda y: os.urandom(1700 * 3))  # cirka 8,7 MB som ikke lar seg komprimere
+eicar = rb'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+open('eicar.pdf', 'wb').write(b'%PDF-1.4\n1 0 obj\n<< /Type /EmbeddedFile /Length ' + str(len(eicar)).encode() + b' >>\nstream\n' + eicar + b'\nendstream\nendobj\ntrailer\n<< >>\n%%EOF\n')
+EOF
+head -c 11000000 /dev/urandom > for-stor.pdf
+```
+
+Virusprogrammet på Mac-en kan sette `eicar.pdf` i karantene. Lag den rett før bruk, og slett den etterpå.
+
+| # | Test | Kommando | Forventet |
+|---|------|----------|-----------|
+| 1 | Togglen av | `last_opp test.pdf` | 404 |
+| 2 | PDF | `last_opp test.pdf` | 201 med `id`, `antallSider: 1` |
+| 3 | PNG | `last_opp test.png ARBEIDSRETTET_TILTAK` | 201 |
+| 4 | Mobilbilde på høykant | Ta et bilde av et ark med «TOPP» skrevet øverst. Bruk JPEG (iPhone: Kamera → Formater → Mest kompatibel). `last_opp bilde.jpg ANNET` | 201. Hent PDF-en med `gcloud storage cp gs://etterlatte-innsendt-soeknad-vedlegg-dev/vedlegg/<id> .`, og kontroller at teksten står riktig vei. |
+| 5 | HEIC | `last_opp bilde.heic` | 400 `FILTYPE` |
+| 6 | EICAR | `last_opp eicar.pdf` | 400 `VIRUS`. Gir den 400 `UGYLDIG_FIL` eller 201, pakker ikke ClamAV ut PDF-strømmer. Da må det avklares med Nais. |
+| 7 | Stor, men gyldig | `last_opp stor.png` | Svar fra innsendt-soeknad (201, eller 400 `FOR_STOR` hvis PDF-en blir over 10 MB), ikke 413 eller 504 fra ingressen. Se på `time_total`. |
+| 8 | For stor | `last_opp for-stor.pdf` | 413 `{"kode":"FOR_STOR"}` fra node-serveren, uten kall til innsendt-soeknad |
+| 9 | Liste | `curl -sS -b "$COOKIE" "$SOKNAD/api/api/vedlegg"` | Vedleggene fra 2–4 og 7 |
+| 10 | Sletting | `curl -sS -o /dev/null -w '%{http_code}\n' -X DELETE -b "$COOKIE" "$SOKNAD/api/api/vedlegg/<id>"` to ganger | 204, så 404. Innen fem minutter: «Slettet 1 vedlegg fra bucket og tabell». |
+| 11 | Innsending | Fullfør søknaden i nettleseren og send inn | 200 og kvittering. Søknaden får `PROSESSERING`, og vedleggene blir `INNSENDT`. Ny opplasting gir 409. T2 journalfører uten vedlegg til 6.6 er ferdig, og kan stoppe på dokarkiv (Å11). Innsendte vedlegg blir liggende til livssyklusregelen sletter dem etter 30 dager, fordi T4 ikke markerer dem før 6.6. |
+
+**Sjekk i loggene** (Grafana Loki, `service_name` = `innsendt-soeknad` og `utvidet-omstillingsstoenad-ui`):
+
+- **GCS og metadataserveren virker:** «Vedlegg <id> lagret på søknad <id> (filtype=…, stoerrelse=…, sider=…)». Lagringen krever både token fra metadataserveren og opplasting til `storage.googleapis.com`.
+- **GCS eller metadataserveren feiler:** 500 og «Uventet feil i vedlegg-API (no.nav.etterlatte.vedlegg.VedleggLagerFeil)». Loggen skiller ikke mellom GCS og metadataserveren, siden bare klassenavnet logges. Andre klassenavn, som `java.net.ConnectException`, `UnresolvedAddressException` eller `HttpRequestTimeoutException`, peker på nettverket.
+- **ClamAV virker:** 201 eller «Vedlegg avvist: VIRUS». Feiler skanningen: 503 og «Vedlegg kunne ikke kontrolleres: …».
+- **Node-serveren:** «Opplasting av vedlegg: <status> etter <ms> ms (<byte> byte)». 413 uten en slik linje betyr at noe før node-serveren avviste fila.
+- **Ingressen:** I Grafana Log Explorer velger du tjenesten `nais-ingress` og filtrerer på `ingress_name`. Der ser du status og tid for requester som stoppes i HAProxy.
+- **Metrikk:** `etterlatte_vedlegg_opplasting_total{resultat}`.
 
 ## Anbefaling
 
@@ -225,26 +300,25 @@ JPEG roteres etter EXIF-orienteringen før bildet legges på siden, så mobilbil
 
 ## Node-server og ingress
 
-Dagens proxy sender bare JSON (`JSON.stringify(req.body)`) og leser svaret som tekst. `parser.json()` har standardgrensen 100 kB. Opplasting trenger en egen handler:
+Dagens proxy sender bare JSON (`JSON.stringify(req.body)`) og leser svaret som tekst. `parser.json()` har standardgrensen 100 kB. Opplasting har derfor en egen handler (`vedleggOpplasting.ts`, 6.7):
 
-- registreres før den generelle proxyen, for eksempel på `POST {basePath}/api/api/vedlegg`
-- avviser med 413 hvis `content-length` er over grensen, og 415 hvis det ikke er `multipart/form-data`
+- registrert på `POST {basePath}/api/api/vedlegg` før `parser.json()` og den generelle proxyen
+- avviser med 413 (`{ kode: "FOR_STOR" }`) når `content-length` er over grensen, 411 uten `content-length` og 415 når det ikke er `multipart/form-data`
 - validerer ID-porten-token og bytter til TokenX som i `proxy.ts`
-- strømmer requesten videre uendret med `content-type` og `content-length` (Node `fetch` med `duplex: 'half'`, eller `node-fetch` med strøm som body)
+- strømmer requesten videre uendret med `content-type` og `content-length` (`node-fetch` med en `PassThrough` som body)
 - sender bare med headerne som trengs, ikke `...req.headers`
 
 `GET` og `DELETE` går gjennom dagens proxy.
 
-UI-appen trenger ingress-annotasjoner, som i EF:
+Nais bruker HAProxy som ingress siden mai 2026, og bare `haproxy.org/`-annotasjoner har effekt. EF-oppskriften med `nginx.ingress.kubernetes.io/proxy-body-size` gjelder ikke lenger. UI-appen trenger lengre timeout mot backend, fordi skanningen kan ta opptil 95 sekunder:
 
 ```yaml
 metadata:
   annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: "12M"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    haproxy.org/timeout-server: "120s"
 ```
 
-Sjekk i dev at Wonderwall-sidecaren slipper gjennom requester av denne størrelsen.
+Nais dokumenterer ingen grense for body-størrelse i HAProxy, og Wonderwall har ingen. Node-serveren håndhever grensen. Bekreft i dev med en fil på nær 10 MB.
 
 ## Kontrakt (felles)
 
@@ -349,7 +423,7 @@ UI-appen får annotasjonene fra [Node-server og ingress](#node-server-og-ingress
 | Del | Generell? | Hva trengs for BP og OMS |
 |---|---|---|
 | Tabell, bucket, endpoints, skanning, sletting | Ja | Ingenting |
-| Node-proxy | Ja, node-serveren er felles | Ingress-annotasjoner i UI-appen |
+| Node-proxy | Ja, node-serveren er felles | `haproxy.org/timeout-server` i UI-appen |
 | `VedleggReferanse` | Ja | Feltet i `Barnepensjon` og `Omstillingsstoenad`, og nye dokumenttyper |
 | Journalføring | Ja, i T2 | BP og OMS må over på prosesseringsløpet (B10, B12) |
 | UI-steg | Nei (B1) | Kopier komponenten, eller lag en felles pakke når andre søknad trenger den |
@@ -381,6 +455,7 @@ Ny Unleash-toggle `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg`, sta
 - Backend avviser opplasting med 404 når togglen er av. Henting og sletting virker alltid.
 - En søknad med vedlegg får mottaksflyt `PROSESSERING` når motoren er aktivert, uavhengig av mottakstogglen. Den avvises bare hvis motoren er av. Vi forkaster aldri vedlegg uten å si fra.
 - Vedleggsmodulen finnes bare når `VEDLEGG_BUCKET` er satt og søknadsmottaket er aktivert. Prod-manifestet har ingen av delene.
+- Opplastingshandleren i node-serveren finnes i alle UI-appene. Uten vedleggsmodul eller med togglen av svarer innsendt-soeknad 404, og node-serveren sender svaret videre.
 - Rollback: Slå av togglen. Vedlegg på kladder slettes når kladden utløper. Innsendte søknader fortsetter gjennom kjeden og journalføres med vedleggene.
 
 ## Observerbarhet
@@ -409,6 +484,7 @@ Alarmer:
   - T2 bygger journalpost med vedleggene
   - T4 markerer for sletting, og jobben sletter objekt og rad
 - UI: vitest for mapping og validering, Cypress med axe for steg 6.
+- Node-server: `node:test` mot falsk innsendt-soeknad for strømming, headere, grenser, feil og logging (6.7)
 - Lokalt: utvid `runLokalt` med fake ClamAV og bucket i minnet.
 
 ## Åpne spørsmål
