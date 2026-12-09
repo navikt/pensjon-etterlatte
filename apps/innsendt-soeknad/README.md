@@ -72,6 +72,7 @@ Lokalt er togglen for prosesseringsløpet på. Retry går på sekunder i stedet 
 | `DELETE /lokal/feil` | Fjerner planlagte feil |
 | `POST /lokal/ukjent-bruker?paa=true` | Gjenny-faken svarer med ukjent bruker |
 | `POST /lokal/tilstandsjobb` | Kjører `PubliserTilstandJobb` én gang: sletter arkivert innhold og publiserer Kafka-søknader som er over ett minutt gamle |
+| `POST /lokal/vedlegg/opprydding` | Kjører `VedleggOppryddingJobb` én gang: sletter vedlegg med `SKAL_SLETTES` fra bucketen og tabellen |
 | `GET /lokal/rapid`, `POST /lokal/rapid` | Meldingene appen har publisert. `POST` sender en melding til appens rivers |
 | `GET /lokal/tokens` | Usignerte tokens for operatør, operatør uten rolle og innbygger |
 | `GET /fake/status` | Saker, journalposter og oppgaver i fakene |
@@ -163,9 +164,13 @@ Alle endepunktene krever query param `kilde` og slår opp kladden på innlogget 
 |---|---|
 | `POST /api/vedlegg?kilde=…&dokumenttype=…`, multipart med feltet `file` | 201 `{ id, filnavn, dokumenttype, stoerrelse, antallSider }`. 400 med `kode` `FILTYPE`, `FOR_STOR`, `FOR_MANGE`, `FOR_MANGE_SIDER`, `KRYPTERT_PDF`, `UGYLDIG_FIL` eller `VIRUS`. 413 når fila er over grensen. 404 uten kladd eller når togglen er av. 409 når søknaden er sendt inn. 503 når virusskanningen feiler eller appen er opptatt |
 | `GET /api/vedlegg?kilde=…` | Vedleggene på kladden, i den rekkefølgen de ble lastet opp |
-| `DELETE /api/vedlegg/{id}?kilde=…` | 204. Vedlegget forsvinner fra lista med en gang og slettes senere |
+| `DELETE /api/vedlegg/{id}?kilde=…` | 204. Vedlegget forsvinner fra lista med en gang og slettes senere. 409 når søknaden er sendt inn |
 
-Fila kontrolleres fra innholdet (PDF, JPEG eller PNG), skannes med ClamAV v2 og lagres som PDF. Bilder blir PDF uten EXIF-data. Filnavn, fnr og filinnhold logges aldri.
+Fila kontrolleres fra innholdet (PDF, JPEG eller PNG), skannes med ClamAV v2 og lagres som PDF. Bilder blir PDF uten EXIF-data, og JPEG roteres etter EXIF-orienteringen. Filnavn, fnr og filinnhold logges aldri.
+
+Ved `POST /api/soeknad` blir alle vedlegg på kladden med. De blir `INNSENDT` i samme transaksjon som ferdigstillingen, og søknaden får mottaksflyt `PROSESSERING` uavhengig av mottakstogglen. Søknaden avvises med 422 og `kode` `VEDLEGG_MOTTAK_AV` når prosesseringsløpet ikke er aktivert, og med `VEDLEGG_IKKE_STOETTET` for andre søknadstyper enn utvidet omstillingsstønad eller når innsender ikke er søker. Kladden og vedleggene står da urørt.
+
+Når kladden slettes, konverteres eller utløper, får vedleggene status `SKAL_SLETTES` i samme transaksjon. Opplasting regnes som aktivitet på kladden. `VedleggOppryddingJobb` kjører på leader hvert femte minutt og sletter først objektet i bucketen og så raden. Metrikkene `etterlatte_vedlegg_skal_slettes` og `etterlatte_vedlegg_skal_slettes_eldste_sekunder` viser hvor mange som venter og hvor lenge den eldste har ventet. Innsendte vedlegg slettes ikke før mottaket har markert dem (6.6).
 
 ## Databasetilgang
 

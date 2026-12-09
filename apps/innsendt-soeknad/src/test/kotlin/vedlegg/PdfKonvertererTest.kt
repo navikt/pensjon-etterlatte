@@ -10,11 +10,15 @@ import org.apache.pdfbox.pdmodel.PDJavascriptNameTreeNode
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.encryption.AccessPermission
 import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import javax.imageio.ImageIO
 
 internal class PdfKonvertererTest {
@@ -95,6 +99,80 @@ internal class PdfKonvertererTest {
     }
 
     @Test
+    fun `mobilbilde med EXIF-orientering 6 blir staaende riktig vei, uten EXIF`() {
+        // Kameraet lagrer pikslene liggende, med toppen av motivet til venstre. Orientering 6 betyr at bildet
+        // skal roteres 90 grader med klokka for å stå riktig. Toppen er rød og resten blå.
+        val liggende =
+            BufferedImage(120, 40, BufferedImage.TYPE_INT_RGB).apply {
+                createGraphics().run {
+                    color = Color.BLUE
+                    fillRect(0, 0, 120, 40)
+                    color = Color.RED
+                    fillRect(0, 0, 40, 40)
+                    dispose()
+                }
+            }
+        val mobilbilde = medExifOrientering(jpeg(liggende), orientering = 6, ekstra = "GPS-POSISJON-HEMMELIG")
+        ExifOrientering.fraJpeg(mobilbilde) shouldBe 6
+
+        val pdf = konverterer.konverter(mobilbilde, Filtype.JPEG)
+
+        val side = bildetPaaSiden(pdf.pdf)
+        side.width shouldBe 40
+        side.height shouldBe 120
+        Color(side.getRGB(20, 20)).erRoed() shouldBe true
+        Color(side.getRGB(20, 100)).erBlaa() shouldBe true
+        pdf.pdf.inneholder("GPS-POSISJON-HEMMELIG") shouldBe false
+        pdf.pdf.inneholder("Exif") shouldBe false
+    }
+
+    @Test
+    fun `alle åtte EXIF-orienteringer snur bildet riktig`() {
+        // Hver piksel har sin egen farge, så vi kan se hvor den havner.
+        fun farge(
+            x: Int,
+            y: Int,
+        ) = x * 16 + y + 1
+
+        val bilde =
+            BufferedImage(3, 2, BufferedImage.TYPE_INT_RGB).apply {
+                for (x in 0 until 3) for (y in 0 until 2) setRGB(x, y, farge(x, y))
+            }
+
+        // Pikselen øverst til venstre etter rotasjon, og om bredde og høyde bytter plass.
+        val forventet =
+            mapOf(
+                1 to (farge(0, 0) to false),
+                2 to (farge(2, 0) to false),
+                3 to (farge(2, 1) to false),
+                4 to (farge(0, 1) to false),
+                5 to (farge(0, 0) to true),
+                6 to (farge(0, 1) to true),
+                7 to (farge(2, 1) to true),
+                8 to (farge(2, 0) to true),
+            )
+        forventet.forEach { (orientering, svar) ->
+            val (oeverstTilVenstre, byttet) = svar
+            val rotert = with(ExifOrientering) { bilde.medOrientering(orientering) }
+            (rotert.getRGB(0, 0) and 0xFFFFFF) shouldBe oeverstTilVenstre
+            (rotert.width to rotert.height) shouldBe (if (byttet) 2 to 3 else 3 to 2)
+        }
+    }
+
+    @Test
+    fun `EXIF-orientering leses i begge byterekkefølger, og mangler eller feil gir normal`() {
+        val jpeg = bilde("jpg")
+
+        ExifOrientering.fraJpeg(medExifOrientering(jpeg, orientering = 8, littleEndian = true)) shouldBe 8
+        ExifOrientering.fraJpeg(medExifOrientering(jpeg, orientering = 3, littleEndian = false)) shouldBe 3
+        ExifOrientering.fraJpeg(jpeg) shouldBe 1
+        ExifOrientering.fraJpeg(medExif(jpeg, "ikke gyldig TIFF")) shouldBe 1
+        ExifOrientering.fraJpeg(medExifOrientering(jpeg, orientering = 6).copyOf(24)) shouldBe 1
+        ExifOrientering.fraJpeg(medExifOrientering(jpeg, orientering = 9)) shouldBe 1
+        ExifOrientering.fraJpeg(bilde("png")) shouldBe 1
+    }
+
+    @Test
     fun `PNG med gjennomsiktighet blir PDF`() {
         konverterer.konverter(bilde("png", type = BufferedImage.TYPE_INT_ARGB), Filtype.PNG).antallSider shouldBe 1
     }
@@ -151,6 +229,48 @@ internal class PdfKonvertererTest {
             val segment = byteArrayOf(0xFF.toByte(), 0xE1.toByte(), (lengde shr 8).toByte(), lengde.toByte()) + data
             return jpeg.copyOfRange(0, 2) + segment + jpeg.copyOfRange(2, jpeg.size)
         }
+
+        fun jpeg(bilde: BufferedImage): ByteArray =
+            ByteArrayOutputStream().also { ImageIO.write(bilde, "jpg", it) }.toByteArray()
+
+        /** Legger et ekte APP1/Exif-segment med orienteringen rett etter SOI, slik mobilkameraer gjør. */
+        fun medExifOrientering(
+            jpeg: ByteArray,
+            orientering: Int,
+            littleEndian: Boolean = false,
+            ekstra: String = "",
+        ): ByteArray {
+            val tiff =
+                ByteBuffer
+                    .allocate(26)
+                    .order(if (littleEndian) ByteOrder.LITTLE_ENDIAN else ByteOrder.BIG_ENDIAN)
+                    .put((if (littleEndian) "II" else "MM").toByteArray(Charsets.US_ASCII))
+                    .putShort(42)
+                    .putInt(8)
+                    .putShort(1)
+                    .putShort(0x0112)
+                    .putShort(3)
+                    .putInt(1)
+                    .putShort(orientering.toShort())
+                    .putShort(0)
+                    .putInt(0)
+                    .array()
+            val data =
+                "Exif\u0000\u0000".toByteArray(Charsets.ISO_8859_1) + tiff + ekstra.toByteArray(Charsets.ISO_8859_1)
+            val lengde = data.size + 2
+            val segment = byteArrayOf(0xFF.toByte(), 0xE1.toByte(), (lengde shr 8).toByte(), lengde.toByte()) + data
+            return jpeg.copyOfRange(0, 2) + segment + jpeg.copyOfRange(2, jpeg.size)
+        }
+
+        private fun bildetPaaSiden(pdf: ByteArray): BufferedImage =
+            Loader.loadPDF(pdf).use { doc ->
+                val ressurser = doc.getPage(0).resources
+                (ressurser.getXObject(ressurser.xObjectNames.single()) as PDImageXObject).image
+            }
+
+        private fun Color.erRoed() = red > 200 && green < 80 && blue < 80
+
+        private fun Color.erBlaa() = blue > 200 && red < 80 && green < 80
 
         private fun PDDocument.tilBytes() = ByteArrayOutputStream().also { save(it) }.toByteArray()
 

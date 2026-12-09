@@ -126,16 +126,23 @@ class VedleggService(
         return soeknader.iTransaksjon { c -> dao.hentLagrede(c, kladd.id) }.map { it.tilDto() }
     }
 
-    /** Fjerner vedlegget fra kladden med en gang. Objekt og rad slettes senere av oppryddingsjobben (6.5). */
+    /**
+     * Fjerner vedlegget fra kladden med en gang. Objekt og rad slettes senere av [VedleggOppryddingJobb].
+     * Tar samme lås som innsendingen, så et vedlegg kan ikke fjernes mens søknaden sendes inn.
+     */
     fun slettVedlegg(
         fnr: Foedselsnummer,
         kilde: String,
         id: UUID,
     ) {
-        val kladd = finnAapenKladd(fnr, kilde)
-        val markert = soeknader.iTransaksjon { c -> dao.markerForSletting(c, kladd.id, id) }
-        if (!markert) throw FantIkkeVedlegg()
-        logger.info("Vedlegg $id på søknad ${kladd.id} er markert for sletting")
+        val soeknadId =
+            soeknader.iTransaksjon { c ->
+                val kladd = soeknader.finnKladd(c, fnr.value, kilde, forOppdatering = true) ?: throw FantIkkeKladd()
+                if (kladd.status != Status.LAGRETKLADD) throw KladdErSendtInn()
+                if (!dao.markerForSletting(c, kladd.id, id)) throw FantIkkeVedlegg()
+                kladd.id
+            }
+        logger.info("Vedlegg $id på søknad $soeknadId er markert for sletting")
     }
 
     private suspend fun skannOgKonverter(

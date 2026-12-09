@@ -34,6 +34,9 @@ enum class MottakToggle(
 
 /** Avgjør mottaksflyt for nye søknader og legger første task på søknadens transaksjon. */
 interface MottakStarter {
+    /** Søknader med vedlegg går alltid til prosesseringsløpet, uavhengig av togglen. Uten motor avvises de. */
+    val kanTaImotVedlegg: Boolean
+
     fun skalBrukeProsessering(type: SoeknadType?): Boolean
 
     fun start(
@@ -45,6 +48,8 @@ interface MottakStarter {
 
 /** Brukes når prosesseringsløpet ikke er konfigurert, som i prod. Alle søknader går til Kafka-løpet. */
 object KunKafkaMottak : MottakStarter {
+    override val kanTaImotVedlegg = false
+
     override fun skalBrukeProsessering(type: SoeknadType?) = false
 
     override fun start(
@@ -59,6 +64,8 @@ class ProsesseringMottakStarter(
     private val mottakDao: SoeknadMottakDao,
     private val toggles: FeatureToggleService,
 ) : MottakStarter {
+    override val kanTaImotVedlegg = true
+
     override fun skalBrukeProsessering(type: SoeknadType?) =
         type == SoeknadType.UTVIDET_OMSTILLINGSSTOENAD &&
             toggles.isEnabled(MottakToggle.UTVIDET_OMS_PROSESSERING, defaultValue = false)

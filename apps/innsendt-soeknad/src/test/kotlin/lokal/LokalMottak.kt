@@ -153,6 +153,11 @@ fun main() {
             prosesseringAdminApi(mottak.adminDao, OPERATOERGRUPPE, "lokal")
             systemer.routes(this)
             lokalApi(LokalApi(service, db, dataSource, rapid, toggles, systemer))
+            // Det `VedleggOppryddingJobb` gjør hvert femte minutt på leader.
+            post("/lokal/vedlegg/opprydding") {
+                val slettet = vedlegg.opprydding.ryddOpp()
+                call.respond(mapOf("slettet" to slettet, "venter" to vedlegg.opprydding.ventende()))
+            }
         }
         skrivVeiledning(baseUrl, pdfgenrsUrl)
     }.start(wait = true)

@@ -1,5 +1,6 @@
 package no.nav.etterlatte.vedlegg
 
+import no.nav.etterlatte.vedlegg.ExifOrientering.medOrientering
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.cos.COSName
 import org.apache.pdfbox.pdmodel.PDDocument
@@ -63,7 +64,8 @@ data class KonvertertFil(
 
 /**
  * Gjør opplastede filer om til PDF som kan journalføres. Bilder dekodes og legges på en A4-side, slik at
- * EXIF-data som GPS-posisjon forsvinner. PDF-er må kunne åpnes og ikke være krypterte, og aktivt innhold fjernes.
+ * EXIF-data som GPS-posisjon forsvinner. JPEG roteres etter EXIF-orienteringen, så mobilbilder står riktig vei.
+ * PDF-er må kunne åpnes og ikke være krypterte, og aktivt innhold fjernes.
  *
  * Unntak fra PDFBox og ImageIO kan inneholde biter av fila, så de blir aldri med videre. Bare koden i [VedleggAvvist].
  */
@@ -130,7 +132,8 @@ class PdfKonverterer(
         innhold: ByteArray,
         filtype: Filtype,
     ): KonvertertFil {
-        val bilde = tilRgb(lesBilde(innhold))
+        val orientering = if (filtype == Filtype.JPEG) ExifOrientering.fraJpeg(innhold) else ExifOrientering.NORMAL
+        val bilde = tilRgb(lesBilde(innhold, orientering)).medOrientering(orientering)
         return PDDocument().use { pdf ->
             val side = PDPage(PDRectangle.A4)
             pdf.addPage(side)
@@ -157,7 +160,10 @@ class PdfKonverterer(
      * Leser bredde og høyde fra headeren før dekoding, så et lite bilde med enorme dimensjoner ikke fyller minnet.
      * Store bilder dekodes med subsampling ned mot A4 i 300 dpi.
      */
-    private fun lesBilde(innhold: ByteArray): BufferedImage {
+    private fun lesBilde(
+        innhold: ByteArray,
+        orientering: Int,
+    ): BufferedImage {
         val input =
             ImageIO.createImageInputStream(ByteArrayInputStream(innhold)) ?: throw VedleggAvvist(Avvisning.UGYLDIG_FIL)
         return input.use {
@@ -170,7 +176,14 @@ class PdfKonverterer(
                 if (bredde <= 0 || hoeyde <= 0) throw VedleggAvvist(Avvisning.UGYLDIG_FIL)
                 if (bredde.toLong() * hoeyde > grenser.maksPiksler) throw VedleggAvvist(Avvisning.FOR_STOR)
 
-                val faktor = max(1, ceil(max(bredde / MAKS_BREDDE_PX, hoeyde / MAKS_HOEYDE_PX)).toInt())
+                // Grensen gjelder bildet slik det skal stå på siden.
+                val (maksBredde, maksHoeyde) =
+                    if (ExifOrientering.byttetBreddeOgHoeyde(orientering)) {
+                        MAKS_HOEYDE_PX to MAKS_BREDDE_PX
+                    } else {
+                        MAKS_BREDDE_PX to MAKS_HOEYDE_PX
+                    }
+                val faktor = max(1, ceil(max(bredde / maksBredde, hoeyde / maksHoeyde)).toInt())
                 val parametere =
                     leser.defaultReadParam.apply {
                         if (faktor >

@@ -36,6 +36,11 @@ import no.nav.etterlatte.libs.utils.test.InnsendtSoeknadFixtures
 import no.nav.etterlatte.mapper
 import no.nav.etterlatte.mottak.steg.MOTTAKSFLYT_NOEKKEL
 import no.nav.etterlatte.soeknad.SoeknadService
+import no.nav.etterlatte.soeknad.VedleggKanIkkeSendesInn
+import no.nav.etterlatte.vedlegg.Dokumenttype
+import no.nav.etterlatte.vedlegg.Vedlegg
+import no.nav.etterlatte.vedlegg.VedleggDao
+import no.nav.etterlatte.vedlegg.VedleggStatus
 import opprettInMemoryDatabase
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
@@ -52,6 +57,9 @@ import soeknad.Status
 import soeknad.UlagretSoeknad
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.node.ObjectNode
+import java.sql.Connection
+import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -396,6 +404,82 @@ internal class SoeknadMottakIntegrationTest {
     }
 
     @Test
+    fun `soeknad med vedlegg gaar til prosessering selv om togglen er av, og vedleggene laases i samme transaksjon`() {
+        toggle.paa = false
+        val fnr = lagFnr(17)
+        val kladd = db.lagreKladd(UlagretSoeknad(fnr.value, "{}", kilde))
+        val studieplan = nyttVedlegg(kladd.id)
+        val tiltak = nyttVedlegg(kladd.id)
+        val fjernet = nyttVedlegg(kladd.id, VedleggStatus.SKAL_SLETTES)
+
+        val id = sendInn(fnr)
+
+        id shouldBe kladd.id
+        db.mottaksflyt(id) shouldBe Mottaksflyt.PROSESSERING
+        tasks().single().type shouldBe MottakTasks.HENT_JOURNALFOERINGSKONTEKST.navn
+        vedleggstatus() shouldBe
+            mapOf(studieplan to "INNSENDT", tiltak to "INNSENDT", fjernet to "SKAL_SLETTES")
+        antall("SELECT count(*) FROM vedlegg WHERE status = 'INNSENDT' AND innsendt IS NOT NULL") shouldBe 2
+
+        // Innsendte vedlegg røres ikke av utløp av kladder.
+        dataSource.connection.use {
+            it.prepareStatement("UPDATE vedlegg SET opprettet = now() - interval '5 days'").executeUpdate()
+            it.prepareStatement("UPDATE hendelse SET opprettet = now() - interval '5 days'").executeUpdate()
+        }
+        db.slettUtgaatteKladder() shouldBe emptyList()
+        vedleggstatus()[studieplan] shouldBe "INNSENDT"
+    }
+
+    @Test
+    fun `soeknad med vedlegg av en annen type, eller paa vegne av andre, avvises foer noe lagres`() {
+        val fnr = lagFnr(18)
+        val bp = "barnepensjon-ui"
+        val kladd = db.lagreKladd(UlagretSoeknad(fnr.value, "{}", bp))
+        val vedlegg = nyttVedlegg(kladd.id)
+
+        // Søker er barnet, så kladden til innsender ville blitt konvertert og vedleggene slettet.
+        val feil =
+            assertThrows<VedleggKanIkkeSendesInn> {
+                sendInn(fnr, InnsendtSoeknadFixtures.barnepensjon(innsenderFnr = fnr), kilde = bp)
+            }
+
+        feil.kode shouldBe VedleggKanIkkeSendesInn.Kode.VEDLEGG_IKKE_STOETTET
+        db.finnKladd(fnr.value, bp)!!.status shouldBe Status.LAGRETKLADD
+        vedleggstatus() shouldBe mapOf(vedlegg to "LAGRET")
+        antall("SELECT count(*) FROM hendelse WHERE status_id IN ('FERDIGSTILT', 'KONVERTERT')") shouldBe 0
+        tasks() shouldBe emptyList()
+    }
+
+    @Test
+    fun `innsending venter paa opplasting som holder laasen paa kladden, og tar med vedlegget`() {
+        toggle.paa = false
+        val fnr = lagFnr(19)
+        val kladd = db.lagreKladd(UlagretSoeknad(fnr.value, "{}", kilde))
+        val pool = Executors.newSingleThreadExecutor()
+
+        val vedlegg =
+            dataSource.connection.use { c ->
+                // Det samme som opplastingen gjør i sin transaksjon: lås kladden og lagre raden.
+                c.autoCommit = false
+                db.finnKladd(c, fnr.value, kilde, forOppdatering = true)
+                val vedlegg = nyttVedlegg(kladd.id, connection = c)
+
+                val innsending = pool.submit<SoeknadID> { sendInn(fnr) }
+                Thread.sleep(500)
+                innsending.isDone shouldBe false
+
+                c.commit()
+                innsending.get(20, TimeUnit.SECONDS) shouldBe kladd.id
+                vedlegg
+            }
+        pool.shutdown()
+
+        db.mottaksflyt(kladd.id) shouldBe Mottaksflyt.PROSESSERING
+        vedleggstatus() shouldBe mapOf(vedlegg to "INNSENDT")
+        tasks().size shouldBe 1
+    }
+
+    @Test
     fun `steg avviser soeknad som ikke tilhoerer prosesseringsflyten`() {
         toggle.paa = false
         val id = sendInn(lagFnr(15))
@@ -433,6 +517,34 @@ internal class SoeknadMottakIntegrationTest {
         runBlocking { service.sendSoeknad(fnr, SoeknadRequest(listOf(soeknad)), kilde) } shouldBe true
         return antall("SELECT max(id) FROM soeknad").toLong()
     }
+
+    private fun nyttVedlegg(
+        soeknadId: SoeknadID,
+        status: VedleggStatus = VedleggStatus.LAGRET,
+        connection: Connection? = null,
+    ): UUID {
+        val vedlegg =
+            Vedlegg(
+                id = UUID.randomUUID(),
+                soeknadId = soeknadId,
+                status = status,
+                dokumenttype = Dokumenttype.UTDANNING,
+                filnavn = "studieplan.pdf",
+                stoerrelse = 100,
+                antallSider = 1,
+                sha256 = "abc",
+                opprettet = Instant.now(),
+            )
+        connection?.let { VedleggDao().opprett(it, vedlegg) }
+            ?: dataSource.connection.use { VedleggDao().opprett(it, vedlegg) }
+        return vedlegg.id
+    }
+
+    private fun vedleggstatus(): Map<UUID, String> =
+        dataSource.connection.use {
+            val rs = it.prepareStatement("SELECT id, status FROM vedlegg").executeQuery()
+            buildMap { while (rs.next()) put(rs.getObject(1, UUID::class.java), rs.getString(2)) }
+        }
 
     private fun kjoerTil(betingelse: () -> Boolean) {
         mottak.prosessering.start()

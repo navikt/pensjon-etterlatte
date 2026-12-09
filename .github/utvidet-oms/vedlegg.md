@@ -42,10 +42,22 @@ På pe `utvidet-oms-vedlegg-innsendt-soeknad`, som bygger på `utvidet-oms-motta
 
 **Gjenstår før 6.10:**
 
-- EXIF-orientering for mobilbilder
-- kobling til innsending og sletting (6.5)
 - verifisere i dev at podden når `storage.googleapis.com` og metadataserveren, og at ClamAV svarer. Det krever et TokenX-token for innsendt-soeknad, enten via 6.7 eller ved midlertidig å gi `tokenx-token-generator` inbound i dev.
 - opprette togglen i Unleash (dev)
+
+### Implementasjonsstatus 6.5 og EXIF-orientering (2026-12-09)
+
+På pe `utvidet-oms-vedlegg-kobling`, som bygger på `utvidet-oms-vedlegg-innsendt-soeknad`. Lokalt, uten commit og uten deployment.
+
+- **Innsending:** `PostgresSoeknadRepository.ferdigstillSoeknad(soeknad, velgMottak)` teller `LAGRET`-vedlegg etter `FOR UPDATE` på kladden og gir antallet til `velgMottak`. Alle `LAGRET`-vedlegg blir `INNSENDT` (`innsendt = now()`) i samme transaksjon som ferdigstillingen, flytvalget og T1. Repoet avviser `KAFKA` når søknaden har vedlegg, så tabellen alltid er fasit.
+- **Flytvalg (B14):** `SoeknadService` gir søknader med vedlegg `PROSESSERING` når motoren er aktivert, uavhengig av mottakstogglen. Uten motor (`KunKafkaMottak`) svarer `POST /api/soeknad` 422 med `kode` `VEDLEGG_MOTTAK_AV`. Andre søknadstyper, flere søknader i samme innsending og innsending der innsender ikke er søker, gir 422 med `VEDLEGG_IKKE_STOETTET`. Siste regel dekker BP, der kladden ellers ville blitt konvertert og vedleggene slettet. Kontrollen kjøres før noe lagres, og på nytt under låsen. Kladden og vedleggene står da urørt.
+- **Referanser:** Kontrakten har ikke vedleggsfeltet ennå (6.1). Når det kommer, kontrolleres referansene mot tabellen under samme lås.
+- **Fjerning:** `DELETE /api/vedlegg/{id}` tar samme lås og svarer 409 når søknaden er sendt inn, så et vedlegg kan ikke forsvinne midt i innsendingen.
+- **Sletting av kladd:** `DELETE /api/kladd`, `slettOgKonverterKladd` og `SLETT_UTGAATTE_KLADDER` markerer `LAGRET`-vedlegg `SKAL_SLETTES` på samme connection som slettingen. Hendelsen (`SLETTET`, `KONVERTERT` eller `UTGAATT`) skrives nå i samme transaksjon. `vedlegg.opprettet` regnes som aktivitet i utløpsspørringen.
+- **`VedleggOppryddingJobb`:** Kjører på leader hvert femte minutt med `LeaderElection` og `fixedRateTimer`, som de andre jobbene. Den markerer først foreldreløse `LAGRET`-vedlegg (kladden ble slettet mens en opplasting pågikk) og sletter så opptil 100 vedlegg med `SKAL_SLETTES`: objektet først, deretter raden. Feil på ett vedlegg stopper ikke de andre. Metrikker: `etterlatte_vedlegg_skal_slettes` og `etterlatte_vedlegg_skal_slettes_eldste_sekunder`. `INNSENDT` røres aldri. T4 markerer i 6.6.
+- **EXIF-orientering:** `ExifOrientering` leser bare orienteringen (tag 0x0112) fra APP1 i JPEG, i begge byterekkefølger, og uten nye avhengigheter. Ugyldig eller manglende EXIF gir normal orientering. Bildet roteres eller speiles i hele 90 grader etter dekoding, og subsamplingen tar hensyn til at bredde og høyde bytter plass. PDF-en lages fortsatt fra pikslene, så ingen EXIF følger med. PNG med `eXIf` roteres ikke. Det er uvanlig fra mobil.
+- **Lokalt:** `POST /lokal/vedlegg/opprydding` kjører jobben én gang. Prøvd med `runLokalt`. Opplasting og innsending med mottakstogglen av ga `PROSESSERING` og T1. Etter det ga både ny opplasting og `GET /api/vedlegg` 409. Sletting av kladd fulgt av opprydding slettet objekt og rad.
+- **Tester:** innsendt-soeknad har 175 tester, 11 av dem nye: innsending låser vedlegg og tvinger prosessering, avvisning uten motor, avvisning av andre typer og konvertering, innsending som venter på opplastingens lås, opplasting som blir ferdig etter innsendingen, sletting og konvertering av kladd, foreldreløse vedlegg, jobben (objekt borte og GCS-feil), utløp med nylig opplasting og EXIF-orientering 6 og 1–8. Bygg, `checkLicense` og ktlint på endrede linjer er grønne. En mutasjonssjekk viser at EXIF-testen feiler uten rotasjon.
 
 ## Anbefaling
 
@@ -66,9 +78,10 @@ UI (Aksel FileUpload)
             5. lagre objekt i bucket, deretter rad i vedlegg (LAGRET)
             ← { id, filnavn, stoerrelse, antallSider }
 
-POST /api/soeknad (én transaksjon, som i dag + vedlegg):
-  referanser i søknaden → INNSENDT, resten av søknadens vedlegg → SKAL_SLETTES
-  krever mottaksflyt PROSESSERING
+POST /api/soeknad (én transaksjon med FOR UPDATE på kladden, som i dag + vedlegg):
+  alle LAGRET-vedlegg på kladden → INNSENDT (tabellen er fasit)
+  søknad med vedlegg → mottaksflyt PROSESSERING, uavhengig av mottakstogglen
+  uten motor, eller annen søknadstype → 422, ingenting lagres
 
 T2 SoeknadJournalfoer: søknads-PDF + ett dokument per vedlegg i samme journalpost
 T4 SoeknadFullfoerMottak: ARKIVERT + FULLFØRT + vedlegg → SKAL_SLETTES
@@ -178,7 +191,7 @@ En semafor begrenser hvor mange filer én pod behandler samtidig (2). Er det ikk
 
 Unntak fra PDFBox og ImageIO kan inneholde biter av fila. De blir aldri logget eller sendt videre, bare en avvisningskode.
 
-**Kjent mangel:** EXIF-orientering brukes ikke. Et mobilbilde som er tatt på høykant, kan derfor havne på siden i PDF-en. Rettes før 6.10.
+JPEG roteres etter EXIF-orienteringen før bildet legges på siden, så mobilbilder tatt på høykant står riktig vei. Bare orienteringen leses. PNG med `eXIf` roteres ikke.
 
 ### Grenser (midlertidige, Å17)
 
@@ -197,7 +210,7 @@ Unntak fra PDFBox og ImageIO kan inneholde biter av fila. De blir aldri logget e
 - Samme auth som kladden: ID-porten i UI, TokenX fra node-serveren, `pid` gir fnr i innsendt-soeknad.
 - Alle vedleggs-endpoints slår opp kladden på fnr og `kilde`, akkurat som `GET /api/kladd`. Vedlegget må høre til den kladden. Ellers svarer vi 404, ikke 403, så ingen kan prøve seg fram til andres vedleggs-id-er.
 - Opplasting krever en kladd med status `LAGRETKLADD`. UI lagrer kladden ved stegbytte, så den finnes når bruker kommer til steg 6.
-- `POST /api/soeknad` godtar bare vedleggs-id-er som hører til søknaden som ferdigstilles og har status `LAGRET`.
+- `POST /api/soeknad` tar med alle `LAGRET`-vedlegg på kladden. Når kontrakten får referanser (6.1), må de stemme med tabellen.
 - Antall og total kontrolleres på nytt med `FOR UPDATE` på søknadsraden når raden lagres. Det er samme lås som ferdigstillingen bruker.
 - Første versjon har ikke endpoint for å laste ned fila. Oppsummeringen viser bare filnavn. Det gir en mindre angrepsflate.
 
@@ -207,7 +220,8 @@ Unntak fra PDFBox og ImageIO kan inneholde biter av fila. De blir aldri logget e
 |---|---|
 | `POST /api/vedlegg?kilde=…&dokumenttype=…` (multipart, felt `file`) | 201 `{ id, filnavn, dokumenttype, stoerrelse, antallSider }`. 400 med `kode` `FILTYPE`, `FOR_STOR`, `FOR_MANGE`, `FOR_MANGE_SIDER`, `KRYPTERT_PDF`, `UGYLDIG_FIL` eller `VIRUS`. 413 når fila er over grensen. 404 uten kladd eller når togglen er av. 409 når søknaden er sendt inn. 503 når skanningen feiler eller appen er opptatt. |
 | `GET /api/vedlegg?kilde=…` | Metadata for vedleggene på kladden. UI bruker dette når kladden lastes, fordi vedlegg kan være slettet siden sist. |
-| `DELETE /api/vedlegg/{id}?kilde=…` | 204. Raden får `SKAL_SLETTES` og forsvinner fra lista med en gang. |
+| `DELETE /api/vedlegg/{id}?kilde=…` | 204. Raden får `SKAL_SLETTES` og forsvinner fra lista med en gang. 409 når søknaden er sendt inn. |
+| `POST /api/soeknad?kilde=…` | Som før. 422 med `kode` `VEDLEGG_MOTTAK_AV` når kladden har vedlegg og prosesseringsløpet er av, og `VEDLEGG_IKKE_STOETTET` for andre søknadstyper eller når innsender ikke er søker. |
 
 ## Node-server og ingress
 
@@ -271,8 +285,10 @@ Alle slettestier setter bare `status = 'SKAL_SLETTES'` og `skal_slettes = now()`
 |---|---|---|
 | Bruker fjerner en fil | `SKAL_SLETTES` med en gang | `DELETE /api/vedlegg/{id}` |
 | Bruker sletter kladden | alle vedlegg på søknaden `SKAL_SLETTES` | samme transaksjon som `DELETE /api/kladd` |
-| Kladden utløper (72 timer uten aktivitet) | alle vedlegg `SKAL_SLETTES` | `SLETT_UTGAATTE_KLADDER`. Opplasting regnes som aktivitet, så spørringen må også se på `vedlegg.opprettet` (6.5). |
-| Fil er lastet opp, men ikke med i innsendt søknad | `SKAL_SLETTES` | samme transaksjon som `POST /api/soeknad` |
+| Kladden konverteres (BP) | alle vedlegg `SKAL_SLETTES`. Innsendingen avviser dette når kladden har vedlegg, så det skjer bare ved samtidige kall. | samme transaksjon som `slettOgKonverterKladd` |
+| Kladden utløper (72 timer uten aktivitet) | alle vedlegg `SKAL_SLETTES` | `SLETT_UTGAATTE_KLADDER`, samme transaksjon. Opplasting regnes som aktivitet (`vedlegg.opprettet`). |
+| Kladden slettes mens en opplasting pågår | den nye raden blir `SKAL_SLETTES` | `VedleggOppryddingJobb` markerer `LAGRET`-vedlegg uten `innhold` |
+| Søknaden sendes inn | alle `LAGRET` blir `INNSENDT`. Vedlegg bruker har fjernet, er allerede `SKAL_SLETTES`. | samme transaksjon som `POST /api/soeknad` |
 | Mottaket er fullført | alle vedlegg `SKAL_SLETTES` | T4, sammen med `ARKIVERT` og `FULLFØRT` |
 | Mottaket har stoppet | vedleggene blir liggende, alarm går | operatør følger opp i efterlatte-verktoy (Å10, Å18) |
 | Objekt uten rad | slettes etter 30 dager | livssyklusregel i bucketen |
@@ -371,7 +387,7 @@ Ny Unleash-toggle `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg`, sta
 
 - `etterlatte_vedlegg_opplasting_total{resultat}` med `ok`, `utilgjengelig` og avvisningskodene i små bokstaver (finnes fra 6.4)
 - `vedlegg_skanning_sekunder` (histogram)
-- `vedlegg_skal_slettes` og alder på eldste rad som venter på sletting
+- `etterlatte_vedlegg_skal_slettes` og `etterlatte_vedlegg_skal_slettes_eldste_sekunder` (finnes fra 6.5)
 - alder på eldste innsendte vedlegg som ikke er journalført
 
 Alarmer:
@@ -388,8 +404,8 @@ Alarmer:
 - Integrasjonstester med Postgres i Testcontainers og en lager i minnet:
   - eierskap: annen brukers id gir 404
   - kladd fra en annen `kilde` gir 404
-  - vedlegg som ikke er referert ved innsending, blir markert for sletting
-  - innsending uten `PROSESSERING` avvises
+  - vedlegg bruker har fjernet, forblir `SKAL_SLETTES` ved innsending, og resten blir `INNSENDT` (6.5)
+  - innsending med vedlegg uten motor avvises (6.5)
   - T2 bygger journalpost med vedleggene
   - T4 markerer for sletting, og jobben sletter objekt og rad
 - UI: vitest for mapping og validering, Cypress med axe for steg 6.

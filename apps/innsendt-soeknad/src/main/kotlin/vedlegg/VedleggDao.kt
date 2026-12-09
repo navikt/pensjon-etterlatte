@@ -34,6 +34,11 @@ data class VedleggForbruk(
     val antallOpplastinger: Int,
 )
 
+data class VentendeSletting(
+    val antall: Int,
+    val eldste: Instant?,
+)
+
 /** Alle metodene bruker kallerens connection, så de kan kjøres i samme transaksjon som låsen på kladden. */
 class VedleggDao {
     fun opprett(
@@ -112,6 +117,83 @@ class VedleggDao {
                 it.setObject(1, id)
                 it.setLong(2, soeknadId)
                 it.executeUpdate() == 1
+            }
+
+    /** Låser vedleggene til søknaden ved innsending. Kalles på ferdigstillingens connection, med kladden låst. */
+    fun markerInnsendt(
+        c: Connection,
+        soeknadId: SoeknadID,
+    ): Int =
+        c
+            .prepareStatement(
+                "UPDATE vedlegg SET status = 'INNSENDT', innsendt = now() WHERE soeknad_id = ? AND status = 'LAGRET'",
+            ).use {
+                it.setLong(1, soeknadId)
+                it.executeUpdate()
+            }
+
+    /** Markerer `LAGRET`-vedlegg på kladder som slettes. Innsendte vedlegg røres aldri. */
+    fun markerKladdForSletting(
+        c: Connection,
+        soeknadIder: Collection<SoeknadID>,
+    ): Int {
+        if (soeknadIder.isEmpty()) return 0
+        return c
+            .prepareStatement(
+                """
+                UPDATE vedlegg SET status = 'SKAL_SLETTES', skal_slettes = now()
+                WHERE soeknad_id = ANY (?) AND status = 'LAGRET'
+                """.trimIndent(),
+            ).use {
+                it.setArray(1, c.createArrayOf("bigint", soeknadIder.toTypedArray()))
+                it.executeUpdate()
+            }
+    }
+
+    /**
+     * Markerer `LAGRET`-vedlegg på søknader uten innhold. Det skjer når kladden slettes mens en opplasting pågår,
+     * fordi slettingen ikke ser raden før opplastingen har committet.
+     */
+    fun markerForeldreloeseForSletting(c: Connection): Int =
+        c
+            .prepareStatement(
+                """
+                UPDATE vedlegg v SET status = 'SKAL_SLETTES', skal_slettes = now()
+                WHERE v.status = 'LAGRET'
+                AND NOT EXISTS (SELECT 1 FROM innhold i WHERE i.soeknad_id = v.soeknad_id)
+                """.trimIndent(),
+            ).use { it.executeUpdate() }
+
+    /** De som har ventet lengst, først. */
+    fun skalSlettes(
+        c: Connection,
+        antall: Int,
+    ): List<UUID> =
+        c
+            .prepareStatement(
+                "SELECT id FROM vedlegg WHERE status = 'SKAL_SLETTES' ORDER BY skal_slettes, id LIMIT ?",
+            ).use {
+                it.setInt(1, antall)
+                it.executeQuery().toList { getObject("id", UUID::class.java) }
+            }
+
+    /** Sletter raden når objektet er borte. Returnerer false hvis raden ikke finnes eller ikke skal slettes. */
+    fun slettRad(
+        c: Connection,
+        id: UUID,
+    ): Boolean =
+        c.prepareStatement("DELETE FROM vedlegg WHERE id = ? AND status = 'SKAL_SLETTES'").use {
+            it.setObject(1, id)
+            it.executeUpdate() == 1
+        }
+
+    fun ventendeSletting(c: Connection): VentendeSletting =
+        c
+            .prepareStatement("SELECT count(*), min(skal_slettes) FROM vedlegg WHERE status = 'SKAL_SLETTES'")
+            .use {
+                it.executeQuery().singleOrNull {
+                    VentendeSletting(antall = getInt(1), eldste = getTimestamp(2)?.toInstant())
+                }!!
             }
 
     private fun ResultSet.tilVedlegg() =

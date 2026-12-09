@@ -44,6 +44,16 @@ class TestRepo : SoeknadRepository {
         iSammeTransaksjon: (java.sql.Connection, SoeknadID) -> Unit,
     ): SoeknadID = TODO("Not yet implemented")
 
+    override fun ferdigstillSoeknad(
+        soeknad: UlagretSoeknad,
+        velgMottak: (c: java.sql.Connection, id: SoeknadID, antallVedlegg: Int) -> Mottaksflyt,
+    ): SoeknadID = TODO("Not yet implemented")
+
+    override fun antallVedleggPaaKladd(
+        fnr: String,
+        kilde: String,
+    ): Int = 0
+
     override fun mottaksflyt(id: SoeknadID): Mottaksflyt =
         if (id in prosesseringsSoeknader) Mottaksflyt.PROSESSERING else Mottaksflyt.KAFKA
 

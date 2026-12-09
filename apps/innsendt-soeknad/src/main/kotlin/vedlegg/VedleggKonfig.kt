@@ -73,16 +73,21 @@ class VedleggKontekst(
 ) {
     val grenser = konfig.grenser
 
+    private val dao = VedleggDao()
+
     val service =
         VedleggService(
             soeknader = soeknader,
-            dao = VedleggDao(),
+            dao = dao,
             lager = lager,
             skanner = ClamAvKlient(clamavHttpClient, konfig.clamavUrl),
             konverterer = PdfKonverterer(konfig.grenser),
             toggles = toggles,
             grenser = konfig.grenser,
         )
+
+    /** Planlegges bare i appen. Lokal kjøring og tester kaller [VedleggOppryddingJobb.ryddOpp] direkte. */
+    val opprydding = VedleggOppryddingJobb(soeknader, dao, lager)
 }
 
 private fun gcsLager(bucket: String): VedleggLager {

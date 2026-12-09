@@ -34,6 +34,11 @@ internal class SoeknadServiceTest {
         }
 
     private val service = SoeknadService(mockRepository, mockUtkastPubliserer, mockAdressebeskyttelseService)
+
+    init {
+        every { mockRepository.antallVedleggPaaKladd(any(), any()) } returns 0
+    }
+
     private val kilde = "barnepensjon-ui"
 
     @Test
@@ -53,7 +58,7 @@ internal class SoeknadServiceTest {
         val request = mapper.readValue("""{"soeknader":[${soeknad.toJson()}]}""", SoeknadRequest::class.java)
         every { mockRepository.finnKladd(any(), any()) } returns null
         every { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any()) } returns Unit
-        every { mockRepository.ferdigstillSoeknad(any()) } answers {
+        every { mockRepository.ferdigstillSoeknad(any(), any()) } answers {
             val payload = mapper.readTree(firstArg<UlagretSoeknad>().payload)
             payload["inntekt"]["arbeidsinntekt"]["svar"]["innhold"].textValue() shouldBe "240000"
             payload["inntektNesteAar"]["arbeidsinntekt"]["svar"]["innhold"].textValue() shouldBe "345000"
@@ -63,14 +68,14 @@ internal class SoeknadServiceTest {
         runBlocking {
             service.sendSoeknad(soeknad.innsender.foedselsnummer.svar, request, "utvidet-omstillingsstoenad-ui")
         } shouldBe true
-        verify(exactly = 1) { mockRepository.ferdigstillSoeknad(any()) }
+        verify(exactly = 1) { mockRepository.ferdigstillSoeknad(any(), any()) }
     }
 
     @Test
     fun `Gyldige søknader lagres OK som forventet`() {
         every { mockRepository.finnKladd(any(), any()) } returns LagretSoeknad(Random.nextLong(), "", """{}""")
         every { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any()) } returns Unit
-        every { mockRepository.ferdigstillSoeknad(any()) } returns 1
+        every { mockRepository.ferdigstillSoeknad(any(), any()) } returns 1
 
         val request =
             SoeknadRequest(
@@ -89,7 +94,7 @@ internal class SoeknadServiceTest {
 
         verify(exactly = 2) {
             mockRepository.finnKladd("11057523044", any())
-            mockRepository.ferdigstillSoeknad(any())
+            mockRepository.ferdigstillSoeknad(any(), any())
             mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any())
         }
     }
@@ -131,7 +136,7 @@ internal class SoeknadServiceTest {
         val gjenlevFnr = Foedselsnummer.of("24014021406")
 
         every { mockRepository.finnKladd(any(), any()) } returns LagretSoeknad(Random.nextLong(), "", """{}""")
-        every { mockRepository.ferdigstillSoeknad(any()) } returns Random.nextLong(0, 100)
+        every { mockRepository.ferdigstillSoeknad(any(), any()) } returns Random.nextLong(0, 100)
         every { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any()) } returns Unit
 
         val request =
@@ -150,7 +155,7 @@ internal class SoeknadServiceTest {
         verify(exactly = 2) {
             mockRepository.finnKladd("24014021406", any())
             mockRepository.finnKladd("05111850870", any())
-            mockRepository.ferdigstillSoeknad(any())
+            mockRepository.ferdigstillSoeknad(any(), any())
             mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any())
         }
         verify(exactly = 0) { mockRepository.slettOgKonverterKladd(any(), any()) }
@@ -164,7 +169,7 @@ internal class SoeknadServiceTest {
 
         every { mockRepository.finnKladd("11057523044", any()) } returns LagretSoeknad(1, "11057523044", """{}""")
         every { mockRepository.finnKladd("05111850870", any()) } returns LagretSoeknad(2, "05111850870", """{}""")
-        every { mockRepository.ferdigstillSoeknad(any()) } returns Random.nextLong(0, 100)
+        every { mockRepository.ferdigstillSoeknad(any(), any()) } returns Random.nextLong(0, 100)
         every { mockRepository.slettOgKonverterKladd(any(), any()) } returns Random.nextLong(0, 100)
         every { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any()) } returns Unit
 
@@ -184,7 +189,7 @@ internal class SoeknadServiceTest {
         verify(exactly = 2) { mockRepository.finnKladd("11057523044", any()) }
         verify(exactly = 2) { mockRepository.finnKladd("05111850870", any()) }
         verify(exactly = 2) {
-            mockRepository.ferdigstillSoeknad(any())
+            mockRepository.ferdigstillSoeknad(any(), any())
         }
         verify(exactly = 1) { mockRepository.slettOgKonverterKladd(fnr.value, kilde) }
         verify(exactly = 3) { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any()) }
@@ -219,7 +224,7 @@ internal class SoeknadServiceTest {
 
         verify(exactly = 1) { mockRepository.finnKladd("11057523044", any()) }
         verify(exactly = 1) { mockRepository.finnKladd("05111850870", any()) }
-        verify(exactly = 0) { mockRepository.ferdigstillSoeknad(any()) }
+        verify(exactly = 0) { mockRepository.ferdigstillSoeknad(any(), any()) }
         verify(exactly = 0) { mockRepository.slettOgKonverterKladd(any(), any()) }
     }
 }

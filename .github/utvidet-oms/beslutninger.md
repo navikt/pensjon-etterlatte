@@ -116,6 +116,13 @@ Payload-regelen beholdes i B12. Søknadsinnholdet blir i `innsendt-soeknad`, ikk
 - **Konsekvens:** Gjelder fase 6 ([`vedlegg.md`](vedlegg.md)). Tester og `runLokalt` bruker en lager i minnet i stedet for `LocalStorageHelper`. Det gjenstår å verifisere i dev at podden når `storage.googleapis.com` og metadataserveren.
 - **Avklart:** 2026-12-09, utvikleren
 
+### B14 – Vedlegg følger kladden og krever prosesseringsløpet
+- **Beslutning:** Tabellen er fasit. Ved innsending blir alle `LAGRET`-vedlegg på kladden `INNSENDT`, i samme transaksjon og under samme `FOR UPDATE` som ferdigstillingen. En søknad med vedlegg får mottaksflyt `PROSESSERING` når motoren er aktivert, uavhengig av mottakstogglen. Er motoren av, avvises søknaden tydelig, og ingenting lagres. Andre søknadstyper enn utvidet OMS med vedlegg avvises inntil videre. Innsendte vedlegg slettes aldri før mottaket er fullført.
+- **Hvorfor:** Bruker skal ikke bli stående fast på siste steg fordi togglen er av, og vedlegg skal aldri forkastes uten at bruker får beskjed. Kafka-løpet kan ikke journalføre vedlegg.
+- **Konsekvens:** `POST /api/soeknad` svarer 422 med `kode` `VEDLEGG_MOTTAK_AV` eller `VEDLEGG_IKKE_STOETTET` (statuskoden og kodene er valgt av agenten). Avvisningen gjelder også innsending der innsender ikke er søker, fordi kladden da ville blitt konvertert (BP). Kladdsletting, konvertering og utløp markerer vedleggene `SKAL_SLETTES` på samme connection, og `VedleggOppryddingJobb` sletter dem. T4 markerer innsendte vedlegg i 6.6. UI må vise feilen når 6.8 bygges.
+- **Status:** Implementert lokalt 2026-12-09 på pe `utvidet-oms-vedlegg-kobling` (6.5). Se [`vedlegg.md`](vedlegg.md).
+- **Avklart:** 2026-12-09, utvikleren i oppgaven for 6.5
+
 ---
 
 ## Åpne spørsmål
@@ -135,6 +142,8 @@ Steg 6 er ikke kartlagt. Det er ikke støtte for vedlegg i kontrakten eller i in
 Teknisk forslag 2026-12-09 i [`vedlegg.md`](vedlegg.md): egen bucket og ClamAV v2 i innsendt-soeknad, ett dokument per vedlegg i journalposten og sletting når mottaket er fullført. Ikke besluttet. Faglige og sikkerhetsmessige avklaringer står i Å14–Å18.
 
 Planen ble gjennomgått mot koden 2026-12-09 med tolv endringer (se «Endret etter gjennomgang» i `vedlegg.md`). 6.3 og 6.4 er bygd lokalt med midlertidige valg for Å14–Å18, som er lette å endre.
+
+6.5 er implementert lokalt 2026-12-09 etter B14, sammen med EXIF-orientering for mobilbilder. Å14–Å18 er fortsatt åpne.
 
 ### Å5 – Utbetalingsinformasjon
 Dette er ikke med i Figma. Kontrakten har `utbetalingsInformasjon` som valgfri. **Forslag:** Send `null`, siden bruker allerede har utbetaling.

@@ -12,11 +12,13 @@ import io.ktor.server.routing.route
 import no.nav.etterlatte.fnrFromToken
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.SoeknadRequest
 import no.nav.etterlatte.sikkerLogg
+import no.nav.etterlatte.vedlegg.Feilsvar
 import soeknad.Status
 import tools.jackson.databind.JsonNode
 
 fun Route.soknadApi(service: SoeknadService) {
-    route("/api/soeknad") { // Lagrer og ferdigstiller søknad
+    route("/api/soeknad") {
+        // Lagrer og ferdigstiller søknad
         post {
             try {
                 call.application.environment.log
@@ -39,6 +41,8 @@ fun Route.soknadApi(service: SoeknadService) {
                 call.application.environment.log
                     .warn("Bruker har allerede en innsendt søknad under arbeid", e)
                 call.respond(HttpStatusCode.Conflict)
+            } catch (e: VedleggKanIkkeSendesInn) {
+                call.respond(HttpStatusCode.UnprocessableEntity, Feilsvar(e.kode.name))
             } catch (e: Exception) {
                 call.application.environment.log
                     .error("Klarte ikke å lagre søknaden(e). Se i team-logs for detaljer")

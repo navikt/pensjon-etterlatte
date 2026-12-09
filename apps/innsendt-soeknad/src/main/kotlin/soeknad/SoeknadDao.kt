@@ -4,6 +4,7 @@ import no.nav.etterlatte.libs.common.innsendtsoeknad.common.SoeknadType
 import no.nav.etterlatte.libs.utils.database.singleOrNull
 import no.nav.etterlatte.libs.utils.database.toList
 import no.nav.etterlatte.toJson
+import no.nav.etterlatte.vedlegg.VedleggDao
 import org.slf4j.LoggerFactory
 import soeknad.Queries.CREATE_HENDELSE
 import soeknad.Queries.CREATE_SOEKNAD
@@ -53,6 +54,22 @@ interface SoeknadRepository {
         soeknad: UlagretSoeknad,
         iSammeTransaksjon: (Connection, SoeknadID) -> Unit,
     ): SoeknadID
+
+    /**
+     * Ferdigstiller søknaden og lar [velgMottak] velge mottaksflyt etter at kladden er låst. [velgMottak] får
+     * antall vedlegg som er lagret på kladden. Det den skriver på connectionen, committer eller rulles tilbake
+     * sammen med søknaden. Vedleggene blir `INNSENDT` i samme transaksjon og kan bare tas imot i prosesseringsløpet.
+     */
+    fun ferdigstillSoeknad(
+        soeknad: UlagretSoeknad,
+        velgMottak: (c: Connection, id: SoeknadID, antallVedlegg: Int) -> Mottaksflyt,
+    ): SoeknadID
+
+    /** Antall vedlegg bruker har lastet opp til en åpen kladd og ikke fjernet. 0 uten åpen kladd. */
+    fun antallVedleggPaaKladd(
+        fnr: String,
+        kilde: String,
+    ): Int
 
     /** Mottaksflyten til søknaden. Ukjent søknad gir [Mottaksflyt.KAFKA], som før valget fantes. */
     fun mottaksflyt(id: SoeknadID): Mottaksflyt
@@ -135,30 +152,55 @@ class PostgresSoeknadRepository private constructor(
 
     private val postgresTimeZone = ZoneId.of("UTC")
 
+    private val vedlegg = VedleggDao()
+
     override fun ferdigstillSoeknad(soeknad: UlagretSoeknad): SoeknadID =
-        iTransaksjon { c -> ferdigstill(c, soeknad, Mottaksflyt.KAFKA) }
+        ferdigstillSoeknad(soeknad) { _, _, _ -> Mottaksflyt.KAFKA }
 
     override fun ferdigstillSoeknadForProsessering(
         soeknad: UlagretSoeknad,
         iSammeTransaksjon: (Connection, SoeknadID) -> Unit,
     ): SoeknadID =
-        iTransaksjon { c ->
-            ferdigstill(c, soeknad, Mottaksflyt.PROSESSERING).also { id -> iSammeTransaksjon(c, id) }
+        ferdigstillSoeknad(soeknad) { c, id, _ ->
+            iSammeTransaksjon(c, id)
+            Mottaksflyt.PROSESSERING
         }
+
+    override fun ferdigstillSoeknad(
+        soeknad: UlagretSoeknad,
+        velgMottak: (c: Connection, id: SoeknadID, antallVedlegg: Int) -> Mottaksflyt,
+    ): SoeknadID = iTransaksjon { c -> ferdigstill(c, soeknad, velgMottak) }
 
     private fun ferdigstill(
         c: Connection,
         soeknad: UlagretSoeknad,
-        mottaksflyt: Mottaksflyt,
-    ): SoeknadID =
-        lagreSoeknad(c, soeknad, laasKladd = true)
-            .id
-            .also { id ->
-                logger.info("Ferdigstiller søknad med id $id (mottaksflyt=$mottaksflyt)")
-                nyStatus(c, id, FERDIGSTILT)
-                oppdaterSoeknadMeta(c, id, soeknad.type, soeknad.kilde)
-                settMottaksflyt(c, id, mottaksflyt)
-            }
+        velgMottak: (Connection, SoeknadID, Int) -> Mottaksflyt,
+    ): SoeknadID {
+        // Låsen på kladden er den samme som opplastingen tar, så ingen vedlegg kommer til eller forsvinner herfra.
+        val id = lagreSoeknad(c, soeknad, laasKladd = true).id
+        val antallVedlegg = vedlegg.forbruk(c, id).antallLagret
+        val mottaksflyt = velgMottak(c, id, antallVedlegg)
+        check(antallVedlegg == 0 || mottaksflyt == Mottaksflyt.PROSESSERING) {
+            "Søknad $id har $antallVedlegg vedlegg, som bare kan tas imot i prosesseringsløpet"
+        }
+        logger.info("Ferdigstiller søknad med id $id (mottaksflyt=$mottaksflyt, vedlegg=$antallVedlegg)")
+        nyStatus(c, id, FERDIGSTILT)
+        oppdaterSoeknadMeta(c, id, soeknad.type, soeknad.kilde)
+        settMottaksflyt(c, id, mottaksflyt)
+        vedlegg.markerInnsendt(c, id)
+        return id
+    }
+
+    override fun antallVedleggPaaKladd(
+        fnr: String,
+        kilde: String,
+    ): Int =
+        connection.use { c ->
+            finnKladd(c, fnr, kilde, forOppdatering = false)
+                ?.takeIf { it.status == LAGRETKLADD }
+                ?.let { vedlegg.forbruk(c, it.id).antallLagret }
+                ?: 0
+        }
 
     /** Åpner en transaksjon som committer når [block] returnerer, og rulles tilbake hvis den kaster. */
     fun <T> iTransaksjon(block: (Connection) -> T): T =
@@ -336,19 +378,20 @@ class PostgresSoeknadRepository private constructor(
             it.prepareStatement(SLETT_ARKIVERTE_SOEKNADER).executeUpdate()
         }
 
-    override fun slettUtgaatteKladder(): List<SlettetSoeknad> {
-        val slettedeKladder =
-            connection.use {
-                it
+    override fun slettUtgaatteKladder(): List<SlettetSoeknad> =
+        iTransaksjon { c ->
+            val slettedeKladder =
+                c
                     .prepareStatement(SLETT_UTGAATTE_KLADDER)
                     .executeQuery()
                     .toList { SlettetSoeknad(getLong(1), getString(2)) }
-            }
 
-        slettedeKladder.forEach { nyStatus(soeknadId = it.id, status = UTGAATT) }
+            val vedleggMarkert = vedlegg.markerKladdForSletting(c, slettedeKladder.map { it.id })
+            if (vedleggMarkert > 0) logger.info("Markerte $vedleggMarkert vedlegg på utgåtte kladder for sletting")
+            slettedeKladder.forEach { nyStatus(c, it.id, UTGAATT) }
 
-        return slettedeKladder
-    }
+            slettedeKladder
+        }
 
     override fun soeknadTilDoffenArkivert(
         id: SoeknadID,
@@ -410,22 +453,28 @@ class PostgresSoeknadRepository private constructor(
         fnr: String,
         kilde: String,
         nyStatus: Status = SLETTET,
-    ): SoeknadID? {
-        val slettetSoeknadId =
-            connection.use {
-                it
-                    .prepareStatement(SLETT_KLADD)
-                    .apply {
-                        setString(1, fnr)
-                        setString(2, kilde)
-                    }.executeQuery()
-                    .singleOrNull { getLong("soeknad_id") }
-            }
-
-        return slettetSoeknadId?.also {
-            nyStatus(slettetSoeknadId, nyStatus)
+    ): SoeknadID? =
+        iTransaksjon { c ->
+            c
+                .prepareStatement(SLETT_KLADD)
+                .apply {
+                    setString(1, fnr)
+                    setString(2, kilde)
+                }.executeQuery()
+                .singleOrNull { getLong("soeknad_id") }
+                ?.also { id ->
+                    val vedleggMarkert = vedlegg.markerKladdForSletting(c, listOf(id))
+                    if (vedleggMarkert > 0) {
+                        // Innsendingen avviser konvertering av en kladd med vedlegg, så dette skal ikke skje.
+                        if (nyStatus == KONVERTERT) {
+                            logger.warn("Konverterte kladd $id med $vedleggMarkert vedlegg. De er markert for sletting")
+                        } else {
+                            logger.info("Markerte $vedleggMarkert vedlegg på kladd $id for sletting")
+                        }
+                    }
+                    nyStatus(c, id, nyStatus)
+                }
         }
-    }
 
     override fun usendteSoeknader(): List<LagretSoeknad> =
         connection.use {
@@ -649,6 +698,7 @@ private object Queries {
         """.trimIndent()
 
     // Søknader i prosesseringsløpet får ikke nye hendelser mens en task venter, og skal ikke slettes som kladd.
+    // Opplasting av vedlegg regnes som aktivitet på kladden.
     val SLETT_UTGAATTE_KLADDER =
         """
         DELETE FROM innhold i
@@ -656,6 +706,8 @@ private object Queries {
           SELECT 1 FROM hendelse h WHERE h.soeknad_id = i.soeknad_id AND h.status_id NOT IN (${Status.innsendt.toSqlString()}))
         AND NOT EXISTS (
           SELECT 1 FROM hendelse h WHERE h.soeknad_id = i.soeknad_id AND h.opprettet >= (now() - interval '72 hours'))
+        AND NOT EXISTS (
+          SELECT 1 FROM vedlegg v WHERE v.soeknad_id = i.soeknad_id AND v.opprettet >= (now() - interval '72 hours'))
         AND NOT EXISTS (
           SELECT 1 FROM soeknad s WHERE s.id = i.soeknad_id AND s.mottaksflyt = 'PROSESSERING')
         RETURNING i.soeknad_id, i.fnr

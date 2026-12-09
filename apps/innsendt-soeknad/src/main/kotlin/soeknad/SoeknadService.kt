@@ -7,6 +7,7 @@ import no.nav.etterlatte.adressebeskyttelse.finnUnikeBarn
 import no.nav.etterlatte.adressebeskyttelse.fjernStedslokaliserendeInfo
 import no.nav.etterlatte.internal.Metrikker.registry
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.SoeknadRequest
+import no.nav.etterlatte.libs.common.innsendtsoeknad.common.SoeknadType
 import no.nav.etterlatte.libs.common.person.Foedselsnummer
 import no.nav.etterlatte.mottak.KunKafkaMottak
 import no.nav.etterlatte.mottak.MottakStarter
@@ -15,11 +16,13 @@ import no.nav.etterlatte.sikkerLogg
 import no.nav.etterlatte.toJson
 import org.slf4j.LoggerFactory
 import soeknad.LagretSoeknad
+import soeknad.Mottaksflyt
 import soeknad.SoeknadID
 import soeknad.SoeknadRepository
 import soeknad.Status
 import soeknad.UlagretSoeknad
 import tools.jackson.databind.JsonNode
+import java.sql.Connection
 import java.util.UUID
 
 class SoeknadService(
@@ -52,7 +55,7 @@ class SoeknadService(
 
         validerInnsender(innloggetBrukerFnr, sikretRequest)
 
-        val ider = validerOgFerdigstillSoeknader(sikretRequest, kilde)
+        val ider = validerOgFerdigstillSoeknader(innloggetBrukerFnr, sikretRequest, kilde)
 
         return if (ider.size == sikretRequest.soeknader.size) {
             logger.info("Lagret alle (${ider.size}) innsendte søknader.")
@@ -112,6 +115,7 @@ class SoeknadService(
     }
 
     private fun validerOgFerdigstillSoeknader(
+        innloggetBrukerFnr: Foedselsnummer,
         request: SoeknadRequest,
         kilde: String,
     ): List<SoeknadID> {
@@ -132,6 +136,8 @@ class SoeknadService(
 
         if (finnesKonflikter) throw SoeknadConflictException()
 
+        kontrollerVedleggFoerInnsending(innloggetBrukerFnr, soeknader, kilde)
+
         soeknader.forEach {
             db.finnKladd(it.fnr, it.kilde)?.also { soeknad ->
                 publiserUtkast.publiserSlettUtkastFraMinSide(soeknad.fnr, soeknad.id)
@@ -140,15 +146,64 @@ class SoeknadService(
 
         return soeknader.map {
             val ferdigstiltID =
-                if (mottak.skalBrukeProsessering(it.type)) {
-                    db.ferdigstillSoeknadForProsessering(it) { c, id -> mottak.start(c, id, it.type!!) }
-                } else {
-                    db.ferdigstillSoeknad(it)
-                }
+                db.ferdigstillSoeknad(it) { c, id, antallVedlegg -> velgMottak(c, id, it.type, antallVedlegg) }
             ferdigstiltID.also { id ->
                 logger.info("Ferdigstilt søknad $id (type=${it.type})")
             }
         }
+    }
+
+    /**
+     * Kjøres på ferdigstillingens connection, med kladden låst. Tabellen er fasit: alle vedlegg på kladden blir med,
+     * og da må søknaden til prosesseringsløpet. Vedlegg forkastes aldri uten at bruker får beskjed.
+     */
+    private fun velgMottak(
+        c: Connection,
+        id: SoeknadID,
+        type: SoeknadType?,
+        antallVedlegg: Int,
+    ): Mottaksflyt {
+        if (antallVedlegg > 0) kontrollerAtVedleggKanTasImot(type, antallVedlegg)
+        return if (antallVedlegg > 0 || mottak.skalBrukeProsessering(type)) {
+            mottak.start(c, id, type!!)
+            Mottaksflyt.PROSESSERING
+        } else {
+            Mottaksflyt.KAFKA
+        }
+    }
+
+    /**
+     * Avviser før noe lagres. Vedleggene ligger på innsenderens kladd, som bare blir søknaden når innsender selv er
+     * søker. Ellers konverteres kladden, og vedleggene ville blitt slettet.
+     */
+    private fun kontrollerVedleggFoerInnsending(
+        innlogget: Foedselsnummer,
+        soeknader: List<UlagretSoeknad>,
+        kilde: String,
+    ) {
+        val antall = db.antallVedleggPaaKladd(innlogget.value, kilde)
+        if (antall == 0) return
+        val egen = soeknader.singleOrNull()?.takeIf { it.fnr == innlogget.value }
+        if (egen == null) avvis(VedleggKanIkkeSendesInn.Kode.VEDLEGG_IKKE_STOETTET, antall)
+        kontrollerAtVedleggKanTasImot(egen.type, antall)
+    }
+
+    private fun kontrollerAtVedleggKanTasImot(
+        type: SoeknadType?,
+        antall: Int,
+    ) {
+        if (type != SoeknadType.UTVIDET_OMSTILLINGSSTOENAD) {
+            avvis(VedleggKanIkkeSendesInn.Kode.VEDLEGG_IKKE_STOETTET, antall)
+        }
+        if (!mottak.kanTaImotVedlegg) avvis(VedleggKanIkkeSendesInn.Kode.VEDLEGG_MOTTAK_AV, antall)
+    }
+
+    private fun avvis(
+        kode: VedleggKanIkkeSendesInn.Kode,
+        antall: Int,
+    ): Nothing {
+        logger.warn("Avviser innsending av søknad med $antall vedlegg ($kode)")
+        throw VedleggKanIkkeSendesInn(kode)
     }
 
     fun hentKladd(
@@ -196,3 +251,16 @@ class SoeknadService(
 internal fun SoeknadRequest.hentSaktype() = this.soeknader.first().type
 
 class SoeknadConflictException : RuntimeException("Bruker")
+
+/** Søknaden har vedlegg som ikke kan tas imot. Ingenting er lagret, og kladden med vedleggene står urørt. */
+class VedleggKanIkkeSendesInn(
+    val kode: Kode,
+) : RuntimeException("Søknaden har vedlegg som ikke kan tas imot ($kode)") {
+    enum class Kode {
+        /** Bare utvidet omstillingsstønad, sendt inn av søker selv, kan ha vedlegg inntil videre. */
+        VEDLEGG_IKKE_STOETTET,
+
+        /** Prosesseringsløpet er ikke aktivert, og Kafka-løpet kan ikke ta imot vedlegg. */
+        VEDLEGG_MOTTAK_AV,
+    }
+}

@@ -88,6 +88,11 @@ fun main() {
                         PubliserMetrikkerJobb(db)
                             .schedule()
                             .addShutdownHook()
+
+                        vedlegg
+                            ?.opprydding
+                            ?.schedule()
+                            ?.addShutdownHook()
                     }
                 },
             ).start()
