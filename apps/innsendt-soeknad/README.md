@@ -43,6 +43,58 @@ Flyten mellom de forskjellige statusene går i følgende rekkefølge:
 | -   | `SLETTET`         | Bruker har selv slettet søkaden sin.                               |
 | -   | `UTGAATT`         | Kladd har blitt automatisk slettet                                 |
 
+## Kjøre søknadsmottaket lokalt
+
+`runLokalt` starter appen med ekte mottakskjede, motor, admin-API og Postgres. Gjenny (etterlatte-api), dokarkiv, Kafka, Unleash og innlogging er byttet ut med lokale fakes. Koden ligger i `src/test/kotlin/lokal` og kommer ikke med i appens jar.
+
+```sh
+export DOCKER_HOST=unix://$HOME/.docker/run/docker.sock TESTCONTAINERS_RYUK_DISABLED=true  # hvis Testcontainers ikke finner Docker
+./gradlew :apps:innsendt-soeknad:runLokalt
+```
+
+| Variabel | Standard | Hva |
+|---|---|---|
+| `LOKAL_PORT` | `8080` | Port for appen og fakene |
+| `PDFGENRS_URL` | fake | F.eks. `http://localhost:8082/api/v1/genpdf` for ekte ey-pdfgenrs |
+| `LOKAL_DB_JDBC_URL` | Testcontainers (`postgres:18`) | Egen database, hvis data skal overleve en omstart |
+
+Lokalt er togglen for prosesseringsløpet på. Retry går på sekunder i stedet for minutter: seks forsøk, og `STOPPET` etter rundt ett minutt. Søknadene får syntetiske fødselsnumre (måned + 80).
+
+### Endepunkter for lokal testing
+
+| Kall | Hva |
+|---|---|
+| `POST /lokal/soeknad?type=UTVIDET_OMSTILLINGSSTOENAD` | Sender inn en søknad fra testfixturen. `OMSTILLINGSSTOENAD` og `BARNEPENSJON` går til Kafka-løpet |
+| `GET /lokal/soeknad/{id}` | Mottaksflyt, hendelser, om innholdet finnes, mottaksdata og tasks |
+| `POST /lokal/toggle?paa=false` | Slår av prosesseringsløpet for nye søknader |
+| `POST /lokal/feil/{system}?antall=6&status=503&taptSvar=false` | Planlagt feil i `gjenny-kontekst`, `gjenny-overlevering`, `dokarkiv` eller `pdfgen`. `taptSvar=true` utfører effekten før feilen |
+| `DELETE /lokal/feil` | Fjerner planlagte feil |
+| `POST /lokal/ukjent-bruker?paa=true` | Gjenny-faken svarer med ukjent bruker |
+| `POST /lokal/tilstandsjobb` | Kjører `PubliserTilstandJobb` én gang: sletter arkivert innhold og publiserer Kafka-søknader som er over ett minutt gamle |
+| `GET /lokal/rapid`, `POST /lokal/rapid` | Meldingene appen har publisert. `POST` sender en melding til appens rivers |
+| `GET /lokal/tokens` | Usignerte tokens for operatør, operatør uten rolle og innbygger |
+| `GET /fake/status` | Saker, journalposter og oppgaver i fakene |
+| `GET /fake/dokarkiv/{journalpostId}/pdf` | Arkiv-PDF-en som ble journalført |
+
+Admin-API-et ligger på `/api/prosessering/task` og krever operatørtoken: `curl -H "Authorization: Bearer <operatoer>" localhost:8080/api/prosessering/task/status-oversikt`.
+
+### Med ekte PDF og dashboard
+
+ey-pdfgenrs fra pensjon-etterlatte-felles på port 8082 (`apps/ey-pdfgenrs/run_development.sh`). Uten `docker build` kan basisimaget kjøres med malene montert:
+
+```sh
+cd ../pensjon-etterlatte-felles/apps/ey-pdfgenrs
+docker run --rm -p 8082:8080 -v "$PWD/templates:/app/templates:ro" -v "$PWD/lib:/app/lib:ro" \
+  -v "$PWD/fonts:/app/fonts:ro" -v "$PWD/resources:/app/resources:ro" ghcr.io/navikt/pdfgenrs:1.0.43
+```
+
+efterlatte-verktoy mot den lokale appen. Tokenet hentes fra `/lokal/tokens`:
+
+```sh
+VERKTOY_MODUS=proxy VERKTOY_MILJO=lokal INNSENDT_SOEKNAD_BASE_URL=http://localhost:8080 \
+  VERKTOY_LOKAL_OBO_TOKEN=<operatoer> npm run dev
+```
+
 ## API (endepunkter)
 
 Appens API håndterer mottak og

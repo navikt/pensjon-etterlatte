@@ -81,7 +81,7 @@ class SoeknadMottakKontekst(
     toggles: FeatureToggleService = FeatureToggleService.initialiser(konfig.unleash),
     gjennyHttpClient: HttpClient = httpClientClientCredentials(konfig.etterlatteApiScope, timeoutMillis = TIMEOUT_MS),
     dokarkivHttpClient: HttpClient = httpClientClientCredentials(konfig.dokarkivScope, timeoutMillis = TIMEOUT_MS),
-    pdfgenHttpClient: HttpClient = pdfgenHttpClient(),
+    pdfgenHttpClient: HttpClient = httpClientUtenAutentisering(),
     pollIntervall: Duration = 2.seconds,
     retry: RetryPolicy = MottakTasks.RETRY,
 ) {
@@ -113,7 +113,8 @@ class SoeknadMottakKontekst(
     val adminDao = ProsesseringAdminDao(dataSource)
 }
 
-private fun pdfgenHttpClient() =
+/** ey-pdfgenrs krever ingen token. Brukes også av lokal kjøring. */
+internal fun httpClientUtenAutentisering() =
     HttpClient(OkHttp) {
         install(ContentNegotiation) {
             jackson {

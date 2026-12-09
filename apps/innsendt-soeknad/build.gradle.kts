@@ -43,3 +43,11 @@ dependencies {
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.test.navfelles.rapidsandriversktor)
 }
+// Kjører søknadsmottaket lokalt med Postgres i Testcontainers og fakes for Gjenny, dokarkiv og Kafka.
+// Se «Kjøre søknadsmottaket lokalt» i README.md. Krever Docker.
+tasks.register<JavaExec>("runLokalt") {
+    group = "application"
+    description = "Kjører innsendt-soeknad med søknadsmottaket lokalt"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("no.nav.etterlatte.lokal.LokalMottakKt")
+}

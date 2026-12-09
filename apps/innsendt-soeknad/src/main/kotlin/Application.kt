@@ -4,6 +4,7 @@ import io.ktor.serialization.jackson3.jackson
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.auth.Authentication
+import io.ktor.server.auth.AuthenticationConfig
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.principal
 import io.ktor.server.plugins.calllogging.CallLogging
@@ -104,8 +105,8 @@ fun RoutingContext.fnrFromToken() =
 fun Application.apiModule(
     context: ApplicationContext,
     routes: Route.() -> Unit,
-) {
-    install(Authentication) {
+) = apiModule(
+    autentisering = {
         tokenValidationSupport(config = context.hoconApplicationConfig)
         context.soeknadMottak?.konfig?.let {
             tokenValidationSupport(
@@ -113,7 +114,16 @@ fun Application.apiModule(
                 config = azureAdminTokenConfig(it.azureWellKnownUrl, it.azureClientId),
             )
         }
-    }
+    },
+    routes = routes,
+)
+
+/** Felles oppsett for appen. Autentiseringen er skilt ut, slik at lokal kjøring kan bruke falske tokens. */
+fun Application.apiModule(
+    autentisering: AuthenticationConfig.() -> Unit,
+    routes: Route.() -> Unit,
+) {
+    install(Authentication) { autentisering() }
 
     install(ContentNegotiation) {
         jackson {

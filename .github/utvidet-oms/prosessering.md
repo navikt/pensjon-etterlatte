@@ -34,7 +34,7 @@ Kode og PR-er er gjennomgått 2026-11-27. Kontroller versjoner, brancher og depl
 | Sletting | `PubliserTilstandJobb` sletter `innhold` når `ARKIVERT` eller `BEHANDLINGLAGRET` finnes. Ny flyt må vente med slike statuser til den kan fullføres uten innholdet. |
 | Gammel republisering | `SELECT_OLD` i `SoeknadDao.kt` undertrykker ny sending når en `SENDT`-hendelse er yngre enn 45 minutter. Jobben sjekker hvert tiende minutt. Dette er ikke en absolutt grense på 45 minutter for alle nye forsøk. |
 | PDF for utvidet OMS | PDF-støtte er merget i sb #9045 og felles #640/#641. Utvidet OMS bruker ey-pdfgenrs uten toggle. |
-| Åpne PR-er | Felles [#642](https://github.com/navikt/pensjon-etterlatte-felles/pull/642) og sb [#9049](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/9049) var åpne ved kontroll. Utvikleren vil lukke dem. De er ikke forutsetninger for ny plan. |
+| Gamle PR-er | Felles [#642](https://github.com/navikt/pensjon-etterlatte-felles/pull/642) og sb [#9049](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/9049) er lukket av utvikleren (kontrollert 2026-11-30). De var ikke forutsetninger for ny plan. |
 | Eksisterende Gjenny-prosessering | Skygge/demo og admin-API i behandling beholdes. Ingen av disse flyttes eller fjernes som del av nytt søknadsmottak. |
 | Gjenny-grenseflate | Innsendt-soeknad bruker allerede etterlatte-api for sakssjekk. Dagens `har_sak` returnerer bare en boolsk verdi. Journalføringskontekst og idempotent overlevering krever nye kontrakter. |
 | Oppgaver | Dagens separate lesing av referanse og opprettelse er ikke en atomisk idempotensgaranti ved samtidige kall. |
@@ -71,7 +71,7 @@ Eksterne kall kan skje flere ganger. Taskens transaksjon gjør bare lokale skriv
 
 ## Implementasjonsstatus 2026-11-27
 
-Implementert lokalt på brancher, uten commit, push eller deployment: pe `utvidet-oms-mottak-prosessering`, sb `utvidet-oms-mottak-innsendt-soeknad`, felles `utvidet-oms-pdfgenrs-innsendt-soeknad` og vt `innsendt-soeknad-prosessering`. Ingenting er verifisert i dev.
+Pushet 2026-11-30 på pe `utvidet-oms-mottak-prosessering`, sb `utvidet-oms-mottak-innsendt-soeknad`, felles `utvidet-oms-pdfgenrs-innsendt-soeknad` og vt `innsendt-soeknad-prosessering`, uten PR og uten deployment. Ingenting er verifisert i dev.
 
 **Bibliotek (5.5):** `1.20261127092401_73059d1` er publisert fra lib-`main` (versjonsprefiks `1.`) og inneholder 5.1–5.3. Kildekoden er kontrollert mot artefaktene i GitHub Packages. Versjonen lagrer i tillegg full stacktrace i `prosessering_task_hendelse` ved feil, så unntaksmeldinger må fortsatt holdes fri for fnr. Lokal lib-branch og lib-remote er ikke oppdatert fordi `git fetch` gir 403.
 
@@ -80,7 +80,7 @@ Implementert lokalt på brancher, uten commit, push eller deployment: pe `utvide
 | Sti i etterlatte-api | Inn | Ut | Behandling |
 |---|---|---|---|
 | `POST /api/soeknad/mottak/journalfoeringskontekst` | `soeknadType`, `foedselsnummer?` | `ukjentBruker`, `sakId?`, `sakType`, `tema`, `journalfoerendeEnhet` | `POST /api/soeknadsmottak/journalfoeringskontekst`: ugyldig/manglende fnr gir ukjent bruker på 4808, ellers `finnEllerOpprettSakMedGrunnlag` som i dag |
-| `POST /api/soeknad/mottak/overlevering` | `mottaksnoekkel`, `soeknadType`, `sakId`, `journalpostId`, `dokumentInfoIder` | `mottaksnoekkel`, `sakId`, `journalpostId`, `oppgaveId` | `POST /api/soeknadsmottak/overlevering`: `soeknad_overlevering` (V364) med PK på nøkkelen, skrevet i samme transaksjon som `TILLEGGSINFORMASJON`-oppgaven (kilde `BRUKERDIALOG`, B4-merknad, referanse journalpostId) |
+| `POST /api/soeknad/mottak/overlevering` | `mottaksnoekkel`, `soeknadType`, `sakId`, `journalpostId`, `dokumentInfoIder` | `mottaksnoekkel`, `sakId`, `journalpostId`, `oppgaveId` | `POST /api/soeknadsmottak/overlevering`: `soeknad_overlevering` (V365) med PK på nøkkelen, skrevet i samme transaksjon som `TILLEGGSINFORMASJON`-oppgaven (kilde `BRUKERDIALOG`, B4-merknad, referanse journalpostId) |
 
 Behandling godtar bare systembruker med `azp_name` lik `etterlatte-api`. `soeknadType` godtar bare `UTVIDET_OMSTILLINGSSTOENAD`; andre verdier gir 400. Samme nøkkel med annet innhold gir 409. Parallelle like kall gir én oppgave: behandling bruker SERIALIZABLE, og taperen kjøres på nytt med eksisterende `withSerializableRetry`. etterlatte-api videreformidler statuskoden, så innsendt-soeknad ser `GjennyAvvisteForespoersel` (4xx) og `GjennyUtilgjengelig` (5xx) som ulike feil.
 
@@ -91,12 +91,23 @@ Behandling godtar bare systembruker med `azp_name` lik `etterlatte-api`. `soekna
 - Ferdigstilling skjer i én transaksjon med `FOR UPDATE` på kladden. Prosesseringsløpet legger `soeknad_mottak` og T1 på samme connection. Toggle: Unleash `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-mottak-prosessering`, standard av.
 - Hele mottaket er av når `SOEKNAD_MOTTAK_PROSESSERING` ikke er `aktivert` (prod). Da startes verken motor eller admin-API, og alle søknader går til Kafka.
 - Kjeden har fire tasks. T4 `SoeknadFullfoerMottak` er lagt til for å skille Gjenny fra Kafka: den publiserer kompatibilitetseventet og setter `ARKIVERT` sammen med `FULLFØRT`.
-- Kompatibilitetseventet er `soeknad_innsendt` med `@dokarkivRetur`, `@lagret_soeknad_id`, `@fnr_soeker`, `soeknadFordelt=false`, `sakId` og markøren `@mottaksflyt=PROSESSERING`. `@skjema_info` har bare `type` og innsenders fnr, som er det etterlatte-notifikasjoner leser. Det bevarer dagens SMS-beskjed (varselId er deterministisk per søknad). `NySoeknadRiver` ignorerer eventet fordi `@dokarkivRetur` finnes. `SoeknadSkyggeRiver` reagerer som på dagens returmelding, men klarer ikke å lese det minimale skjemaet og logger en feil når skyggetogglen er på.
+- Kompatibilitetseventet er `soeknad_innsendt` med `@dokarkivRetur`, `@lagret_soeknad_id`, `@fnr_soeker`, `soeknadFordelt=false`, `sakId` og markøren `@mottaksflyt=PROSESSERING`. `@skjema_info` har bare `type` og innsenders fnr, som er det etterlatte-notifikasjoner leser. Det bevarer dagens SMS-beskjed (varselId er deterministisk per søknad). `NySoeknadRiver` ignorerer eventet fordi `@dokarkivRetur` finnes. `SoeknadSkyggeRiver` ignorerer eventet på markøren `@mottaksflyt` (rettet 2026-11-30 i sb, med test).
 - `JournalpostSkrevet` og `BehandlingOpprettetGjenny` ignorerer søknader i prosesseringsløpet, både på markøren og med databaseoppslag. `SELECT_OLD`, `SELECT_OLD_NO_BEHANDLING` og `SLETT_UTGAATTE_KLADDER` utelater dem.
 - Ukjent bruker: T2 journalfører uten bruker og sak og uten `forsoekFerdigstill`, og T3 kaller ikke Gjenny (B4).
 - Admin-API: hele vt-kontrakten under `/api/prosessering/task` bak egen Azure-provider. Krever `NAVident` og gruppa i `PROSESSERING_ROLLE_GROUPID`.
 
 **Tester:** pe 138 (14 for mottaket, 5 for admin-API), behandling 9, etterlatte-api 1 ny rutetest, vt typecheck, bygg og 23 tester. Se loggen i veikartet.
+
+**Lokal kjøring (2026-11-30):** `./gradlew :apps:innsendt-soeknad:runLokalt` kjører mottaket med ekte motor, admin-API og Postgres. Gjenny, dokarkiv og Kafka er erstattet av fakes som kan feile på kommando. Se «Kjøre søknadsmottaket lokalt» i appens README. Prøvd manuelt:
+- lykkelig vei og ukjent bruker
+- dokarkiv-feil til `STOPPET` og rekjøring via admin-API og via efterlatte-verktoys BFF i proxy-modus (409 ved gammel versjon)
+- tapt svar fra dokarkiv og Gjenny (én journalpost og én oppgave)
+- toggle av for nye søknader, og at BP og vanlig OMS går til Kafka
+- sletting etter `ARKIVERT`
+- 401 og 403 i admin-API
+- ekte PDF fra ey-pdfgenrs med `utvidet_omstillingsstoenad_v1`
+
+Fakene beviser ikke at de ekte systemene oppfører seg likt. Det gjenstår til 5.16 i dev.
 
 **Kjente gap:** `checkLicense` feiler lokalt på 78 ktor-/kotlin-moduler som også finnes i det uendrede selvbetjening-backend. Bibliotekets to moduler er lagt i unntakslista på samme måte som rapids-and-rivers. Om CI passerer er ikke kontrollert. Opprydding av `soeknad_mottak`, tasks og operatørlogg etter fullføring (Å10) er ikke implementert. Metrikker (5.15) er ikke laget.
 
