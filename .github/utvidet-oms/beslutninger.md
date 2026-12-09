@@ -127,7 +127,7 @@ Payload-regelen beholdes i B12. Søknadsinnholdet blir i `innsendt-soeknad`, ikk
 - **Beslutning:** Etterlatte-node-server har en egen handler for `POST /api/api/vedlegg`. Den strømmer multipart-requesten uendret til innsendt-soeknad med TokenX og bare nødvendige headere. Den avviser over grensen (10 MiB + 64 KiB, som i innsendt-soeknad) med 413 og `FOR_STOR` før noe sendes videre. UI-appen får `haproxy.org/timeout-server: "120s"`. Node-serveren testes med `node:test` og ts-node, uten nye avhengigheter.
 - **Hvorfor:** Den generelle proxyen sender bare JSON, og `parser.json()` har en grense på 100 kB. Nais byttet fra nginx til HAProxy i mai 2026, og `nginx.ingress.kubernetes.io/*` har ingen effekt lenger. Standard `timeout-server` er 60 s, men skanningen kan ta 95 s. Node-serveren hadde ingen tester. ts-node fulgte allerede med ts-node-dev, så vi slapp endringer i `yarn.lock`.
 - **Konsekvens:** Handleren finnes i alle UI-appene. Mot backends uten vedleggsrute svarer den 404. Grensen må holdes lik `VedleggGrenser.maksBytesPerFil` + `MULTIPART_MARGIN` i innsendt-soeknad. Body-grense i HAProxy og Wonderwall må bekreftes i dev.
-- **Status:** Implementert lokalt 2026-12-09 på pe `utvidet-oms-vedlegg-node-server` (6.7). Se [`vedlegg.md`](vedlegg.md).
+- **Status:** Pushet 2026-12-09 på pe `utvidet-oms-vedlegg-node-server` (`c0fa07af`, 6.7), og UI-appen er deployet til dev. Se [`vedlegg.md`](vedlegg.md).
 - **Avklart:** 2026-12-09, utvikleren (HAProxy i stedet for nginx, `node:test` og mock for vedlegg)
 
 ---
@@ -189,6 +189,8 @@ Avklart som B12 den 2026-11-27. Nummeret beholdes for historikk og gjenbrukes ik
 Hvilke dokumenttyper trengs for utdanning og tiltak? Er vedlegg påkrevd, eller kan bruker velge «sender senere» eller «har sendt før»? Hvordan ettersender bruker dokumentasjon? **Avklares med fag.** Styrer kontrakten (6.1) og steg 6 (6.8). Se [`vedlegg.md`](vedlegg.md).
 
 **Midlertidig (2026-12-09):** lokal enum `Dokumenttype` i innsendt-soeknad med `UTDANNING`, `ARBEIDSRETTET_TILTAK` og `ANNET`. Vedlegg er valgfritt.
+
+**Midlertidig for 6.8 (2026-12-09, utvikleren):** vedlegg er valgfritt med en advarsel som ikke blokkerer, og dokumenttypen settes ut fra svaret i steg 4. Se steg 6 i `spesifikasjon.md`.
 
 **Forslag til spørsmål til fag (2026-12-09).** Svarene avgjør kontrakten (6.1) og steg 6 (6.8), og skal skrives inn i `spesifikasjon.md` før 6.8 starter (B6).
 

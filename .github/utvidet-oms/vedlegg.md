@@ -61,7 +61,7 @@ På pe `utvidet-oms-vedlegg-kobling`, som bygger på `utvidet-oms-vedlegg-innsen
 
 ### Implementasjonsstatus 6.7 (2026-12-09)
 
-På pe `utvidet-oms-vedlegg-node-server`, som bygger på `utvidet-oms-vedlegg-kobling`. Lokalt, uten commit og uten deployment.
+På pe `utvidet-oms-vedlegg-node-server`, som bygger på `utvidet-oms-vedlegg-kobling`. Pushet (`c0fa07af`), uten PR. UI-appen er deployet til dev 2026-12-09, og innloggingen virker. innsendt-soeknad i dev kjører fortsatt `3056d16f` (6.3 og 6.4), så opplasting er ikke prøvd.
 
 - **Handler:** `src/routers/vedleggOpplasting.ts` i etterlatte-node-server er registrert på `POST {basePath}/api/api/vedlegg` før `parser.json()` og den generelle proxyen. Den svarer 401 uten token, 411 uten `content-length`, 413 med `{ kode: "FOR_STOR" }` over `MAKS_OPPLASTING_BYTES` (10 MiB + 64 KiB, som `MULTIPART_MARGIN` i innsendt-soeknad) og 415 når det ikke er `multipart/form-data`. Deretter valideres ID-porten-tokenet (401 ved feil), og vi bytter til TokenX (502 ved feil).
 - **Strømming:** Requesten går uendret til `POST /api/vedlegg` med `authorization`, `content-type`, `content-length`, `accept` og `x_correlation_id`. Andre headere, også cookies, blir ikke sendt videre. `kilde` settes fra `NAIS_APP_NAME`, og bare `dokumenttype` hentes fra spørringen. Status, `content-type` og innholdet i svaret, også `{ kode }`, sendes uendret tilbake. Timeouten er 110 sekunder (504), mellom ClamAV-timeouten (95 s) og ingress-timeouten (120 s). Når klienten forsvinner, avbrytes kallet til innsendt-soeknad.
@@ -78,8 +78,8 @@ På pe `utvidet-oms-vedlegg-node-server`, som bygger på `utvidet-oms-vedlegg-ko
 
 **Rekkefølge** (spør før deployment og Unleash):
 
-1. Deploy innsendt-soeknad fra `utvidet-oms-vedlegg-kobling`: `gh workflow run app-innsendt-soeknad.yaml --ref utvidet-oms-vedlegg-kobling -f deploy-prod=false`. Det tar med 6.5, som ikke er deployet ennå.
-2. Push `utvidet-oms-vedlegg-node-server` og deploy UI-appen: `gh workflow run app-utvidet-omstillingsstoenad-ui.yaml --ref utvidet-oms-vedlegg-node-server`. Workflowen deployer bare til dev.
+1. Deploy innsendt-soeknad (utvikleren kjører den, fordi agentens sandkasse ikke tillater `gh workflow run`): `gh workflow run app-innsendt-soeknad.yaml --ref utvidet-oms-vedlegg-node-server -f deploy-prod=false`. Branchen inneholder 6.5, som ikke er deployet ennå. Koden for innsendt-soeknad er lik den på `utvidet-oms-vedlegg-kobling`.
+2. ✅ UI-appen er deployet fra `utvidet-oms-vedlegg-node-server` (`c0fa07af`, 2026-12-09).
 3. Prøv opplasting med togglen av. Forventet: 404 fra innsendt-soeknad. Det bekrefter ingress, Wonderwall, node-serveren, TokenX og ruten uten å røre GCS eller ClamAV.
 4. Opprett `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg` i Unleash for development, slå den på, og prøv resten.
 

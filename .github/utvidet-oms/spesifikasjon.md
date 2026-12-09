@@ -162,6 +162,12 @@ Tom side med tittel og navigasjon inntil Å4 er avklart. Ingen felt og ingen kon
 
 Teknisk grunnlag finnes: endpoints, koder og grenser står i [vedlegg.md](vedlegg.md), og node-serveren har mock for vedlegg (`yarn start:utvidet-oms`).
 
+**Midlertidige valg for 6.8** (utvikleren 2026-12-09, til Å14 er avklart):
+
+- **Valgfritt:** Bruker kan gå videre og sende inn uten vedlegg. Uten vedlegg vises en advarsel som ikke blokkerer (B3). Teksten avklares med innholdsdesign.
+- **Dokumenttype fra steg 4:** Bruker velger ikke type. `UTDANNING` gir `UTDANNING`, og `ARBEIDSRETTET_TILTAK` gir `ARBEIDSRETTET_TILTAK`. **Agentens forslag:** «Ingen av disse» gir `ANNET`. Filer som er lastet opp, beholder typen hvis bruker endrer svaret i steg 4 etterpå.
+- **Kontrakt:** Ingen nye felt før 6.1. Innsendingen tar med alle opplastede vedlegg fra tabellen (B14).
+
 ---
 
 ## Steg 7 – Oppsummering

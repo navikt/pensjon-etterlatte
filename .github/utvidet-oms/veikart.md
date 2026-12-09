@@ -62,7 +62,7 @@ Diagrammet over viser dagens mottak. Etter B12 skal innsendt-soeknad eie den nye
 | vt | `innsendt-soeknad-prosessering` | – | 5.14: innsendt-soeknad i `apper.ts`, dev-nettverk og dokumentasjon. Pushet, uten PR. |
 | pe | `utvidet-oms-vedlegg-innsendt-soeknad` | – | 6.3 og 6.4: bucket og ClamAV i dev og vedleggsmodul i innsendt-soeknad. Bygger på `utvidet-oms-mottak-prosessering`, med `main` trukket inn. Pushet og deployet til dev, uten PR. Lik `origin`, og ikke bak `main` (kontrollert 2026-12-09). Favro-kort mangler. |
 | pe | `utvidet-oms-vedlegg-kobling` | – | 6.5 og EXIF-orientering: vedlegg låses ved innsending, sletting ved kladdsletting og utløp, og `VedleggOppryddingJobb`. Bygger på `utvidet-oms-vedlegg-innsendt-soeknad`. Committet og pushet (`0384b09e`), uten PR og ikke deployet. Lik `origin`, og ikke bak `main` (kontrollert 2026-12-09). Favro-kort mangler. |
-| pe | `utvidet-oms-vedlegg-node-server` | – | 6.7: strømmende opplasting i etterlatte-node-server, mock for vedlegg, første testoppsett i node-serveren og `haproxy.org/timeout-server` i UI-appen. Bygger på `utvidet-oms-vedlegg-kobling`. Lokalt, uten commit. Uten Favro-kort (valgt av utvikleren). |
+| pe | `utvidet-oms-vedlegg-node-server` | – | 6.7: strømmende opplasting i etterlatte-node-server, mock for vedlegg, første testoppsett i node-serveren og `haproxy.org/timeout-server` i UI-appen. Bygger på `utvidet-oms-vedlegg-kobling`. Pushet (`c0fa07af`), uten PR. UI-appen er deployet til dev fra branchen 2026-12-09, og innloggingen virker. Uten Favro-kort (valgt av utvikleren). |
 
 Merget: felles `utvidet-omstillingsstoenad-kontrakt` ([#620](https://github.com/navikt/pensjon-etterlatte-felles/pull/620)) gir `common` `2026.10.09-12.12.efc9bddf6546`. Mottaket er merget i pe ([#2531](https://github.com/navikt/pensjon-etterlatte/pull/2531)) og sb ([#8971](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/8971)), og steg 5 Inntekt i [#2558](https://github.com/navikt/pensjon-etterlatte/pull/2558). Planen for fase 5 er merget i pe ([#2596](https://github.com/navikt/pensjon-etterlatte/pull/2596)), lib ([#52](https://github.com/navikt/efterlatte-prosessering/pull/52)), vt ([#20](https://github.com/navikt/efterlatte-verktoy/pull/20)) og sb ([#9039](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/9039), bare en peker). Innsendingen er merget i pe ([#2584](https://github.com/navikt/pensjon-etterlatte/pull/2584)). Planoppdateringen for 5.2 er merget i pe ([#2598](https://github.com/navikt/pensjon-etterlatte/pull/2598)), og repotilgangen i statusskriptet i [#2597](https://github.com/navikt/pensjon-etterlatte/pull/2597).
 
@@ -80,7 +80,7 @@ Stabelen er `main` ← `utvidet-oms-mottak-prosessering` ← `utvidet-oms-vedleg
 | 2 | 6.3: bucket og ClamAV i dev | ny `utvidet-oms-vedlegg-nais` → 1 | Bare `apps/innsendt-soeknad/.nais/dev.yaml` fra `e19e0a44` |
 | 3 | 6.4: vedleggsmodul | `utvidet-oms-vedlegg-innsendt-soeknad` → 2 | Resten av `e19e0a44` og dokumentasjonen |
 | 4 | 6.5: kobling til søknaden og EXIF | `utvidet-oms-vedlegg-kobling` → 3 | `0384b09e` |
-| 5 | 6.7: node-server og ingress | `utvidet-oms-vedlegg-node-server` → 4 | Node-server, mock, tester og UI-manifest |
+| 5 | 6.7: node-server og ingress | `utvidet-oms-vedlegg-node-server` → 4 | `c0fa07af`: node-server, mock, tester og UI-manifest |
 
 - **Fase 5 er én commit.** Skal den deles per pakke (for eksempel 5.6–5.7, 5.8 og 5.9 + 5.11–5.13), må endringene flyttes til nye brancher med `git checkout <commit> -- <stier>` og bygges og testes hver for seg. Det er ikke gjort. Bestem dette sammen med den som skal reviewe.
 - **6.3 og 6.4 er én commit.** PR 2 lages slik: `git switch -c utvidet-oms-vedlegg-nais utvidet-oms-mottak-prosessering && git checkout utvidet-oms-vedlegg-innsendt-soeknad -- apps/innsendt-soeknad/.nais/dev.yaml`. Deretter merges PR 2-branchen inn i `utvidet-oms-vedlegg-innsendt-soeknad`, så PR 3 ikke viser manifestet.
@@ -196,7 +196,7 @@ Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen buck
 | 6.4 | Vedleggsmodul i innsendt-soeknad: tabell, filkontroll, skanning, lagring, endpoints | pe | mangler | 🚧 Deployet til dev 2026-12-09, men ingen opplasting er prøvd der. GCS-token, ClamAV og Unleash-togglen er ikke verifisert. Oppskriften står under «Prøving i dev» i [`vedlegg.md`](vedlegg.md). EXIF-orientering er pushet på `utvidet-oms-vedlegg-kobling`. |
 | 6.5 | Kobling til søknaden og sletting | pe | mangler | 🚧 Committet og pushet på `utvidet-oms-vedlegg-kobling` (`0384b09e`) etter B14, uten PR og ikke deployet. Låsing ved innsending, tvungen `PROSESSERING`, 422 uten motor, sletting ved kladdsletting og utløp, og oppryddingsjobb med metrikker. Prøvd med `runLokalt`. |
 | 6.6 | Vedlegg i T2, sletting etter T4 | pe | | ⏳ Å15 |
-| 6.7 | Strømmende opplasting i node-server, ingress-annotasjoner | pe | – | 🚧 Implementert lokalt på `utvidet-oms-vedlegg-node-server` (B15). Handler, mock, `haproxy.org/timeout-server` og 23 tester i node-serveren. Ikke prøvd i dev. |
+| 6.7 | Strømmende opplasting i node-server, ingress-annotasjoner | pe | – | 🚧 Pushet på `utvidet-oms-vedlegg-node-server` (`c0fa07af`, B15), og UI-appen er deployet til dev. Handler, mock, `haproxy.org/timeout-server` og 23 tester i node-serveren, som også kjørte grønt i CI. Innloggingen virker. Opplasting er ikke prøvd i dev: innsendt-soeknad kjører `3056d16f` (uten 6.5), og togglen finnes ikke ennå. |
 | 6.8 | Steg 6 i UI med Aksel `FileUpload` | pe | | ⏳ Å14 |
 | 6.9 | Metrikker, alarmer og driftsrutine | pe | | ⏳ |
 | 6.10 | Ende-til-ende i dev | alle | | ⏳ |
@@ -229,6 +229,8 @@ Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen buck
 ## Logg
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
+
+- **2026-12-09**: 6.7 er pushet på `utvidet-oms-vedlegg-node-server` (`c0fa07af`). Utvidet-omstillingsstoenad-ui er deployet til dev fra branchen (workflow grønn, med node-servertestene). Utvikleren har logget inn i søknaden. Biome-feilene i `proxy.ts` som fantes fra før, er rettet. innsendt-soeknad i dev kjører fortsatt `3056d16f`. Opplasting er ikke prøvd.
 
 - **2026-12-09**: 6.7 implementert lokalt på `utvidet-oms-vedlegg-node-server` (B15). Etterlatte-node-server har en egen handler for `POST /api/api/vedlegg` som strømmer multipart med TokenX, avviser med 411, 413 og 415 og sender `{ kode }` uendret videre. GET og DELETE går gjennom proxyen. Mock for vedlegg er lagt til. Node-serveren har fått sitt første testoppsett (`node:test` med ts-node, 23 tester). `yarn test` og bygg er grønne. Nais har byttet til HAProxy, så UI-appen har fått `haproxy.org/timeout-server: "120s"` i stedet for nginx-annotasjonene. Oppskrift for prøving i dev er lagt i `vedlegg.md`. Statusen er rettet: 6.5 er pushet (`0384b09e`), og 2.2 er ferdig. Stabelen er kontrollert med `git` og `gh`: alle tre brancher er like `origin`, ingen ligger bak `main`, og ingen har PR. Statusskriptet viser fortsatt bare gamle brancher.
 
