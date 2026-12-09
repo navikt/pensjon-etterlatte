@@ -5,7 +5,7 @@ export const ArbeidsinntekterDuSkalFylleUtReadMore = () => {
     const { t } = useTranslation()
 
     return (
-        <ReadMore size="large" header={t('inntektenDin.felles.arbeidsinntekterDuSkalFylleUt.tittel')}>
+        <ReadMore size="medium" header={t('inntektenDin.felles.arbeidsinntekterDuSkalFylleUt.tittel')}>
             <VStack gap="space-16">
                 <VStack>
                     <Label>
@@ -92,7 +92,7 @@ export const NaeringsinntekterDuSkalFylleUtReadMore = () => {
     const { t } = useTranslation()
 
     return (
-        <ReadMore size="large" header={t('inntektenDin.felles.naeringsinntekterDuSkalFylleUt.label')}>
+        <ReadMore size="medium" header={t('inntektenDin.felles.naeringsinntekterDuSkalFylleUt.label')}>
             <List>
                 <List.Item>{t('inntektenDin.felles.naeringsinntekterDuSkalFylleUt.innhold.l1')}</List.Item>
                 <List.Item>{t('inntektenDin.felles.naeringsinntekterDuSkalFylleUt.innhold.l2')}</List.Item>
@@ -105,7 +105,7 @@ export const InntekterFraUtlandDuSkalFylleUt = () => {
     const { t } = useTranslation()
 
     return (
-        <ReadMore size="large" header={t('inntektenDin.felles.inntekterFraUtlandDuSkalFylleUt.label')}>
+        <ReadMore size="medium" header={t('inntektenDin.felles.inntekterFraUtlandDuSkalFylleUt.label')}>
             <VStack gap="space-16">
                 <VStack>
                     <Label>
