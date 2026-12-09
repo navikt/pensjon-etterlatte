@@ -17,6 +17,7 @@ Alle stier er relative til `pensjon-etterlatte`:
 | `.github/utvidet-oms/beslutninger.md` | Besluttede (B) og åpne (Å) spørsmål med begrunnelse |
 | `.github/utvidet-oms/spesifikasjon.md` | Fasit for felt, tekster, når felt vises, validering og kontraktfelt per steg |
 | `.github/utvidet-oms/prosessering.md` | Teknisk plan for fase 5: tasks i innsendt-soeknad, Gjenny-grenseflate og drift fra efterlatte-verktoy (B12) |
+| `.github/utvidet-oms/vedlegg.md` | Teknisk plan for fase 6: vedlegg med virusskanning, bucket, journalføring og sletting (Å4, Å14–Å18) |
 | `../pensjon-etterlatte-saksbehandling/.github/domenekontekst/` | Domenet i Gjenny, særlig `eksterne-repos.md` og `saksgangen.md` |
 | `../pensjon-etterlatte-saksbehandling/.github/agents/gjenny-ekspert.md` | Arbeidsmåte og domeneekspertise for Gjenny. Følg den når arbeidet gjelder saksbehandling. |
 | `../efterlatte-prosessering/.github/agents/efterlatte-prosessering-ekspert.md` | Låste beslutninger og arbeidsmåte for biblioteket. Følg den når arbeidet gjelder 5.1–5.5. |

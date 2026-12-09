@@ -126,6 +126,8 @@ Figma-notatet sier at det må finnes «en sak på omstillingsstønad». Appen ka
 ### Å4 – Dokumentasjon og vedlegg
 Steg 6 er ikke kartlagt. Det er ikke støtte for vedlegg i kontrakten eller i innsendt-soeknad. Oppsummeringen i Figma viser «Studieplan.pdf». **Foreløpig:** tom side.
 
+Teknisk forslag 2026-12-09 i [`vedlegg.md`](vedlegg.md): egen bucket og ClamAV v2 i innsendt-soeknad, ett dokument per vedlegg i journalposten og sletting når mottaket er fullført. Ikke besluttet. Faglige og sikkerhetsmessige avklaringer står i Å14–Å18.
+
 ### Å5 – Utbetalingsinformasjon
 Dette er ikke med i Figma. Kontrakten har `utbetalingsInformasjon` som valgfri. **Forslag:** Send `null`, siden bruker allerede har utbetaling.
 
@@ -158,3 +160,18 @@ Henger sammen med Å3. Skal Gjenny opprette en ny OMS-sak som `NySoeknadRiver` g
 
 ### Å13 – Plassering av mottakskjeden (avklart)
 Avklart som B12 den 2026-11-27. Nummeret beholdes for historikk og gjenbrukes ikke.
+
+### Å14 – Hvilke dokumenter, og må bruker laste opp?
+Hvilke dokumenttyper trengs for utdanning og tiltak? Er vedlegg påkrevd, eller kan bruker velge «sender senere» eller «har sendt før»? Hvordan ettersender bruker dokumentasjon? **Avklares med fag.** Styrer kontrakten (6.1) og steg 6 (6.8). Se [`vedlegg.md`](vedlegg.md).
+
+### Å15 – Arkivering av vedlegg
+Hvilken brevkode og dokumentkategori skal søknaden og vedleggene ha? I dag er `brevkode="XX.YY-ZZ"` hardkodet i innsendt-soeknad. Godtar dokarkiv PDF i `ARKIV`-varianten, eller kreves PDF/A? Hvor stor kan én request til dokarkiv være? **Avklares med fag og teamdokumenthandtering.**
+
+### Å16 – Kryptering i appen og myk sletting i bucketen
+GCS krypterer i hvile, men teammedlemmer med tilgang til GCP-prosjektet kan lese objektene. **Forslag:** AES-256-GCM i appen med tilfeldig nonce per objekt og nøkkel i Nais-secret. Sjekk også hvilken soft delete-policy Nais setter på buckets. Avgjøres i ROS-en.
+
+### Å17 – Grenser for vedlegg
+**Forslag:** 10 MB per fil, 10 filer og 30 MB totalt per søknad, 50 sider per PDF. Totalgrensen må passe med grensen i dokarkiv (Å15).
+
+### Å18 – Vedlegg når mottaket har stoppet
+Innsendte vedlegg slettes ikke før de er journalført. Bucketens livssyklusregel (forslag: 30 dager) sletter likevel alle objekter etter en tid. Hvor lenge kan et stoppet mottak stå, og hvilken alarm trengs? Henger sammen med Å10.

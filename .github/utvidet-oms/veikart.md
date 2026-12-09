@@ -10,6 +10,7 @@ Agenten, dokumentasjonen og statusskriptet ligger i `pensjon-etterlatte`. Etter 
 | [`beslutninger.md`](beslutninger.md) | Hvorfor ting er løst som de er, og hva som ikke er avklart ennå |
 | [`spesifikasjon.md`](spesifikasjon.md) | Hvordan søknaden skal oppføre seg: felt, tekster, validering og kontrakt |
 | [`prosessering.md`](prosessering.md) | Teknisk plan for fase 5: mottaket i innsendt-soeknad som tasks, Gjenny-grenseflate og drift fra efterlatte-verktoy |
+| [`vedlegg.md`](vedlegg.md) | Teknisk plan for fase 6: opplasting, virusskanning, lagring, journalføring og sletting av vedlegg (Å4) |
 | [`../agents/utvidet-oms.md`](../agents/utvidet-oms.md) | Agent som jobber ut fra disse filene og holder dem oppdatert |
 
 **Status ligger i Favro.** Veikartet lenker til kortene og viser milepæler. Status per kort skal ikke vedlikeholdes to steder.
@@ -113,7 +114,7 @@ Status: ✅ ferdig · 🚧 pågår · ⏳ ikke startet · ⛔ blokkert (se beslu
 | 3.4 | Steg 3 Situasjonen din i dag | | Implementasjonen og testene finnes på `utvidet-oms-utdannelse`. PR-status er ikke kontrollert. |
 | 3.5 | Steg 4 Utdanning og tiltak | NAV-31514 | ✅ implementert lokalt på `utvidet-oms-utdannelse`, med validering, kladd, nb/nn/en, kontraktmapping og axe-tester. Ikke committet, ingen PR opprettet. |
 | 3.6 | Steg 5 Inntekt | NAV-31515 | ✅ [#2558](https://github.com/navikt/pensjon-etterlatte/pull/2558), med validering, nb/nn/en, enhetstester og responsive Cypress-tester med axe. Ny ingress, feilmeldinger og tegntellertekster på nynorsk og engelsk er foreløpig KI-generert og ikke språkvasket. ReadMore-tekstene er hentet fra OMS. |
-| 3.7 | Steg 6 Dokumentasjon (tom side inntil videre) | | ⏳ Å4 |
+| 3.7 | Steg 6 Dokumentasjon (tom side inntil videre) | | ⏳ Å4. Opplasting planlegges som 6.8, se [`vedlegg.md`](vedlegg.md). |
 | 3.8 | Steg 7 Oppsummering og innsending | NAV-31517, NAV-31904 | ✅ Oppsummeringen er merget i [#2573](https://github.com/navikt/pensjon-etterlatte/pull/2573), og innsendingen i [#2584](https://github.com/navikt/pensjon-etterlatte/pull/2584), med lasting, feilhåndtering og navigasjon til kvittering. |
 | 3.9 | Steg 8 Kvittering etter Figma | | ⏳ |
 | 3.10 | Cypress-flyt og axe gjennom hele søknaden | | ⏳ |
@@ -151,6 +152,25 @@ B12 erstatter plasseringen fra B8–B11 og planen bak sb #9049/felles #642. Numr
 | 5.15 | V2: Driftsrutine, feiloppfølging og observerbarhet | vt, pe, sb | | ⏳ Feilmeldinger skiller system, men metrikker og driftsrutine mangler. |
 | 5.16 | Ende-til-ende i dev, inkludert retry, tapt svar og toggle av under kjøring | alle | | ⏳ Scenarioene er prøvd lokalt mot fakes (`runLokalt`). Dev krever deployment, dokarkiv-tilgang og Å9. |
 
+### Fase 6 – Vedlegg
+
+Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen bucket, journalfører vedleggene i samme journalpost som søknaden og sletter dem når mottaket er fullført. Krever prosesseringsløpet fra fase 5. Planen er et forslag og ikke besluttet. Detaljer, alternativer og testkrav står i [`vedlegg.md`](vedlegg.md).
+
+| # | Arbeidspakke | Repo | Favro | Status |
+|---|--------------|------|-------|--------|
+| 6.0 | Avklare Å14–Å18, oppdatere PVK og ROS | – | | ⏳ |
+| 6.1 | Kontrakt: `VedleggReferanse` og felt i `UtvidetOmstillingsstoenad` | felles, pe | | ⏳ Å14 |
+| 6.2 | PDF-mal: seksjon «Dokumenter» | felles | | ⏳ |
+| 6.3 | Bucket, ClamAV-outbound og ressurser i dev | pe | | ⏳ Å16 |
+| 6.4 | Vedleggsmodul i innsendt-soeknad: tabell, filkontroll, skanning, lagring, endpoints | pe | | ⏳ |
+| 6.5 | Kobling til søknaden og sletting | pe | | ⏳ |
+| 6.6 | Vedlegg i T2, sletting etter T4 | pe | | ⏳ Å15 |
+| 6.7 | Strømmende opplasting i node-server, ingress-annotasjoner | pe | | ⏳ |
+| 6.8 | Steg 6 i UI med Aksel `FileUpload` | pe | | ⏳ Å14 |
+| 6.9 | Metrikker, alarmer og driftsrutine | pe | | ⏳ |
+| 6.10 | Ende-til-ende i dev | alle | | ⏳ |
+| 6.11 | Prod: replikaer, manifest og toggle | pe | | ⛔ Å9 |
+
 ### Avhengigheter
 
 ```
@@ -166,6 +186,10 @@ B12 erstatter plasseringen fra B8–B11 og planen bak sb #9049/felles #642. Numr
 5.6 → 5.8 → 5.14
 5.12 + 5.13 + 5.14 → 5.15 → 5.16
 1.4 → 5.16 (T2 feiler uten PDF-mal)
+6.1 → 6.2, 6.8
+6.3 → 6.4 → 6.5 → 6.6
+6.4 → 6.7 → 6.8
+5.12 + 6.6 + 6.8 → 6.10 → 6.11
 ```
 
 ---
@@ -174,6 +198,7 @@ B12 erstatter plasseringen fra B8–B11 og planen bak sb #9049/felles #642. Numr
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
 
+- **2026-12-09**: Teknisk vurdering og planforslag for vedlegg (Å4, fase 6) i [`vedlegg.md`](vedlegg.md). Kartlagt EF-løsningen fra `origin/main` (familie-ef-soknad-frontend, -soknad-api, -mottak og familie-dokument). Anbefaler egen bucket og ClamAV v2 i innsendt-soeknad framfor å gjenbruke familie-dokument. Nye åpne spørsmål Å14–Å18. Ingen kode endret.
 - **2026-11-30**: Branchene i pe, sb, felles og vt er pushet med main trukket inn, uten PR. Sb #9049 og felles #642 er lukket. Rettet: Gjenny-migreringen het V364 som en ny migrering på main og er omdøpt til V365. `SoeknadSkyggeRiver` ignorerer nå kompatibilitetseventet. Lagt til lokal kjøring av mottaket (`runLokalt`) med fakes for Gjenny, dokarkiv og Kafka. Den er prøvd manuelt med alle hovedscenarioene, med ekte ey-pdfgenrs og med efterlatte-verktoys BFF. 39 trygdetid-tester i behandling feiler fortsatt på main etter #9093 og skyldes ikke denne endringen.
 - **2026-11-27**: Fase 5 implementert lokalt etter B12, uten commit, push eller deployment. Lib `1.20261127092401_73059d1` er bekreftet publisert fra `main` med 5.1–5.3 (5.5). pe: task-skjema, motor, atomisk ferdigstilling med varig `mottaksflyt`, `soeknad_mottak`, T1–T4, journalføring mot dokarkiv og ey-pdfgenrs, kompatibilitetsevent for varsling, skjerming av gamle rivers og slettejobber, admin-API og dev-manifest. sb: kontekst- og overleveringsendepunkt i etterlatte-api (rolle `soeknadsmottak`) og behandling (V364). felles: ey-pdfgenrs-inbound. vt: app-registrering. Tester: innsendt-soeknad 138 (19 nye), behandling 9 nye, etterlatte-api grønn, vt typecheck/bygg/23 tester. Lokal `checkLicense` i pe feiler på moduler som også finnes i uendrede prosjekter. Sb #9049 og felles #642 er fortsatt åpne og ikke endret.
 - **2026-11-27**: B12 legger mottakskjeden i innsendt-soeknad, med journalføring der og idempotent faglig håndtering i Gjenny. Fase 5 og pekere er revidert lokalt. Utvikleren vil lukke sb #9049 og felles #642, som fortsatt var åpne ved kontroll. Ingen applikasjonskode, PR-status eller deployment er endret i denne oppdateringen. Eldre logglinjer beskriver den erstattede planen.
