@@ -18,6 +18,7 @@ Ved innsending av søknad blir den konvertert til vanlig søknad og videresendt
 | status   | Tabell som inneholder alle gyldige statuser. Brukes som FK av `hendelse`         |
 | soeknad_mottak | Fremdrift for søknader i prosesseringsløpet: sak, journalpost og oppgave. Ingen fnr |
 | prosessering_task, prosessering_task_hendelse | Tasks og historikk for [efterlatte-prosessering](https://github.com/navikt/efterlatte-prosessering) |
+| vedlegg | Vedlegg lastet opp til en kladd. Fila ligger i bucketen som `vedlegg/{id}`. Ingen fnr. Filnavn bare til visning |
 
 ### Mottaksflyt
 
@@ -67,7 +68,7 @@ Lokalt er togglen for prosesseringsløpet på. Retry går på sekunder i stedet 
 | `POST /lokal/soeknad?type=UTVIDET_OMSTILLINGSSTOENAD` | Sender inn en søknad fra testfixturen. `OMSTILLINGSSTOENAD` og `BARNEPENSJON` går til Kafka-løpet |
 | `GET /lokal/soeknad/{id}` | Mottaksflyt, hendelser, om innholdet finnes, mottaksdata og tasks |
 | `POST /lokal/toggle?paa=false` | Slår av prosesseringsløpet for nye søknader |
-| `POST /lokal/feil/{system}?antall=6&status=503&taptSvar=false` | Planlagt feil i `gjenny-kontekst`, `gjenny-overlevering`, `dokarkiv` eller `pdfgen`. `taptSvar=true` utfører effekten før feilen |
+| `POST /lokal/feil/{system}?antall=6&status=503&taptSvar=false` | Planlagt feil i `gjenny-kontekst`, `gjenny-overlevering`, `dokarkiv`, `pdfgen` eller `clamav`. `taptSvar=true` utfører effekten før feilen |
 | `DELETE /lokal/feil` | Fjerner planlagte feil |
 | `POST /lokal/ukjent-bruker?paa=true` | Gjenny-faken svarer med ukjent bruker |
 | `POST /lokal/tilstandsjobb` | Kjører `PubliserTilstandJobb` én gang: sletter arkivert innhold og publiserer Kafka-søknader som er over ett minutt gamle |
@@ -77,6 +78,17 @@ Lokalt er togglen for prosesseringsløpet på. Retry går på sekunder i stedet 
 | `GET /fake/dokarkiv/{journalpostId}/pdf` | Arkiv-PDF-en som ble journalført |
 
 Admin-API-et ligger på `/api/prosessering/task` og krever operatørtoken: `curl -H "Authorization: Bearer <operatoer>" localhost:8080/api/prosessering/task/status-oversikt`.
+
+### Vedlegg lokalt
+
+Bucketen ligger i minnet, og ClamAV er en fake som finner virus i EICAR-testfila. Togglen for vedlegg er på. Opplasting krever en kladd på samme bruker og kilde:
+
+```sh
+T=<innbygger fra /lokal/tokens>; K='kilde=utvidet-omstillingsstoenad-ui'
+curl -s -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{}' "localhost:8080/api/kladd?$K"
+curl -s -X POST -H "Authorization: Bearer $T" -F file=@studieplan.pdf "localhost:8080/api/vedlegg?$K&dokumenttype=UTDANNING"
+curl -s -H "Authorization: Bearer $T" "localhost:8080/api/vedlegg?$K"
+```
 
 ### Med ekte PDF og dashboard
 
@@ -140,6 +152,20 @@ DELETE /api/kladd
 
 Sletting av kladd krever query param `kilde` (`barnepensjon-ui`, `omstillingsstoenad-ui` eller `utvidet-omstillingsstoenad-ui`).
 Søknaden blir så slettet (hvis den finnes) basert på innlogget fnr og kilde.
+
+### Vedlegg
+
+Opplasting av vedlegg til kladden (fase 6, se `.github/utvidet-oms/vedlegg.md`). Finnes bare når `VEDLEGG_BUCKET` er satt og søknadsmottaket med prosessering er aktivert, foreløpig bare i dev. Opplasting krever i tillegg Unleash-togglen `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg`.
+
+Alle endepunktene krever query param `kilde` og slår opp kladden på innlogget fnr og kilde. Vedlegg på andre kladder gir 404.
+
+| Kall | Svar |
+|---|---|
+| `POST /api/vedlegg?kilde=…&dokumenttype=…`, multipart med feltet `file` | 201 `{ id, filnavn, dokumenttype, stoerrelse, antallSider }`. 400 med `kode` `FILTYPE`, `FOR_STOR`, `FOR_MANGE`, `FOR_MANGE_SIDER`, `KRYPTERT_PDF`, `UGYLDIG_FIL` eller `VIRUS`. 413 når fila er over grensen. 404 uten kladd eller når togglen er av. 409 når søknaden er sendt inn. 503 når virusskanningen feiler eller appen er opptatt |
+| `GET /api/vedlegg?kilde=…` | Vedleggene på kladden, i den rekkefølgen de ble lastet opp |
+| `DELETE /api/vedlegg/{id}?kilde=…` | 204. Vedlegget forsvinner fra lista med en gang og slettes senere |
+
+Fila kontrolleres fra innholdet (PDF, JPEG eller PNG), skannes med ClamAV v2 og lagres som PDF. Bilder blir PDF uten EXIF-data. Filnavn, fnr og filinnhold logges aldri.
 
 ## Databasetilgang
 

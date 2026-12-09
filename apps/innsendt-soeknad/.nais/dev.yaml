@@ -46,10 +46,21 @@ spec:
         databases:
           - name: innsendte-soeknader
             envVarPrefix: DB
+    # Vedlegg (fase 6). Appen sletter filene når mottaket er fullført. Livssyklusregelen er et sikkerhetsnett.
+    # Ikke sett retentionPeriodDays: den hindrer at appen sletter før perioden er ute.
+    buckets:
+      - name: etterlatte-innsendt-soeknad-vedlegg-dev
+        cascadingDelete: false
+        publicAccessPrevention: true
+        lifecycleCondition:
+          age: 30
+          withState: ANY
   resources:
     requests:
-      cpu: 20m
-      memory: 320Mi
+      cpu: 50m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
   replicas:
     cpuThresholdPercentage: 90
     max: 1
@@ -94,6 +105,11 @@ spec:
       value: http://ey-pdfgenrs/api/v1/genpdf
     - name: PROSESSERING_ROLLE_GROUPID
       value: 928636f4-fd0d-4149-978e-a6fb68bb19de
+    # Vedlegg (fase 6). Krever søknadsmottaket over. Opplasting styres i tillegg av Unleash-togglen utvidet-oms-vedlegg.
+    - name: VEDLEGG_BUCKET
+      value: etterlatte-innsendt-soeknad-vedlegg-dev
+    - name: CLAMAV_URL
+      value: http://clamav.nais-system/api/v2/scan
   envFrom:
     - secret: my-application-unleash-api-token
   accessPolicy:
@@ -106,6 +122,8 @@ spec:
         - application: kodeverk-api
           namespace: team-rocket
         - application: logging
+          namespace: nais-system
+        - application: clamav
           namespace: nais-system
       external:
         - host: pdl-api.dev-fss-pub.nais.io

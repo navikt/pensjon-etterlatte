@@ -51,21 +51,20 @@ Diagrammet over viser dagens mottak. Etter B12 skal innsendt-soeknad eie den nye
 
 | Repo | Branch | PR | Innhold |
 |------|--------|----|---------|
-| pe | `oppdater-veikt-og-eksponer-ansatt` | – | Legger til ansatt-ingress i dev for utvidet OMS. Lokale endringer, uten commit eller PR. Favro-kort er ikke oppgitt. |
-| pe | `utvidet-soknad-struktur-ny-app` | – | Skjelett og grunnmur (3.1) for `apps/utvidet-omstillingsstoenad-ui`. Grunnmuren ligger som lokale endringer, ikke committet. |
-| pe | `utvidet-oms-personopplysninger` | – | Steg 2 Personopplysninger (3.3), implementert lokalt. |
-| pe | `utvidet-oms-utdannelse` | – | NAV-31514: Steg 4 Utdanning og tiltak (3.5), implementert lokalt. Branchen inneholder også grunnmuren, Personopplysninger og Situasjonen din i dag. PR-status for tidligere frontendarbeid er ikke kontrollert. |
 | lib | `utvidet-oms-feilmelding-endringstid` | ikke kontrollert | Nav-31931, 5.2: siste feilmelding og endringstid på tasks. Committet og pushet 2026-11-10, inkludert merge med `main` (`14d4e3f`). Om PR-en er opprettet eller merget, er ikke bekreftet. Se 5.2. |
 | lib | `utvidet-oms-retry-per-type` | ikke kontrollert | 5.3: retry per task-type. Committet og pushet til `origin/utvidet-oms-retry-per-type` (`a7dd092`). Release og merge er ikke kontrollert. |
 | pe | `utvidet-oms-retry-per-type` | – | Oppdaterer veikart og prosesseringsplan for 5.0, 5.2, 5.3 og 5.11, samt status for PDF-malen. Lokale endringer, uten commit eller PR. |
 | sb | `utvidet-oms-felles-journalfoering` | [#9049](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/9049) | Erstattes av B12. Lukket av utvikleren, kontrollert 2026-11-30. Delt bibliotek og klienter i behandling er ikke grunnlaget for ny plan. Tidligere dev-deployment må vurderes separat. PDF-endringene i #9045 beholdes. |
 | felles | `utvidet-oms-journalfoering-tilgang` | [#642](https://github.com/navikt/pensjon-etterlatte-felles/pull/642) | Erstattes av B12. Lukket av utvikleren, kontrollert 2026-11-30. Ny PR skal gi innsendt-soeknad nødvendig dev-tilgang, ikke behandling. |
-| pe | `utvidet-oms-mottak-prosessering` | – | Fase 5 i innsendt-soeknad (5.6–5.9, 5.11–5.13, dev-manifest) og denne dokumentasjonen. Pushet, uten PR. |
+| pe | `utvidet-oms-mottak-prosessering` | – | Fase 5 i innsendt-soeknad (5.6–5.9, 5.11–5.13, dev-manifest) og denne dokumentasjonen. Pushet, uten PR. Har fått to commits 2026-12-09 (`runLokalt` og vedleggsplanen). Push er ikke kontrollert. |
 | sb | `utvidet-oms-mottak-innsendt-soeknad` | – | 5.10: kontrakt i saksbehandling-common, ruter i etterlatte-api og behandling, V365. Pushet, uten PR. |
 | felles | `utvidet-oms-pdfgenrs-innsendt-soeknad` | – | 5.11: innsendt-soeknad i dev-inbound for ey-pdfgenrs. Pushet, uten PR. |
 | vt | `innsendt-soeknad-prosessering` | – | 5.14: innsendt-soeknad i `apper.ts`, dev-nettverk og dokumentasjon. Pushet, uten PR. |
+| pe | `utvidet-oms-vedlegg-innsendt-soeknad` | – | 6.3 og 6.4: bucket og ClamAV i dev og vedleggsmodul i innsendt-soeknad. Bygger på `utvidet-oms-mottak-prosessering`. Lokale endringer, uten commit. Favro-kort mangler. |
 
 Merget: felles `utvidet-omstillingsstoenad-kontrakt` ([#620](https://github.com/navikt/pensjon-etterlatte-felles/pull/620)) gir `common` `2026.10.09-12.12.efc9bddf6546`. Mottaket er merget i pe ([#2531](https://github.com/navikt/pensjon-etterlatte/pull/2531)) og sb ([#8971](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/8971)), og steg 5 Inntekt i [#2558](https://github.com/navikt/pensjon-etterlatte/pull/2558). Planen for fase 5 er merget i pe ([#2596](https://github.com/navikt/pensjon-etterlatte/pull/2596)), lib ([#52](https://github.com/navikt/efterlatte-prosessering/pull/52)), vt ([#20](https://github.com/navikt/efterlatte-verktoy/pull/20)) og sb ([#9039](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/9039), bare en peker). Innsendingen er merget i pe ([#2584](https://github.com/navikt/pensjon-etterlatte/pull/2584)). Planoppdateringen for 5.2 er merget i pe ([#2598](https://github.com/navikt/pensjon-etterlatte/pull/2598)), og repotilgangen i statusskriptet i [#2597](https://github.com/navikt/pensjon-etterlatte/pull/2597).
+
+Merget og fjernet fra tabellen (kontrollert 2026-12-09): ansatt-ingress [#2599](https://github.com/navikt/pensjon-etterlatte/pull/2599) (Nav-32026), skjelett [#2540](https://github.com/navikt/pensjon-etterlatte/pull/2540), Personopplysninger [#2551](https://github.com/navikt/pensjon-etterlatte/pull/2551) (NAV-31511), Situasjonen din i dag og Utdanning og tiltak [#2559](https://github.com/navikt/pensjon-etterlatte/pull/2559) (NAV-31514) og småfikser [#2605](https://github.com/navikt/pensjon-etterlatte/pull/2605) (NAV-32076).
 
 Oppdater tabellen når en branch merges eller en ny startes.
 
@@ -107,12 +106,12 @@ Status: ✅ ferdig · 🚧 pågår · ⏳ ikke startet · ⛔ blokkert (se beslu
 | # | Arbeidspakke | Favro | Status |
 |---|--------------|-------|--------|
 | 3.0 | Skjelett for appen: forside, kvittering, kladd, i18n, nais dev og workflow | NAV-31459 | ✅ [#2540](https://github.com/navikt/pensjon-etterlatte/pull/2540) |
-| 3.0a | Ansatt-ingress i dev | | ✅ lagt til lokalt på `oppdater-veikt-og-eksponer-ansatt`. Deploy gjenstår. |
-| 3.1 | Grunnmur: stegdefinisjon og ruter, fremdrift, Forrige/Neste/Avbryt, react-hook-form per steg, lagring ved stegbytte, frontendmodell og mapping til kontrakten (testet mot eksempel-JSON fra felles) | | 🚧 implementert lokalt på eksisterende frontendbranch, klart for review. Favro-kort og PR mangler. |
+| 3.0a | Ansatt-ingress i dev | Nav-32026 | ✅ [#2599](https://github.com/navikt/pensjon-etterlatte/pull/2599) |
+| 3.1 | Grunnmur: stegdefinisjon og ruter, fremdrift, Forrige/Neste/Avbryt, react-hook-form per steg, lagring ved stegbytte, frontendmodell og mapping til kontrakten (testet mot eksempel-JSON fra felles) | | ✅ Ligger på `main` (kontrollert 2026-12-09). PR-en er ikke kartlagt, sannsynligvis [#2551](https://github.com/navikt/pensjon-etterlatte/pull/2551). |
 | 3.2 | Steg 1 Introside: sjekk av sak, to varianter, samtykke | NAV-31199 | ✅ [#2550](https://github.com/navikt/pensjon-etterlatte/pull/2550) (oppdatert mot Figma). Nynorsk og engelsk tekst er foreløpig KI-generert og ikke språkvasket. |
-| 3.3 | Steg 2 Personopplysninger | | 🚧 implementert lokalt på `utvidet-oms-personopplysninger`; PR mangler. |
-| 3.4 | Steg 3 Situasjonen din i dag | | Implementasjonen og testene finnes på `utvidet-oms-utdannelse`. PR-status er ikke kontrollert. |
-| 3.5 | Steg 4 Utdanning og tiltak | NAV-31514 | ✅ implementert lokalt på `utvidet-oms-utdannelse`, med validering, kladd, nb/nn/en, kontraktmapping og axe-tester. Ikke committet, ingen PR opprettet. |
+| 3.3 | Steg 2 Personopplysninger | NAV-31511 | ✅ [#2551](https://github.com/navikt/pensjon-etterlatte/pull/2551) |
+| 3.4 | Steg 3 Situasjonen din i dag | NAV-31514 | ✅ [#2559](https://github.com/navikt/pensjon-etterlatte/pull/2559) |
+| 3.5 | Steg 4 Utdanning og tiltak | NAV-31514 | ✅ [#2559](https://github.com/navikt/pensjon-etterlatte/pull/2559), med validering, kladd, nb/nn/en, kontraktmapping og axe-tester. Småfikser etter Figma i [#2605](https://github.com/navikt/pensjon-etterlatte/pull/2605). |
 | 3.6 | Steg 5 Inntekt | NAV-31515 | ✅ [#2558](https://github.com/navikt/pensjon-etterlatte/pull/2558), med validering, nb/nn/en, enhetstester og responsive Cypress-tester med axe. Ny ingress, feilmeldinger og tegntellertekster på nynorsk og engelsk er foreløpig KI-generert og ikke språkvasket. ReadMore-tekstene er hentet fra OMS. |
 | 3.7 | Steg 6 Dokumentasjon (tom side inntil videre) | | ⏳ Å4. Opplasting planlegges som 6.8, se [`vedlegg.md`](vedlegg.md). |
 | 3.8 | Steg 7 Oppsummering og innsending | NAV-31517, NAV-31904 | ✅ Oppsummeringen er merget i [#2573](https://github.com/navikt/pensjon-etterlatte/pull/2573), og innsendingen i [#2584](https://github.com/navikt/pensjon-etterlatte/pull/2584), med lasting, feilhåndtering og navigasjon til kvittering. |
@@ -154,16 +153,16 @@ B12 erstatter plasseringen fra B8–B11 og planen bak sb #9049/felles #642. Numr
 
 ### Fase 6 – Vedlegg
 
-Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen bucket, journalfører vedleggene i samme journalpost som søknaden og sletter dem når mottaket er fullført. Krever prosesseringsløpet fra fase 5. Planen er et forslag og ikke besluttet. Detaljer, alternativer og testkrav står i [`vedlegg.md`](vedlegg.md).
+Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen bucket, journalfører vedleggene i samme journalpost som søknaden og sletter dem når mottaket er fullført. Krever prosesseringsløpet fra fase 5. Planen er et forslag og ikke besluttet, men er gjennomgått mot koden og justert 2026-12-09. Detaljer, alternativer og testkrav står i [`vedlegg.md`](vedlegg.md).
 
 | # | Arbeidspakke | Repo | Favro | Status |
 |---|--------------|------|-------|--------|
 | 6.0 | Avklare Å14–Å18, oppdatere PVK og ROS | – | | ⏳ |
 | 6.1 | Kontrakt: `VedleggReferanse` og felt i `UtvidetOmstillingsstoenad` | felles, pe | | ⏳ Å14 |
 | 6.2 | PDF-mal: seksjon «Dokumenter» | felles | | ⏳ |
-| 6.3 | Bucket, ClamAV-outbound og ressurser i dev | pe | | ⏳ Å16 |
-| 6.4 | Vedleggsmodul i innsendt-soeknad: tabell, filkontroll, skanning, lagring, endpoints | pe | | ⏳ |
-| 6.5 | Kobling til søknaden og sletting | pe | | ⏳ |
+| 6.3 | Bucket, ClamAV-outbound og ressurser i dev | pe | mangler | 🚧 I `.nais/dev.yaml` lokalt. Ikke deployet. |
+| 6.4 | Vedleggsmodul i innsendt-soeknad: tabell, filkontroll, skanning, lagring, endpoints | pe | mangler | 🚧 Implementert lokalt med midlertidige valg for Å14–Å18, 25 nye tester og `runLokalt`. EXIF-orientering gjenstår. |
+| 6.5 | Kobling til søknaden og sletting | pe | | ⏳ Venter ikke på 6.1, fordi tabellen er fasit |
 | 6.6 | Vedlegg i T2, sletting etter T4 | pe | | ⏳ Å15 |
 | 6.7 | Strømmende opplasting i node-server, ingress-annotasjoner | pe | | ⏳ |
 | 6.8 | Steg 6 i UI med Aksel `FileUpload` | pe | | ⏳ Å14 |
@@ -188,6 +187,7 @@ Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen buck
 1.4 → 5.16 (T2 feiler uten PDF-mal)
 6.1 → 6.2, 6.8
 6.3 → 6.4 → 6.5 → 6.6
+5.6 + 5.7 → 6.4 (Unleash, V10–V12 og ferdigstilling i innsendt-soeknad)
 6.4 → 6.7 → 6.8
 5.12 + 6.6 + 6.8 → 6.10 → 6.11
 ```
@@ -198,6 +198,7 @@ Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen buck
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
 
+- **2026-12-09**: 6.3 og 6.4 implementert lokalt på `utvidet-oms-vedlegg-innsendt-soeknad`, uten commit. Fase 6 bygger på fase 5-branchen. Patchen fra IntelliJ er delt i to commits på `utvidet-oms-mottak-prosessering`: `runLokalt` og vedleggsplanen. Planen er gjennomgått med tolv endringer (se `vedlegg.md`). B13: GCS via JSON-API, fordi google-cloud-storage stoppet `checkLicense`. Tester: innsendt-soeknad 163 (25 nye), bygg, `checkLicense` og ktlint på nye filer. Prøvd manuelt med `runLokalt`. Statusen er rettet: #2599, #2540, #2551, #2559 og #2605 er merget. Statusskriptet på `main` viser bare én gammel branch, og lib og vt er ikke kontrollert fra økten.
 - **2026-12-09**: Teknisk vurdering og planforslag for vedlegg (Å4, fase 6) i [`vedlegg.md`](vedlegg.md). Kartlagt EF-løsningen fra `origin/main` (familie-ef-soknad-frontend, -soknad-api, -mottak og familie-dokument). Anbefaler egen bucket og ClamAV v2 i innsendt-soeknad framfor å gjenbruke familie-dokument. Nye åpne spørsmål Å14–Å18. Ingen kode endret.
 - **2026-11-30**: Branchene i pe, sb, felles og vt er pushet med main trukket inn, uten PR. Sb #9049 og felles #642 er lukket. Rettet: Gjenny-migreringen het V364 som en ny migrering på main og er omdøpt til V365. `SoeknadSkyggeRiver` ignorerer nå kompatibilitetseventet. Lagt til lokal kjøring av mottaket (`runLokalt`) med fakes for Gjenny, dokarkiv og Kafka. Den er prøvd manuelt med alle hovedscenarioene, med ekte ey-pdfgenrs og med efterlatte-verktoys BFF. 39 trygdetid-tester i behandling feiler fortsatt på main etter #9093 og skyldes ikke denne endringen.
 - **2026-11-27**: Fase 5 implementert lokalt etter B12, uten commit, push eller deployment. Lib `1.20261127092401_73059d1` er bekreftet publisert fra `main` med 5.1–5.3 (5.5). pe: task-skjema, motor, atomisk ferdigstilling med varig `mottaksflyt`, `soeknad_mottak`, T1–T4, journalføring mot dokarkiv og ey-pdfgenrs, kompatibilitetsevent for varsling, skjerming av gamle rivers og slettejobber, admin-API og dev-manifest. sb: kontekst- og overleveringsendepunkt i etterlatte-api (rolle `soeknadsmottak`) og behandling (V364). felles: ey-pdfgenrs-inbound. vt: app-registrering. Tester: innsendt-soeknad 138 (19 nye), behandling 9 nye, etterlatte-api grønn, vt typecheck/bygg/23 tester. Lokal `checkLicense` i pe feiler på moduler som også finnes i uendrede prosjekter. Sb #9049 og felles #642 er fortsatt åpne og ikke endret.

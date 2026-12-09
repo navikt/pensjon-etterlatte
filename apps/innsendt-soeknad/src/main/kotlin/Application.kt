@@ -29,6 +29,7 @@ import no.nav.etterlatte.mottak.admin.prosesseringAdminApi
 import no.nav.etterlatte.person.personApi
 import no.nav.etterlatte.sak.sak
 import no.nav.etterlatte.soeknad.soknadApi
+import no.nav.etterlatte.vedlegg.vedleggApi
 import no.nav.helse.rapids_rivers.RapidApplication
 import no.nav.security.token.support.v3.TokenValidationContextPrincipal
 import no.nav.security.token.support.v3.tokenValidationSupport
@@ -67,6 +68,7 @@ fun main() {
                                 kodeverkApi(kodeverkService)
                                 soknadApi(soeknadService)
                                 sak(sakService)
+                                vedlegg?.let { vedleggApi(it.service, it.grenser) }
                             }
                             soeknadMottak?.let {
                                 prosesseringAdminApi(it.adminDao, it.konfig.prosesseringRolleGruppe, it.konfig.node)

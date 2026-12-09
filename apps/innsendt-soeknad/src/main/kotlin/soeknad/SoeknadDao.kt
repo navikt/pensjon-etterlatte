@@ -362,7 +362,8 @@ class PostgresSoeknadRepository private constructor(
         kilde: String,
     ): LagretSoeknad? = connection.use { finnKladd(it, fnr, kilde, forOppdatering = false) }
 
-    private fun finnKladd(
+    /** Med [forOppdatering] låses søknadsraden til transaksjonen er ferdig, som ved ferdigstilling. */
+    internal fun finnKladd(
         c: Connection,
         fnr: String,
         kilde: String,

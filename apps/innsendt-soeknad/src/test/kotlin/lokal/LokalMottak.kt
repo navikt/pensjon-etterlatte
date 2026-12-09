@@ -50,6 +50,11 @@ import no.nav.etterlatte.mottak.admin.prosesseringAdminApi
 import no.nav.etterlatte.mottak.httpClientUtenAutentisering
 import no.nav.etterlatte.soeknad.SoeknadService
 import no.nav.etterlatte.soeknad.soknadApi
+import no.nav.etterlatte.vedlegg.MinneVedleggLager
+import no.nav.etterlatte.vedlegg.VedleggKonfig
+import no.nav.etterlatte.vedlegg.VedleggKontekst
+import no.nav.etterlatte.vedlegg.VedleggToggle
+import no.nav.etterlatte.vedlegg.vedleggApi
 import no.nav.security.token.support.core.context.TokenValidationContext
 import no.nav.security.token.support.core.jwt.JwtToken
 import no.nav.security.token.support.v3.TokenValidationContextPrincipal
@@ -124,6 +129,15 @@ fun main() {
         }
     val service = SoeknadService(db, UtkastPubliserer(TestProdusent(), baseUrl), adressebeskyttelse, mottak.starter)
 
+    // Lager i minnet og fake ClamAV. Filene forsvinner når appen stopper.
+    val vedlegg =
+        VedleggKontekst(
+            konfig = VedleggKonfig(bucket = "lokal-vedlegg", clamavUrl = "$baseUrl/fake/clamav/api/v2/scan"),
+            soeknader = db,
+            toggles = toggles,
+            lager = MinneVedleggLager(),
+        )
+
     embeddedServer(CIO, port = port) {
         mottak.prosessering.installer(this)
         apiModule(
@@ -132,7 +146,10 @@ fun main() {
                 register(UsignerteTokens(navn = ADMIN_AUTH))
             },
         ) {
-            authenticate { soknadApi(service) }
+            authenticate {
+                soknadApi(service)
+                vedleggApi(vedlegg.service, vedlegg.grenser)
+            }
             prosesseringAdminApi(mottak.adminDao, OPERATOERGRUPPE, "lokal")
             systemer.routes(this)
             lokalApi(LokalApi(service, db, dataSource, rapid, toggles, systemer))
@@ -162,7 +179,11 @@ internal class LokaleToggles : FeatureToggleService {
         toggleId: FeatureToggle,
         defaultValue: Boolean,
         context: UnleashContext?,
-    ) = if (toggleId == MottakToggle.UTVIDET_OMS_PROSESSERING) prosessering else defaultValue
+    ) = when (toggleId) {
+        MottakToggle.UTVIDET_OMS_PROSESSERING -> prosessering
+        VedleggToggle.UTVIDET_OMS_VEDLEGG -> true
+        else -> defaultValue
+    }
 }
 
 /** Godtar usignerte tokens og legger dem på issueren de oppgir. Bare for lokal kjøring. */
@@ -418,6 +439,7 @@ private fun Application.skrivVeiledning(
         |Send utvidet OMS:   curl -s -X POST $baseUrl/lokal/soeknad
         |Følg søknaden:      curl -s $baseUrl/lokal/soeknad/<id>
         |Feil i dokarkiv:    curl -s -X POST '$baseUrl/lokal/feil/dokarkiv?antall=6'
+        |Vedlegg:            se «Vedlegg lokalt» i README.md (kladd først, deretter POST /api/vedlegg)
         |Admin-API:          curl -s -H "Authorization: Bearer ${operatoertoken()}" $baseUrl/api/prosessering/task/status-oversikt
         |Dashboard:          i efterlatte-verktoy: VERKTOY_MODUS=proxy INNSENDT_SOEKNAD_BASE_URL=$baseUrl VERKTOY_LOKAL_OBO_TOKEN=<operatoer fra $baseUrl/lokal/tokens> npm run dev
         |

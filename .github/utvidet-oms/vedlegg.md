@@ -2,6 +2,51 @@
 
 Teknisk vurdering og plan for Å4 og fase 6 i [veikartet](veikart.md). Planen er et forslag fra 2026-12-09 og er ikke besluttet. Når teamet har valgt løsning, flyttes valgene til [`beslutninger.md`](beslutninger.md) som B-punkter.
 
+## Endret etter gjennomgang 2026-12-09
+
+Planen ble gjennomgått mot koden på `utvidet-oms-mottak-prosessering` før 6.3 og 6.4 startet. Endringene er innarbeidet i avsnittene under.
+
+1. **Av i prod uten konfigurasjon.** En merge i pe deployer til prod. Vedleggsmodulen starter bare når `VEDLEGG_BUCKET` er satt og søknadsmottaket med prosessering er aktivert. Unleash alene er ikke nok.
+2. **Bygger på fase 5.** Unleash og V10–V12 i innsendt-soeknad finnes bare på `utvidet-oms-mottak-prosessering`. Fase 6 bygger videre på den branchen.
+3. **Vedlegg hører til kladden.** For utvidet OMS er kladden og søknaden samme rad. BP lager én søknad per barn av kladden (`slettOgKonverterKladd`). Der må vedleggene flyttes til riktig søknad ved innsending. Det løses når BP tar i bruk vedlegg.
+4. **Grense for bildestørrelse.** Et lite PNG- eller JPEG-bilde kan bli flere hundre MB når det dekodes. Bredde og høyde leses fra headeren, og bildet avvises før dekoding hvis det er for stort.
+5. **Søknad med vedlegg går alltid til prosessering.** Når motoren er aktivert, får en søknad med vedlegg mottaksflyt `PROSESSERING` uavhengig av mottakstogglen. Den avvises bare hvis motoren er av. Bruker skal ikke bli stående fast på siste steg.
+6. **Tabellen er fasit.** Alle `LAGRET`-vedlegg på kladden blir med ved innsending. Referansene i søknaden kontrolleres mot tabellen. 6.5 venter derfor ikke på kontrakten (6.1).
+7. **Opplasting teller som aktivitet.** `SLETT_UTGAATTE_KLADDER` ser bare på `hendelse`. Spørringen må også se på `vedlegg.opprettet`. Sletting av kladd og markering av vedlegg må skje på samme connection, som ferdigstillingen i 5.7.
+8. **Grenser under samtidighet og misbruk.** Antall og total kontrolleres med `FOR UPDATE` på søknadsraden. Et tak på antall opplastinger per kladd, også slettede, hindrer at noen laster opp og sletter i løkke. Semaforen venter en kort stund og svarer så 503.
+9. **PDF-mal uten filnavn.** Filnavn er ikke med i kontrakten og kan inneholde personopplysninger. PDF-en viser dokumenttype, som titlene i journalposten.
+10. **Bucket.** Nais har ikke felt for myk sletting, så GCS-standarden på 7 dager gjelder (Å16). Nais støtter `daysSinceCustomTime`, som kan løse Å18.
+11. **Mindre ting.** `sha256` brukes til å kontrollere fila når T2 leser den. ClamAV-klienten testes med Ktors `MockEngine`, som repoet bruker fra før. 6.3 er ikke blokkert av Å16.
+12. **Ikke google-cloud-storage.** Biblioteket drar inn opentelemetry-sdk, opencensus, grpc og mer, og `checkLicense` feilet på 30 moduler. Appen bruker GCS JSON-API-et med en liten Ktor-klient og token fra metadataserveren (workload identity). Utvikleren valgte dette 2026-12-09.
+
+### Midlertidige valg for 6.3 og 6.4
+
+Valgene er samlet i `VedleggGrenser` og `Dokumenttype` i innsendt-soeknad, så de er lette å endre.
+
+| Spørsmål | Valg nå |
+|---|---|
+| Å14 | Lokal enum `Dokumenttype` med `UTDANNING`, `ARBEIDSRETTET_TILTAK` og `ANNET`, ikke i kontrakten ennå. Vedlegg er valgfritt. |
+| Å15 | Brukes ikke i 6.3 og 6.4. |
+| Å16 | Ingen kryptering i appen. `noekkel_id` er tom. Lagringen ligger bak `VedleggLager`, så kryptering kan legges til uten å endre resten. Objektene lever kort, så vi trenger ingen migrering. |
+| Å17 | 10 MB per fil, 10 filer og 30 MB totalt per søknad, 50 sider, 40 megapiksler per bilde, 30 opplastinger per kladd, 2 samtidige filer per pod og ClamAV-timeout på 95 sekunder |
+| Å18 | `lifecycleCondition.age: 30` som i planen. `daysSinceCustomTime` vurderes i 6.6. |
+
+### Implementasjonsstatus 6.3 og 6.4 (2026-12-09)
+
+Lokalt på pe `utvidet-oms-vedlegg-innsendt-soeknad`, som bygger på `utvidet-oms-mottak-prosessering`. Ikke committet, pushet eller deployet.
+
+- **6.3:** `.nais/dev.yaml` har bucket `etterlatte-innsendt-soeknad-vedlegg-dev` (`publicAccessPrevention`, `cascadingDelete: false`, livssyklus 30 dager, ingen `retentionPeriodDays`), outbound til `clamav.nais-system`, `VEDLEGG_BUCKET` og `CLAMAV_URL`, og minne 512Mi/1Gi. Prod er ikke endret.
+- **6.4:** V13 `vedlegg`, `Filtype` fra innholdet, `ClamAvKlient` (v2, avviser alt annet enn OK), `PdfKonverterer` (PDFBox 3.0.8), `GcsVedleggLager` (JSON-API og metadataserveren), `VedleggDao`, `VedleggService` og `POST`/`GET`/`DELETE /api/vedlegg`. Togglen `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg` styrer bare opplastingen.
+- **Lokalt:** `runLokalt` har fake ClamAV, som finner EICAR og kan feile med `/lokal/feil/clamav`, og en lager i minnet. Prøvd manuelt med PNG, EICAR forkledd som PDF, tekstfil, annen kilde, sletting og ClamAV nede.
+- **Tester:** innsendt-soeknad 163 (25 nye), bygg, `checkLicense` og ktlint på nye filer er grønne.
+
+**Gjenstår før 6.10:**
+
+- EXIF-orientering for mobilbilder
+- kobling til innsending og sletting (6.5)
+- verifisere i dev at podden når `storage.googleapis.com` og metadataserveren, og at ClamAV svarer
+- opprette togglen i Unleash
+
 ## Anbefaling
 
 Bruker laster opp vedlegg i steg 6. `innsendt-soeknad` tar imot fila, kontrollerer og virusskanner den med ClamAV, gjør den om til PDF og lagrer den i en egen GCS-bucket. Vedlegget knyttes til kladden (samme `soeknad.id`) fra første opplasting. Ved innsending låses vedleggene til søknaden. T2 legger dem i samme journalpost som søknaden. Når mottaket er fullført, sletter appen filene.
@@ -98,7 +143,7 @@ CREATE INDEX vedlegg_soeknad_idx ON vedlegg (soeknad_id);
 CREATE INDEX vedlegg_skal_slettes_idx ON vedlegg (skal_slettes) WHERE status = 'SKAL_SLETTES';
 ```
 
-`id` er både vedleggs-id og objektnavn. V12 ligger i `db/gcp`, så neste ledige nummer er V13. Husk grants i `db/gcp` hvis `cloudsqliamuser` skal lese tabellen.
+`id` er både vedleggs-id og objektnavn. V12 ligger i `db/gcp`, så neste ledige nummer er V13. `cloudsqliamuser` får ikke lesetilgang, fordi filnavn kan inneholde personopplysninger. `V2` gir bare tilgang til tabellene som fantes da.
 
 Rekkefølgen ved opplasting er objekt først, deretter rad. Feiler raden, blir objektet liggende uten rad til livssyklusregelen tar det. Det er bedre enn en rad som peker på et objekt som ikke finnes.
 
@@ -116,7 +161,7 @@ Endelig valg tas i ROS-en (Å16).
 
 All kontroll skjer i innsendt-soeknad før noe lagres. Vi stoler ikke på filendelse eller `Content-Type` fra nettleseren.
 
-1. Avvis med 413 hvis `Content-Length` er over grensen. Les multipart med Ktors `receiveMultipart(formFieldLimit = …)`, slik at grensen også gjelder når headeren mangler.
+1. Avvis med 413 hvis `Content-Length` er over grensen. Fildelen leses med en egen bytegrense, slik at grensen også gjelder når headeren mangler.
 2. Finn filtype fra innholdet (magic bytes). Godta PDF, JPEG og PNG.
 3. Skann med `PUT http://clamav.nais-system/api/v2/scan`. Bare `result: OK` godtas. `FOUND` gir 400 med koden `VIRUS`. `ERROR`, 503 og timeout gir 503, og bruker kan prøve igjen. Timeout på klienten bør være litt over ClamAVs frist på 90 sekunder.
 4. Konverter med PDFBox:
@@ -127,9 +172,15 @@ All kontroll skjer i innsendt-soeknad før noe lagres. Vi stoler ikke på filend
 
 Konverteringen skjer ved opplasting, så bruker får beskjed med en gang hvis fila ikke kan brukes. Vi lagrer bare PDF-en, ikke originalen.
 
-En semafor begrenser hvor mange filer én pod behandler samtidig, for eksempel 2. Det holder minnebruken nede.
+Bildets bredde og høyde leses fra headeren før dekoding. Bilder over 40 megapiksler avvises, og store bilder dekodes med subsampling ned mot A4 i 300 dpi. Det holder minnebruken nede.
 
-### Grenser (forslag, Å17)
+En semafor begrenser hvor mange filer én pod behandler samtidig (2). Er det ikke plass innen 10 sekunder, svarer appen 503.
+
+Unntak fra PDFBox og ImageIO kan inneholde biter av fila. De blir aldri logget eller sendt videre, bare en avvisningskode.
+
+**Kjent mangel:** EXIF-orientering brukes ikke. Et mobilbilde som er tatt på høykant, kan derfor havne på siden i PDF-en. Rettes før 6.10.
+
+### Grenser (midlertidige, Å17)
 
 | Grense | Forslag | Hvorfor |
 |---|---|---|
@@ -137,6 +188,9 @@ En semafor begrenser hvor mange filer én pod behandler samtidig, for eksempel 2
 | Antall per søknad | 10 | Hindrer misbruk. Utvidet OMS trenger sjelden mer enn 1–3. |
 | Totalt per søknad | 30 MB | Journalposten sendes som én JSON-request med base64 (cirka 40 MB). Må stemme med grensen i dokarkiv (Å15). |
 | Sider per PDF | 50 | Begrenser CPU og minne i PDFBox. |
+| Piksler per bilde | 40 millioner | Hindrer at et lite bilde med enorme dimensjoner fyller minnet |
+| Opplastinger per kladd | 30, også slettede | Hindrer at noen laster opp og sletter i løkke |
+| Samtidige filer per pod | 2 | Begrenser minne og CPU |
 
 ## Auth og eierskap
 
@@ -144,13 +198,14 @@ En semafor begrenser hvor mange filer én pod behandler samtidig, for eksempel 2
 - Alle vedleggs-endpoints slår opp kladden på fnr og `kilde`, akkurat som `GET /api/kladd`. Vedlegget må høre til den kladden. Ellers svarer vi 404, ikke 403, så ingen kan prøve seg fram til andres vedleggs-id-er.
 - Opplasting krever en kladd med status `LAGRETKLADD`. UI lagrer kladden ved stegbytte, så den finnes når bruker kommer til steg 6.
 - `POST /api/soeknad` godtar bare vedleggs-id-er som hører til søknaden som ferdigstilles og har status `LAGRET`.
+- Antall og total kontrolleres på nytt med `FOR UPDATE` på søknadsraden når raden lagres. Det er samme lås som ferdigstillingen bruker.
 - Første versjon har ikke endpoint for å laste ned fila. Oppsummeringen viser bare filnavn. Det gir en mindre angrepsflate.
 
 ### Endpoints i innsendt-soeknad
 
 | Endpoint | Svar |
 |---|---|
-| `POST /api/vedlegg?kilde=…&dokumenttype=…` (multipart, felt `file`) | 201 `{ id, filnavn, stoerrelse, antallSider }`. 400 med kode `FILTYPE`, `FOR_STOR`, `KRYPTERT_PDF`, `UGYLDIG_FIL`, `FOR_MANGE` eller `VIRUS`. 404 uten kladd. 503 når skanningen feiler. |
+| `POST /api/vedlegg?kilde=…&dokumenttype=…` (multipart, felt `file`) | 201 `{ id, filnavn, dokumenttype, stoerrelse, antallSider }`. 400 med `kode` `FILTYPE`, `FOR_STOR`, `FOR_MANGE`, `FOR_MANGE_SIDER`, `KRYPTERT_PDF`, `UGYLDIG_FIL` eller `VIRUS`. 413 når fila er over grensen. 404 uten kladd eller når togglen er av. 409 når søknaden er sendt inn. 503 når skanningen feiler eller appen er opptatt. |
 | `GET /api/vedlegg?kilde=…` | Metadata for vedleggene på kladden. UI bruker dette når kladden lastes, fordi vedlegg kan være slettet siden sist. |
 | `DELETE /api/vedlegg/{id}?kilde=…` | 204. Raden får `SKAL_SLETTES` og forsvinner fra lista med en gang. |
 
@@ -192,7 +247,9 @@ enum class Dokumenttype { UTDANNING, ARBEIDSRETTET_TILTAK, ANNET }
 
 `UtvidetOmstillingsstoenad` får `vedlegg: List<VedleggReferanse> = emptyList()`. Gamle søknader uten feltet kan da fortsatt leses. Om bruker skal kunne svare «sender senere» eller «har sendt før», avhenger av Å14.
 
-Filnavn og størrelse er ikke med i kontrakten. Innsendt-soeknad henter dem fra tabellen og stoler ikke på det klienten sender. PDF-malen `utvidet_omstillingsstoenad_v1` i ey-pdfgenrs får en seksjon «Dokumenter» som lister dokumenttype og filnavn. Den må tåle at lista er tom.
+Filnavn og størrelse er ikke med i kontrakten. Innsendt-soeknad henter dem fra tabellen og stoler ikke på det klienten sender. PDF-malen `utvidet_omstillingsstoenad_v1` i ey-pdfgenrs får en seksjon «Dokumenter» som lister dokumenttypene, ikke filnavn. Den må tåle at lista er tom.
+
+Tabellen er fasit. Alle `LAGRET`-vedlegg på kladden blir med ved innsending, og referansene i søknaden kontrolleres mot dem.
 
 ## Journalføring
 
@@ -214,7 +271,7 @@ Alle slettestier setter bare `status = 'SKAL_SLETTES'` og `skal_slettes = now()`
 |---|---|---|
 | Bruker fjerner en fil | `SKAL_SLETTES` med en gang | `DELETE /api/vedlegg/{id}` |
 | Bruker sletter kladden | alle vedlegg på søknaden `SKAL_SLETTES` | samme transaksjon som `DELETE /api/kladd` |
-| Kladden utløper (72 timer uten aktivitet) | alle vedlegg `SKAL_SLETTES` | `SLETT_UTGAATTE_KLADDER`. Opplasting regnes som aktivitet. |
+| Kladden utløper (72 timer uten aktivitet) | alle vedlegg `SKAL_SLETTES` | `SLETT_UTGAATTE_KLADDER`. Opplasting regnes som aktivitet, så spørringen må også se på `vedlegg.opprettet` (6.5). |
 | Fil er lastet opp, men ikke med i innsendt søknad | `SKAL_SLETTES` | samme transaksjon som `POST /api/soeknad` |
 | Mottaket er fullført | alle vedlegg `SKAL_SLETTES` | T4, sammen med `ARKIVERT` og `FULLFØRT` |
 | Mottaket har stoppet | vedleggene blir liggende, alarm går | operatør følger opp i efterlatte-verktoy (Å10, Å18) |
@@ -222,7 +279,7 @@ Alle slettestier setter bare `status = 'SKAL_SLETTES'` og `skal_slettes = now()`
 
 Vi sletter aldri vedlegg fra en innsendt søknad før de er journalført. Søknaden er da mottatt av Nav, og vedleggene er en del av den.
 
-GCS har myk sletting (soft delete) med 7 dagers oppbevaring som standard for nye buckets. Sjekk hva Nais setter, og ta det med i ROS-en (Å16).
+GCS har myk sletting (soft delete) med 7 dagers oppbevaring som standard for nye buckets. Nais-spec har ikke felt for dette (kontrollert 2026-12-09), så standarden gjelder. Ta det med i ROS-en (Å16).
 
 ## Personvern og sikkerhet
 
@@ -288,7 +345,7 @@ UI-appen får annotasjonene fra [Node-server og ingress](#node-server-og-ingress
 | 6.0 | Avklare Å14–Å18 med fag, arkiv og sikkerhet. Oppdatere PVK og ROS. | – | – |
 | 6.1 | Kontrakt: `VedleggReferanse`, `Dokumenttype` og feltet i `UtvidetOmstillingsstoenad`. Ny `common`-versjon og bump i pe. | felles, pe | Å14 |
 | 6.2 | PDF-mal: seksjon «Dokumenter» i `utvidet_omstillingsstoenad_v1` | felles | 6.1 |
-| 6.3 | Infrastruktur i dev: bucket, ClamAV-outbound, ressurser og eventuell secret | pe | Å16 |
+| 6.3 | Infrastruktur i dev: bucket, ClamAV-outbound, ressurser og eventuell secret | pe | – (secret bare hvis Å16 gir kryptering) |
 | 6.4 | Vedleggsmodul i innsendt-soeknad: V13, filkontroll, ClamAV-klient, PDF-konvertering, lagring og endpoints | pe | 6.3 |
 | 6.5 | Kobling til søknaden: validering og låsing i `POST /api/soeknad`, krav om `PROSESSERING`, sletting ved kladdsletting og utløp, oppryddingsjobb | pe | 6.4 |
 | 6.6 | Journalføring: vedlegg i T2, brevkode og kategori som parametere, T4 markerer for sletting | pe | 6.5, Å15 |
@@ -305,12 +362,14 @@ Spesifikasjonen for steg 6 og oppsummeringen oppdateres i `spesifikasjon.md` fø
 Ny Unleash-toggle `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg`, standard av. Den virker bare når `utvidet-oms-mottak-prosessering` også er på.
 
 - UI viser opplasting bare når togglen er på. Ellers vises dagens tomme steg.
-- Backend avviser opplasting når togglen er av. En søknad med vedlegg avvises hvis mottaksflyten ikke blir `PROSESSERING`. Vi forkaster aldri vedlegg uten å si fra.
+- Backend avviser opplasting med 404 når togglen er av. Henting og sletting virker alltid.
+- En søknad med vedlegg får mottaksflyt `PROSESSERING` når motoren er aktivert, uavhengig av mottakstogglen. Den avvises bare hvis motoren er av. Vi forkaster aldri vedlegg uten å si fra.
+- Vedleggsmodulen finnes bare når `VEDLEGG_BUCKET` er satt og søknadsmottaket er aktivert. Prod-manifestet har ingen av delene.
 - Rollback: Slå av togglen. Vedlegg på kladder slettes når kladden utløper. Innsendte søknader fortsetter gjennom kjeden og journalføres med vedleggene.
 
 ## Observerbarhet
 
-- `vedlegg_opplasting_total{resultat}` med `ok`, `virus`, `filtype`, `for_stor`, `ugyldig` og `feil`
+- `etterlatte_vedlegg_opplasting_total{resultat}` med `ok`, `utilgjengelig` og avvisningskodene i små bokstaver (finnes fra 6.4)
 - `vedlegg_skanning_sekunder` (histogram)
 - `vedlegg_skal_slettes` og alder på eldste rad som venter på sletting
 - alder på eldste innsendte vedlegg som ikke er journalført
@@ -324,8 +383,9 @@ Alarmer:
 ## Tester
 
 - Enhetstester for filkontroll: falsk PDF med feil endelse, kryptert PDF, PDF med JavaScript, PNG med GPS i EXIF (skal forsvinne) og for store filer.
-- ClamAV-klient mot WireMock: `OK`, `FOUND`, 503 og timeout. Alt annet enn `OK` skal avvise fila.
-- Integrasjonstester med Postgres i Testcontainers og `LocalStorageHelper` fra google-cloud-storage:
+- ClamAV-klient mot Ktors `MockEngine`: `OK`, `FOUND`, 503 og timeout. Alt annet enn `OK` skal avvise fila.
+- GCS-klient og token fra metadataserveren mot `MockEngine`.
+- Integrasjonstester med Postgres i Testcontainers og en lager i minnet:
   - eierskap: annen brukers id gir 404
   - kladd fra en annen `kilde` gir 404
   - vedlegg som ikke er referert ved innsending, blir markert for sletting

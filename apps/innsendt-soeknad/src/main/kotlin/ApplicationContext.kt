@@ -33,6 +33,8 @@ import no.nav.etterlatte.person.krr.KrrKlient
 import no.nav.etterlatte.sak.SakKlient
 import no.nav.etterlatte.sak.SakService
 import no.nav.etterlatte.soeknad.SoeknadService
+import no.nav.etterlatte.vedlegg.VedleggKonfig
+import no.nav.etterlatte.vedlegg.VedleggKontekst
 import soeknad.PostgresSoeknadRepository
 import tools.jackson.databind.DeserializationFeature
 
@@ -55,6 +57,12 @@ class ApplicationContext(
     val soeknadMottak: SoeknadMottakKontekst? =
         MottakKonfig.fraEnv(env)?.let { konfig ->
             SoeknadMottakKontekst(konfig, datasourceBuilder.dataSource, db, rapid = { rapid })
+        }
+
+    /** Null uten `VEDLEGG_BUCKET`, og alltid null uten søknadsmottaket, fordi vedlegg krever prosesseringsløpet. */
+    val vedlegg: VedleggKontekst? =
+        soeknadMottak?.let { mottak ->
+            VedleggKonfig.fraEnv(env)?.let { VedleggKontekst(it, db, mottak.toggles) }
         }
 
     val utkastPubliserer: UtkastPubliserer

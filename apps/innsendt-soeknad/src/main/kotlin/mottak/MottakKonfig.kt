@@ -78,7 +78,7 @@ class SoeknadMottakKontekst(
     dataSource: DataSource,
     soeknader: PostgresSoeknadRepository,
     rapid: () -> MessageContext,
-    toggles: FeatureToggleService = FeatureToggleService.initialiser(konfig.unleash),
+    val toggles: FeatureToggleService = FeatureToggleService.initialiser(konfig.unleash),
     gjennyHttpClient: HttpClient = httpClientClientCredentials(konfig.etterlatteApiScope, timeoutMillis = TIMEOUT_MS),
     dokarkivHttpClient: HttpClient = httpClientClientCredentials(konfig.dokarkivScope, timeoutMillis = TIMEOUT_MS),
     pdfgenHttpClient: HttpClient = httpClientUtenAutentisering(),

@@ -110,6 +110,12 @@ Payload-regelen beholdes i B12. Søknadsinnholdet blir i `innsendt-soeknad`, ikk
 - **Status:** Implementert lokalt i alle berørte repoer 2026-11-27, uten commit eller deployment. Detaljer og avvik fra planen står under «Implementasjonsstatus» i [`prosessering.md`](prosessering.md).
 - **Avklart:** 2026-11-27, utvikleren i arkitektursamtalen. Det lokale Å13-notatet er innarbeidet her og i den tekniske planen.
 
+### B13 – Vedlegg lagres via GCS JSON-API, ikke google-cloud-storage
+- **Beslutning:** Innsendt-soeknad snakker med bucketen gjennom en liten Ktor-klient mot GCS JSON-API-et. Token hentes fra metadataserveren (workload identity). Opplasting bruker `ifGenerationMatch=0`, så et objekt aldri blir overskrevet.
+- **Hvorfor:** google-cloud-storage drar inn opentelemetry-sdk, opencensus, grpc og mer. `checkLicense`, som CI kjører, feilet på 30 moduler, også moduler vi hadde fra før. Uten biblioteket går den grønt. Appen bruker allerede Ktor-klienter.
+- **Konsekvens:** Gjelder fase 6 ([`vedlegg.md`](vedlegg.md)). Tester og `runLokalt` bruker en lager i minnet i stedet for `LocalStorageHelper`. Det gjenstår å verifisere i dev at podden når `storage.googleapis.com` og metadataserveren.
+- **Avklart:** 2026-12-09, utvikleren
+
 ---
 
 ## Åpne spørsmål
@@ -127,6 +133,8 @@ Figma-notatet sier at det må finnes «en sak på omstillingsstønad». Appen ka
 Steg 6 er ikke kartlagt. Det er ikke støtte for vedlegg i kontrakten eller i innsendt-soeknad. Oppsummeringen i Figma viser «Studieplan.pdf». **Foreløpig:** tom side.
 
 Teknisk forslag 2026-12-09 i [`vedlegg.md`](vedlegg.md): egen bucket og ClamAV v2 i innsendt-soeknad, ett dokument per vedlegg i journalposten og sletting når mottaket er fullført. Ikke besluttet. Faglige og sikkerhetsmessige avklaringer står i Å14–Å18.
+
+Planen ble gjennomgått mot koden 2026-12-09 med tolv endringer (se «Endret etter gjennomgang» i `vedlegg.md`). 6.3 og 6.4 er bygd lokalt med midlertidige valg for Å14–Å18, som er lette å endre.
 
 ### Å5 – Utbetalingsinformasjon
 Dette er ikke med i Figma. Kontrakten har `utbetalingsInformasjon` som valgfri. **Forslag:** Send `null`, siden bruker allerede har utbetaling.
@@ -164,14 +172,22 @@ Avklart som B12 den 2026-11-27. Nummeret beholdes for historikk og gjenbrukes ik
 ### Å14 – Hvilke dokumenter, og må bruker laste opp?
 Hvilke dokumenttyper trengs for utdanning og tiltak? Er vedlegg påkrevd, eller kan bruker velge «sender senere» eller «har sendt før»? Hvordan ettersender bruker dokumentasjon? **Avklares med fag.** Styrer kontrakten (6.1) og steg 6 (6.8). Se [`vedlegg.md`](vedlegg.md).
 
+**Midlertidig (2026-12-09):** lokal enum `Dokumenttype` i innsendt-soeknad med `UTDANNING`, `ARBEIDSRETTET_TILTAK` og `ANNET`. Vedlegg er valgfritt.
+
 ### Å15 – Arkivering av vedlegg
 Hvilken brevkode og dokumentkategori skal søknaden og vedleggene ha? I dag er `brevkode="XX.YY-ZZ"` hardkodet i innsendt-soeknad. Godtar dokarkiv PDF i `ARKIV`-varianten, eller kreves PDF/A? Hvor stor kan én request til dokarkiv være? **Avklares med fag og teamdokumenthandtering.**
 
 ### Å16 – Kryptering i appen og myk sletting i bucketen
 GCS krypterer i hvile, men teammedlemmer med tilgang til GCP-prosjektet kan lese objektene. **Forslag:** AES-256-GCM i appen med tilfeldig nonce per objekt og nøkkel i Nais-secret. Sjekk også hvilken soft delete-policy Nais setter på buckets. Avgjøres i ROS-en.
 
+**Kontrollert 2026-12-09:** Nais-spec har ikke felt for myk sletting, så GCS-standarden på 7 dager gjelder. Slettede vedlegg kan altså gjenopprettes i 7 dager. **Midlertidig:** ingen kryptering i appen. `noekkel_id` er tom, og lagringen ligger bak `VedleggLager`, så kryptering kan legges til senere.
+
 ### Å17 – Grenser for vedlegg
 **Forslag:** 10 MB per fil, 10 filer og 30 MB totalt per søknad, 50 sider per PDF. Totalgrensen må passe med grensen i dokarkiv (Å15).
 
+**Midlertidig (2026-12-09, `VedleggGrenser`):** som forslaget, pluss 40 megapiksler per bilde, 30 opplastinger per kladd (også slettede), 2 samtidige filer per pod og ClamAV-timeout på 95 sekunder.
+
 ### Å18 – Vedlegg når mottaket har stoppet
 Innsendte vedlegg slettes ikke før de er journalført. Bucketens livssyklusregel (forslag: 30 dager) sletter likevel alle objekter etter en tid. Hvor lenge kan et stoppet mottak stå, og hvilken alarm trengs? Henger sammen med Å10.
+
+**Mulig løsning:** Nais støtter `lifecycleCondition.daysSinceCustomTime`. Kladdvedlegg kan få kort levetid, og ved innsending kan `customTime` flyttes fram, slik at innsendte vedlegg ikke slettes av regelen. **Midlertidig:** `age: 30`.

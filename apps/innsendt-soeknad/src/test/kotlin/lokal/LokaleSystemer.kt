@@ -2,6 +2,7 @@ package no.nav.etterlatte.lokal
 
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.request.receive
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
@@ -10,6 +11,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import no.nav.etterlatte.libs.common.person.Foedselsnummer
 import no.nav.etterlatte.mapper
@@ -26,6 +28,7 @@ enum class FakeSystem {
     GJENNY_OVERLEVERING,
     DOKARKIV,
     PDFGEN,
+    CLAMAV,
 }
 
 /**
@@ -44,7 +47,7 @@ data class FakeOverlevering(
 )
 
 /**
- * Enkle stand-ins for etterlatte-api (Gjenny), dokarkiv og ey-pdfgenrs. De følger kontraktene og
+ * Enkle stand-ins for etterlatte-api (Gjenny), dokarkiv, ey-pdfgenrs og ClamAV. De følger kontraktene og
  * idempotensreglene til de ekte systemene, men har ingen faglogikk utover det mottaket trenger.
  */
 class LokaleSystemer {
@@ -190,6 +193,27 @@ class LokaleSystemer {
                     call.respondBytes(FAKE_PDF, ContentType.Application.Pdf)
                 }
 
+                // Som ClamAV v2: 200 med FOUND for EICAR-testfila, ellers OK. Planlagt feil gir 503 med ERROR.
+                put("/clamav/api/v2/scan") {
+                    val innhold = call.receive<ByteArray>()
+                    nesteFeil(FakeSystem.CLAMAV)?.let {
+                        return@put call.respondText(
+                            """[{"filename":"","result":"ERROR","virus":"","error":"Scan failure"}]""",
+                            ContentType.Application.Json,
+                            HttpStatusCode.ServiceUnavailable,
+                        )
+                    }
+                    val virus = String(innhold, Charsets.ISO_8859_1).contains(EICAR)
+                    call.respondText(
+                        if (virus) {
+                            """[{"filename":"","result":"FOUND","virus":"Eicar-Signature"}]"""
+                        } else {
+                            """[{"filename":"","result":"OK","virus":""}]"""
+                        },
+                        ContentType.Application.Json,
+                    )
+                }
+
                 get("/status") { call.respond(status()) }
 
                 get("/dokarkiv/{journalpostId}/pdf") {
@@ -210,5 +234,8 @@ class LokaleSystemer {
     companion object {
         /** Minste PDF-hode. Nok for journalføringen lokalt, ikke en lesbar PDF. */
         val FAKE_PDF = "%PDF-1.4\n%%EOF\n".toByteArray()
+
+        /** Standard testsignatur for antivirus. Ufarlig, men gjenkjennes som virus. */
+        private const val EICAR = "EICAR-STANDARD-ANTIVIRUS-TEST-FILE"
     }
 }
