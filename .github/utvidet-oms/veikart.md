@@ -17,6 +17,8 @@ Agenten, dokumentasjonen og statusskriptet ligger i `pensjon-etterlatte`. Etter 
 
 Statusoversikt over branchene: `.github/scripts/utvidet-oms-status.sh [--fetch]`
 
+**Navn:** Søknaden skal hete «forlenget omstillingsstønad» (`forlenget-oms`) og ikke «utvidet». Apper, brancher, pakker, enumer og denne mappen beholder «utvidet» til det tas som en egen oppgave. Nye ting som er tungvinte å endre navn på senere, som Unleash-toggler, bruker «forlenget» fra 2026-12-09.
+
 ### Komme i gang
 - **I pensjon-etterlatte:** Start `copilot` og velg agenten `utvidet-oms` med `/agent`.
 - **Arbeid i felles eller saksbehandling:** Start agenten fra `pensjon-etterlatte`, og kjør `/add-dir ../pensjon-etterlatte-felles` eller `/add-dir ../pensjon-etterlatte-saksbehandling` etter behov.
@@ -193,7 +195,7 @@ Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen buck
 | 6.1 | Kontrakt: `VedleggReferanse` og felt i `UtvidetOmstillingsstoenad` | felles, pe | | ⏳ Å14 |
 | 6.2 | PDF-mal: seksjon «Dokumenter» | felles | | ⏳ |
 | 6.3 | Bucket, ClamAV-outbound og ressurser i dev | pe | mangler | ✅ Deployet til dev 2026-12-09 fra `utvidet-oms-vedlegg-innsendt-soeknad` (`3056d16f`). Bucketen finnes i GCP (sjekket av utvikleren). |
-| 6.4 | Vedleggsmodul i innsendt-soeknad: tabell, filkontroll, skanning, lagring, endpoints | pe | mangler | 🚧 Deployet til dev 2026-12-09, men ingen opplasting er prøvd der. GCS-token, ClamAV og Unleash-togglen er ikke verifisert. Oppskriften står under «Prøving i dev» i [`vedlegg.md`](vedlegg.md). EXIF-orientering er pushet på `utvidet-oms-vedlegg-kobling`. |
+| 6.4 | Vedleggsmodul i innsendt-soeknad: tabell, filkontroll, skanning, lagring, endpoints | pe | mangler | 🚧 Deployet til dev 2026-12-09, men ingen opplasting er prøvd der. GCS-token og ClamAV er ikke verifisert. Togglen `…forlenget-oms-vedlegg` er på i development, men koden i dev bruker fortsatt det gamle navnet til neste deployment. Oppskriften står under «Prøving i dev» i [`vedlegg.md`](vedlegg.md). EXIF-orientering er pushet på `utvidet-oms-vedlegg-kobling`. |
 | 6.5 | Kobling til søknaden og sletting | pe | mangler | 🚧 Committet og pushet på `utvidet-oms-vedlegg-kobling` (`0384b09e`) etter B14, uten PR og ikke deployet. Låsing ved innsending, tvungen `PROSESSERING`, 422 uten motor, sletting ved kladdsletting og utløp, og oppryddingsjobb med metrikker. Prøvd med `runLokalt`. |
 | 6.6 | Vedlegg i T2, sletting etter T4 | pe | | ⏳ Å15 |
 | 6.7 | Strømmende opplasting i node-server, ingress-annotasjoner | pe | – | 🚧 Pushet på `utvidet-oms-vedlegg-node-server` (`c0fa07af`, B15), og UI-appen er deployet til dev. Handler, mock, `haproxy.org/timeout-server` og 23 tester i node-serveren, som også kjørte grønt i CI. Innloggingen virker. Opplasting er ikke prøvd i dev: innsendt-soeknad kjører `3056d16f` (uten 6.5), og togglen finnes ikke ennå. |
@@ -229,6 +231,8 @@ Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen buck
 ## Logg
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
+
+- **2026-12-09**: Unleash-togglen for vedlegg heter `pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg` og er på i development. Utvikleren valgte «forlenget» fordi vi senere skal bytte navn fra «utvidet» til «forlenget-oms», og en toggle er tungvint å endre navn på. `VedleggKonfig.kt` er oppdatert på `utvidet-oms-vedlegg-node-server`. innsendt-soeknad må deployes fra branchen etter `e56b6a19` for å treffe togglen. Resten av koden og dokumentasjonen beholder «utvidet» inntil videre.
 
 - **2026-12-09**: 6.7 er pushet på `utvidet-oms-vedlegg-node-server` (`c0fa07af`). Utvidet-omstillingsstoenad-ui er deployet til dev fra branchen (workflow grønn, med node-servertestene). Utvikleren har logget inn i søknaden. Biome-feilene i `proxy.ts` som fantes fra før, er rettet. innsendt-soeknad i dev kjører fortsatt `3056d16f`. Opplasting er ikke prøvd.
 

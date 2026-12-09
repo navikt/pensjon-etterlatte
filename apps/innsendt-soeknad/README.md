@@ -156,7 +156,7 @@ Søknaden blir så slettet (hvis den finnes) basert på innlogget fnr og kilde.
 
 ### Vedlegg
 
-Opplasting av vedlegg til kladden (fase 6, se `.github/utvidet-oms/vedlegg.md`). Finnes bare når `VEDLEGG_BUCKET` er satt og søknadsmottaket med prosessering er aktivert, foreløpig bare i dev. Opplasting krever i tillegg Unleash-togglen `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg`.
+Opplasting av vedlegg til kladden (fase 6, se `.github/utvidet-oms/vedlegg.md`). Finnes bare når `VEDLEGG_BUCKET` er satt og søknadsmottaket med prosessering er aktivert, foreløpig bare i dev. Opplasting krever i tillegg Unleash-togglen `pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg`.
 
 Alle endepunktene krever query param `kilde` og slår opp kladden på innlogget fnr og kilde. Vedlegg på andre kladder gir 404.
 

@@ -36,7 +36,7 @@ Valgene er samlet i `VedleggGrenser` og `Dokumenttype` i innsendt-soeknad, så d
 På pe `utvidet-oms-vedlegg-innsendt-soeknad`, som bygger på `utvidet-oms-mottak-prosessering`. Pushet og deployet til dev 2026-12-09. Bucketen finnes i GCP, men ingen opplasting er prøvd i dev.
 
 - **6.3:** `.nais/dev.yaml` har bucket `etterlatte-innsendt-soeknad-vedlegg-dev` (`publicAccessPrevention`, `cascadingDelete: false`, livssyklus 30 dager, ingen `retentionPeriodDays`), outbound til `clamav.nais-system`, `VEDLEGG_BUCKET` og `CLAMAV_URL`, og minne 512Mi/1Gi. Prod er ikke endret.
-- **6.4:** V13 `vedlegg`, `Filtype` fra innholdet, `ClamAvKlient` (v2, avviser alt annet enn OK), `PdfKonverterer` (PDFBox 3.0.8), `GcsVedleggLager` (JSON-API og metadataserveren), `VedleggDao`, `VedleggService` og `POST`/`GET`/`DELETE /api/vedlegg`. Togglen `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg` styrer bare opplastingen.
+- **6.4:** V13 `vedlegg`, `Filtype` fra innholdet, `ClamAvKlient` (v2, avviser alt annet enn OK), `PdfKonverterer` (PDFBox 3.0.8), `GcsVedleggLager` (JSON-API og metadataserveren), `VedleggDao`, `VedleggService` og `POST`/`GET`/`DELETE /api/vedlegg`. Togglen `pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg` styrer bare opplastingen. Den het `…utvidet-oms-vedlegg` til 2026-12-09.
 - **Lokalt:** `runLokalt` har fake ClamAV, som finner EICAR og kan feile med `/lokal/feil/clamav`, og en lager i minnet. Prøvd manuelt med PNG, EICAR forkledd som PDF, tekstfil, annen kilde, sletting og ClamAV nede.
 - **Tester:** innsendt-soeknad 164 etter merge av `main` (25 nye for vedlegg). Bygg, `checkLicense` og ktlint på nye filer er grønne. CI henter efterlatte-prosessering med `READER_TOKEN`.
 
@@ -81,7 +81,7 @@ På pe `utvidet-oms-vedlegg-node-server`, som bygger på `utvidet-oms-vedlegg-ko
 1. Deploy innsendt-soeknad (utvikleren kjører den, fordi agentens sandkasse ikke tillater `gh workflow run`): `gh workflow run app-innsendt-soeknad.yaml --ref utvidet-oms-vedlegg-node-server -f deploy-prod=false`. Branchen inneholder 6.5, som ikke er deployet ennå. Koden for innsendt-soeknad er lik den på `utvidet-oms-vedlegg-kobling`.
 2. ✅ UI-appen er deployet fra `utvidet-oms-vedlegg-node-server` (`c0fa07af`, 2026-12-09).
 3. Prøv opplasting med togglen av. Forventet: 404 fra innsendt-soeknad. Det bekrefter ingress, Wonderwall, node-serveren, TokenX og ruten uten å røre GCS eller ClamAV.
-4. Opprett `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg` i Unleash for development, slå den på, og prøv resten.
+4. ✅ Togglen `pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg` er opprettet i Unleash og slått på for development (utvikleren, 2026-12-09). innsendt-soeknad bruker navnet fra og med commiten etter `e56b6a19`. Deploy den før du prøver.
 
 **Oppsett:** Logg inn med en testbruker fra TestID på `https://etterlatte.ansatt.dev.nav.no/utvidet-omstillingsstonad/soknad` (naisdevice). Bruk en testbruker som har OMS-sak i dev. Start søknaden og gå til steg 2, så kladden blir lagret. Kopier `io.nais.wonderwall.session` fra cookies i DevTools.
 
@@ -449,7 +449,7 @@ Spesifikasjonen for steg 6 og oppsummeringen oppdateres i `spesifikasjon.md` fø
 
 ## Toggle og rollback
 
-Ny Unleash-toggle `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg`, standard av. Den virker bare når `utvidet-oms-mottak-prosessering` også er på.
+Ny Unleash-toggle `pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg`, standard av. Den er på i development fra 2026-12-09. Enumen heter fortsatt `VedleggToggle.UTVIDET_OMS_VEDLEGG` til navnet endres. Den virker bare når `utvidet-oms-mottak-prosessering` også er på.
 
 - UI viser opplasting bare når togglen er på. Ellers vises dagens tomme steg.
 - Backend avviser opplasting med 404 når togglen er av. Henting og sletting virker alltid.

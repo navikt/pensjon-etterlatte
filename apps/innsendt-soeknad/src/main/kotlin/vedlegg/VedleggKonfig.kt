@@ -57,7 +57,7 @@ enum class VedleggToggle(
     private val key: String,
 ) : FeatureToggle {
     /** Bruker kan laste opp vedlegg. Av betyr at opplasting avvises. Henting og sletting virker alltid. */
-    UTVIDET_OMS_VEDLEGG("pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg"),
+    UTVIDET_OMS_VEDLEGG("pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg"),
     ;
 
     override fun key() = key
