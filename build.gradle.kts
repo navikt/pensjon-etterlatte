@@ -25,8 +25,9 @@ subprojects.forEach { sub ->
         maven {
             url = uri("https://maven.pkg.github.com/navikt/efterlatte-prosessering")
             credentials {
-                username = "token"
-                password = System.getenv("GITHUB_TOKEN")
+                // Repoet er privat. GITHUB_TOKEN i Actions får ikke lese pakkene, så CI bruker READER_TOKEN som Gjenny.
+                username = "x-access-token"
+                password = System.getenv("READER_TOKEN") ?: System.getenv("GITHUB_TOKEN")
             }
         }
     }
