@@ -33,19 +33,19 @@ Valgene er samlet i `VedleggGrenser` og `Dokumenttype` i innsendt-soeknad, så d
 
 ### Implementasjonsstatus 6.3 og 6.4 (2026-12-09)
 
-Lokalt på pe `utvidet-oms-vedlegg-innsendt-soeknad`, som bygger på `utvidet-oms-mottak-prosessering`. Ikke committet, pushet eller deployet.
+På pe `utvidet-oms-vedlegg-innsendt-soeknad`, som bygger på `utvidet-oms-mottak-prosessering`. Pushet og deployet til dev 2026-12-09. Bucketen finnes i GCP, men ingen opplasting er prøvd i dev.
 
 - **6.3:** `.nais/dev.yaml` har bucket `etterlatte-innsendt-soeknad-vedlegg-dev` (`publicAccessPrevention`, `cascadingDelete: false`, livssyklus 30 dager, ingen `retentionPeriodDays`), outbound til `clamav.nais-system`, `VEDLEGG_BUCKET` og `CLAMAV_URL`, og minne 512Mi/1Gi. Prod er ikke endret.
 - **6.4:** V13 `vedlegg`, `Filtype` fra innholdet, `ClamAvKlient` (v2, avviser alt annet enn OK), `PdfKonverterer` (PDFBox 3.0.8), `GcsVedleggLager` (JSON-API og metadataserveren), `VedleggDao`, `VedleggService` og `POST`/`GET`/`DELETE /api/vedlegg`. Togglen `pensjon-etterlatte.innsendt-soeknad.utvidet-oms-vedlegg` styrer bare opplastingen.
 - **Lokalt:** `runLokalt` har fake ClamAV, som finner EICAR og kan feile med `/lokal/feil/clamav`, og en lager i minnet. Prøvd manuelt med PNG, EICAR forkledd som PDF, tekstfil, annen kilde, sletting og ClamAV nede.
-- **Tester:** innsendt-soeknad 163 (25 nye), bygg, `checkLicense` og ktlint på nye filer er grønne.
+- **Tester:** innsendt-soeknad 164 etter merge av `main` (25 nye for vedlegg). Bygg, `checkLicense` og ktlint på nye filer er grønne. CI henter efterlatte-prosessering med `READER_TOKEN`.
 
 **Gjenstår før 6.10:**
 
 - EXIF-orientering for mobilbilder
 - kobling til innsending og sletting (6.5)
-- verifisere i dev at podden når `storage.googleapis.com` og metadataserveren, og at ClamAV svarer
-- opprette togglen i Unleash
+- verifisere i dev at podden når `storage.googleapis.com` og metadataserveren, og at ClamAV svarer. Det krever et TokenX-token for innsendt-soeknad, enten via 6.7 eller ved midlertidig å gi `tokenx-token-generator` inbound i dev.
+- opprette togglen i Unleash (dev)
 
 ## Anbefaling
 
