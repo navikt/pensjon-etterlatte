@@ -60,7 +60,7 @@ const aapneInntekt = ({ dato = new Date(2026, 9, 1, 12), inntekt = innevaerendeI
     })
     cy.wait(['@hentPerson', '@hentKladd'])
     getById('fortsett_soeknad').click()
-    cy.contains('h2', /^Inntekt$/).should('be.visible')
+    cy.contains('h2', /^Inntekten din$/).should('be.visible')
 }
 
 describe('Inntekt neste år', { testIsolation: true }, () => {
@@ -168,7 +168,7 @@ describe('Inntekt neste år', { testIsolation: true }, () => {
         neste()
         cy.wait('@lagreKladd')
         cy.contains('h2', /^Oppsummering$/).should('be.visible')
-        cy.contains('h3', /^Inntekt$/).should('be.visible')
+        cy.contains('h3', /^Inntekten din$/).should('be.visible')
         cy.contains('dt', 'Forventet inntekt i år').siblings('dd').find('dl').should('exist')
         cy.contains('dt', 'Forventet inntekt neste år').siblings('dd').find('dl').should('exist')
         cy.contains(/^345\s000$/).should('be.visible')
