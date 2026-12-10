@@ -1,13 +1,16 @@
 import { CheckmarkCircleIcon } from '@navikt/aksel-icons'
-import { Alert, BodyLong, BodyShort, Box, Button, Heading, HStack, InfoCard, Link } from '@navikt/ds-react'
+import { Alert, BodyLong, BodyShort, Box, Button, Heading, HStack, InfoCard, Link, List } from '@navikt/ds-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 import { useSoknadContext } from '../../context/soknad/SoknadContext'
 import { ActionTypes } from '../../context/soknad/soknad'
 
 const SoknadKvittering = () => {
     const { t } = useTranslation()
     const { dispatch } = useSoknadContext()
+    const [searchParams] = useSearchParams()
+    const harUtdanning = searchParams.get('utdanning') === 'true'
 
     useEffect(() => {
         dispatch({ type: ActionTypes.TILBAKESTILL })
@@ -53,6 +56,28 @@ const SoknadKvittering = () => {
                     </Link>
                 </BodyLong>
             </Box>
+            {harUtdanning && (
+                <Box as="section" aria-labelledby="dokumentasjon-utdanning-tittel" marginBlock="space-0 space-48">
+                    <Heading level="3" size="small" spacing id="dokumentasjon-utdanning-tittel">
+                        {t('soeknadKvittering.dokumentasjon.tittel')}
+                    </Heading>
+                    <BodyLong>{t('soeknadKvittering.dokumentasjon.ingress')}</BodyLong>
+                    <List>
+                        <List.Item>{t('forside.foerDuSoeker.innhold.li1')}</List.Item>
+                        <List.Item>{t('forside.foerDuSoeker.innhold.li2')}</List.Item>
+                        <List.Item>{t('forside.foerDuSoeker.innhold.li3')}</List.Item>
+                        <List.Item>{t('forside.foerDuSoeker.innhold.li4')}</List.Item>
+                    </List>
+                    <BodyLong spacing>{t('forside.foerDuSoeker.innhold.del2')}</BodyLong>
+                    <BodyLong>
+                        {t('soeknadKvittering.dokumentasjon.ettersending.foer')}{' '}
+                        <Link href={t('forside.harSoektOms.innhold.li2.lenke.href')} inlineText>
+                            {t('soeknadKvittering.dokumentasjon.ettersending.lenke')}
+                        </Link>{' '}
+                        {t('soeknadKvittering.dokumentasjon.ettersending.etter')}
+                    </BodyLong>
+                </Box>
+            )}
             <Box marginBlock="space-0 space-48">
                 <Alert variant={'info'}>
                     <Heading size={'small'}>{t('soeknadKvittering.endring.tittel')}</Heading>

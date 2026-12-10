@@ -350,6 +350,11 @@ export default {
     'soeknadKvittering.bekreftelse.tittel': 'Søknaden er send inn!',
     'soeknadKvittering.mottatt':
         'Vi har fått søknaden din om utvida omstillingsstønad. Saka er til behandling hos Nav. Vi tek kontakt med deg dersom vi treng meir informasjon eller dokumentasjon frå deg.',
+    'soeknadKvittering.dokumentasjon.tittel': 'Du må sende inn dokumentasjon på utdanning',
+    'soeknadKvittering.dokumentasjon.ingress': 'Du må dokumentere utdanninga. Dokumentasjonen må innehalde:',
+    'soeknadKvittering.dokumentasjon.ettersending.foer': 'Gå til',
+    'soeknadKvittering.dokumentasjon.ettersending.lenke': 'ettersending av dokumentasjon',
+    'soeknadKvittering.dokumentasjon.ettersending.etter': 'for å sende inn dokumentasjonen på utdanninga.',
     'soeknadKvittering.endring.tittel': 'Du må melde frå om endringar',
     'soeknadKvittering.endring.informasjon':
         'Du må melde frå med ein gong det skjer viktige endringar i livet ditt. Det kan til dømes vere viss:',

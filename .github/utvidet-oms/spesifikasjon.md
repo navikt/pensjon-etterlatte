@@ -169,6 +169,7 @@ Tom side med tittel og navigasjon inntil Å4 er avklart. Ingen felt og ingen kon
 
 - **Suksess-alert:** «Søknaden er sendt inn!» – «Vi har mottatt søknaden din om utvidet omstillingsstønad. Saken er til behandling hos Nav. Vi tar kontakt med deg hvis vi trenger mer informasjon eller dokumentasjon fra deg.»
 - **Dette skjer videre:** Bruker får varsel på SMS eller e-post når saken er behandlet. Teksten lenker til «mitt Nav» og «forventet behandlingstid».
+- **Dokumentasjon på utdanning:** Vises bare når søker har valgt utdanning. Dokumentasjonen må inneholde navn på studiested, navn på studie, hvor mye søker skal studere og perioden, og tydelig vise hvem den gjelder. Seksjonen lenker til ettersending av dokumentasjon. URL-parameteren `utdanning=true` settes bare ved valgt utdanning og styrer visningen når søknadsdataene nullstilles, også ved oppdatering av siden.
 - **Du kan også ha rett til andre stønader:** «Når du er i utdanning eller tiltak, kan du ha rett til andre stønader.» Lenkepanelene er:
   - «Stønad til skolepenger» – «Stønaden kan dekke studieavgift, semesteravgift og eksamensgebyr.»
   - «Tilleggsstønader» – «Stønaden kan dekke utgifter til barnepass, læremidler, daglig reise, reise til samling, bolig og overnatting, flytting, og reise på grunn av oppstart, avslutning eller hjemreise.»

@@ -353,6 +353,11 @@ export default {
     'soeknadKvittering.bekreftelse.tittel': 'Your application has been submitted!',
     'soeknadKvittering.mottatt':
         'We have received your application for extended adjustment allowance. Nav is processing your application. We will contact you if we need more information or documentation from you.',
+    'soeknadKvittering.dokumentasjon.tittel': 'You must submit documentation of your education',
+    'soeknadKvittering.dokumentasjon.ingress': 'You must document your education. The documentation must include:',
+    'soeknadKvittering.dokumentasjon.ettersending.foer': 'Use',
+    'soeknadKvittering.dokumentasjon.ettersending.lenke': 'the documentation submission service',
+    'soeknadKvittering.dokumentasjon.ettersending.etter': 'to submit documentation of your education.',
     'soeknadKvittering.endring.tittel': 'You must notify us of any changes',
     'soeknadKvittering.endring.informasjon':
         'You must notify us promptly if any important changes occur in your life. Examples include:',

@@ -2,11 +2,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import axe from 'axe-core'
 import { useEffect, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { lagreKladd, sendSoeknad } from '../../../api/api'
+import { hentSoeknad, lagreKladd, sendSoeknad } from '../../../api/api'
 import { SoknadProvider, useSoknadContext } from '../../../context/soknad/SoknadContext'
 import { ActionTypes, tomSoeknad } from '../../../context/soknad/soknad'
+import useSoeknad from '../../../hooks/useSoeknad'
 import i18n from '../../../i18n'
 import en from '../../../locales/en'
 import nb from '../../../locales/nb'
@@ -16,10 +17,10 @@ import SoknadKvittering from '../SoknadKvittering'
 import { OppsummeringSteg } from './OppsummeringSteg'
 
 const mocks = vi.hoisted(() => ({
-    bruker: { fornavn: 'KALD', etternavn: 'FOLK', foedselsnummer: '24876696580' },
+    bruker: { fornavn: 'KALD', etternavn: 'FOLK', foedselsnummer: '24876696580', kanSoeke: true },
     logEvent: vi.fn(),
 }))
-vi.mock('../../../api/api', () => ({ lagreKladd: vi.fn(), sendSoeknad: vi.fn() }))
+vi.mock('../../../api/api', () => ({ hentSoeknad: vi.fn(), lagreKladd: vi.fn(), sendSoeknad: vi.fn() }))
 vi.mock('../../../context/bruker/BrukerContext', () => ({
     useBrukerContext: () => ({ state: mocks.bruker, dispatch: vi.fn() }),
 }))
@@ -47,6 +48,24 @@ const kladd = {
     },
 }
 
+const utdanningssoeknad = {
+    ...kladd,
+    skjema: {
+        ...kladd.skjema,
+        utdanningOgTiltak: {
+            aktivitet: 'UTDANNING',
+            utdanning: {
+                studiested: 'Universitetet i Oslo',
+                studie: 'Sykepleie',
+                startDato: '2026-08-01',
+                sluttDato: '2028-06-30',
+                studieform: 'HELTID',
+            },
+            aktivitetsplan: 'JA',
+        },
+    },
+}
+
 const Klargjort = ({ soeknad, children }) => {
     const { dispatch } = useSoknadContext()
     const [klar, settKlar] = useState(false)
@@ -59,7 +78,8 @@ const Klargjort = ({ soeknad, children }) => {
 
 const Status = () => {
     const { state } = useSoknadContext()
-    return <output data-testid="status">{JSON.stringify({ path: useLocation().pathname, state })}</output>
+    const { pathname, search } = useLocation()
+    return <output data-testid="status">{JSON.stringify({ path: pathname, search, state })}</output>
 }
 
 const setup = (soeknad = kladd) =>
@@ -84,6 +104,12 @@ const setup = (soeknad = kladd) =>
 
 const status = () => JSON.parse(screen.getByTestId('status').textContent)
 const kvittering = () => screen.findByRole('heading', { name: i18n.t('soeknadKvittering.tittel') })
+const dokumentasjon = () => screen.queryByRole('region', { name: i18n.t('soeknadKvittering.dokumentasjon.tittel') })
+
+const GjenopptaKvittering = () => {
+    const laster = useSoeknad()
+    return laster ? null : <SoknadKvittering />
+}
 
 beforeEach(async () => {
     vi.clearAllMocks()
@@ -129,6 +155,78 @@ describe('Innsending fra oppsummering', () => {
         await waitFor(() => expect(status().state).toEqual(tomSoeknad))
         expect(mocks.logEvent).toHaveBeenCalledWith('send soknad', { type: 'UTVIDET_OMSTILLINGSSTOENAD' })
         expect(lagreKladd).not.toHaveBeenCalled()
+        expect(status().search).toBe('')
+        expect(dokumentasjon()).toBeNull()
+    })
+
+    it('viser utdanningsdokumentasjon etter innsending og nullstiller søknaden', async () => {
+        setup(utdanningssoeknad)
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('knapp.sendSoeknad') }))
+        await kvittering()
+        await waitFor(() => expect(status().state).toEqual(tomSoeknad))
+        expect(status().search).toBe('?utdanning=true')
+
+        const seksjon = within(dokumentasjon())
+        expect(seksjon.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
+            [1, 2, 3, 4].map((nummer) => i18n.t(`forside.foerDuSoeker.innhold.li${nummer}`))
+        )
+        expect(
+            seksjon
+                .getByRole('link', { name: i18n.t('soeknadKvittering.dokumentasjon.ettersending.lenke') })
+                .getAttribute('href')
+        ).toBe(i18n.t('forside.harSoektOms.innhold.li2.lenke.href'))
+    })
+
+    it('skjuler utdanningsdokumentasjon når søkeren har valgt arbeidsrettet tiltak', async () => {
+        setup({
+            ...kladd,
+            skjema: {
+                ...kladd.skjema,
+                utdanningOgTiltak: {
+                    aktivitet: 'ARBEIDSRETTET_TILTAK',
+                    arbeidsrettetTiltak: { tiltak: 'Arbeidstrening', omfang: 'HELTID' },
+                    aktivitetsplan: 'JA',
+                },
+            },
+        })
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('knapp.sendSoeknad') }))
+        await kvittering()
+        expect(status().search).toBe('')
+        expect(dokumentasjon()).toBeNull()
+    })
+
+    it('beholder utdanningsparameteren i URL-en når kvitteringen åpnes på nytt', async () => {
+        hentSoeknad.mockRejectedValue(new Error('FERDIGSTILT'))
+        const opprinneligState = window.history.state
+        const opprinneligUrl = window.location.href
+        window.history.replaceState(null, '', '/skjema/sendt?utdanning=true')
+        const aapne = () =>
+            render(
+                <I18nextProvider i18n={i18n}>
+                    <BrowserRouter>
+                        <SoknadProvider>
+                            <GjenopptaKvittering />
+                        </SoknadProvider>
+                    </BrowserRouter>
+                </I18nextProvider>
+            )
+
+        try {
+            const forste = aapne()
+            await kvittering()
+            expect(dokumentasjon()).not.toBeNull()
+            expect(window.location.search).toBe('?utdanning=true')
+            forste.unmount()
+
+            const andre = aapne()
+            await kvittering()
+            expect(dokumentasjon()).not.toBeNull()
+            expect(window.location.search).toBe('?utdanning=true')
+            expect(hentSoeknad).toHaveBeenCalledTimes(2)
+            andre.unmount()
+        } finally {
+            window.history.replaceState(opprinneligState, '', opprinneligUrl)
+        }
     })
 
     describe('Oppsummering av inntekt neste år', () => {
