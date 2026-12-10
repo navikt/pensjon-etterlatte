@@ -143,9 +143,7 @@ describe('Inntektssteget', () => {
         expect(screen.queryByRole('combobox')).toBeNull()
         neste()
         const feilmelding = paakrevdBeloep('arbeidsinntekt')
-        expect(feilmelding).toBe(
-            'Du må oppgi beløp for arbeidsinntekt og andre utbetalinger. Hvis du ikke har arbeidsinntekt og andre utbetalinger skriver du 0.'
-        )
+        expect(feilmelding).toBe('Du må oppgi beløp for arbeidsinntekt og andre utbetalinger')
         expect(await screen.findByRole('link', { name: feilmelding })).toBeDefined()
         expect(await screen.findByRole('link', { name: i18n.t('inntekt.feil.andreInntekter') })).toBeDefined()
         expect(await screen.findByRole('link', { name: i18n.t('inntekt.feil.paavirkeInntekt') })).toBeDefined()
@@ -596,8 +594,13 @@ describe('Inntektssteget', () => {
                 .length
         ).toBe(2)
         expect(
-            screen.getAllByText(i18n.t('inntektenDin.felles.naeringsinntekterDuSkalFylleUt.innhold.l1')).length
-        ).toBe(2)
+            screen
+                .getAllByRole('listitem')
+                .filter(
+                    (item) =>
+                        item.textContent === i18n.t('inntektenDin.felles.naeringsinntekterDuSkalFylleUt.innhold.l1')
+                )
+        ).toHaveLength(2)
     })
 
     it.each(['nb', 'nn', 'en'])('viser oppdaterte tegntellere i begge beskrivelsesfeltene på %s', async (spraak) => {
