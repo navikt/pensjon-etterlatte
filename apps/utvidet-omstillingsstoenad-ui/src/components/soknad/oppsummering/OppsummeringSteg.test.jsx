@@ -215,6 +215,8 @@ describe('Innsending fra oppsummering', () => {
                 .getByRole('link', { name: nb['soeknadKvittering.endring.rettigheter.lenke.tekst'] })
                 .getAttribute('href')
         ).toBe('https://www.nav.no/omstillingsstonad#melde')
+        const avsluttendeLenke = screen.getByRole('button', { name: nb['soeknadKvittering.gaaTilMittNav'] })
+        expect(avsluttendeLenke.getAttribute('href')).toBe('https://www.nav.no/min-side')
         const result = await axe.run(container, {
             rules: { region: { enabled: false }, 'color-contrast': { enabled: false } },
         })

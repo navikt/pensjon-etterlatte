@@ -125,12 +125,8 @@ const SoknadKvittering = () => {
                 </InfoCard>
             </Box>
             <HStack marginBlock="space-0 space-72" justify="center">
-                <Button
-                    variant={'secondary'}
-                    type={'button'}
-                    onClick={() => (window.location.href = 'https://www.nav.no/omstillingsstonad')}
-                >
-                    {t('soeknadKvittering.spoersmaal.knapp')}
+                <Button as="a" variant="secondary" href={t('soeknadKvittering.seSaken.informasjon.lenkeMittNAV.href')}>
+                    {t('soeknadKvittering.gaaTilMittNav')}
                 </Button>
             </HStack>
         </>

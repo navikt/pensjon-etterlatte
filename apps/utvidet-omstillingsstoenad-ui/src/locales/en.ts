@@ -384,7 +384,7 @@ export default {
     'soeknadKvittering.andreStoenader.stoenadListe.tillegg.beskrivelse':
         'The benefits may cover childcare, learning materials, daily travel, travel to study sessions, housing and accommodation, relocation, and travel at the start or end of an activity or to return home.',
     'soeknadKvittering.andreStoenader.stoenadListe.tillegg.href': 'https://www.nav.no/tilleggsstonader',
-    'soeknadKvittering.spoersmaal.knapp': 'Read more about transitional benefits here',
+    'soeknadKvittering.gaaTilMittNav': 'Go to My Nav',
     'sideIkkeFunnet.tittel': 'Beklager, vi fant ikke siden',
     'sideIkkeFunnet.beskrivelse': 'Denne siden kan være slettet eller flyttet, eller det er en feil i lenken.',
     'sideIkkeFunnet.tittel.engelsk': 'Page not found',

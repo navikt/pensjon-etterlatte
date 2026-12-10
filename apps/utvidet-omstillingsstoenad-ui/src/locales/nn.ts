@@ -380,7 +380,7 @@ export default {
     'soeknadKvittering.andreStoenader.stoenadListe.tillegg.beskrivelse':
         'Stønaden kan dekkje utgifter til barnepass, læremiddel, dagleg reise, reise til samling, bustad og overnatting, flytting, og reise på grunn av oppstart, avslutning eller heimreise.',
     'soeknadKvittering.andreStoenader.stoenadListe.tillegg.href': 'https://www.nav.no/tilleggsstonader',
-    'soeknadKvittering.spoersmaal.knapp': 'Les meir om omstillingsstønad',
+    'soeknadKvittering.gaaTilMittNav': 'Gå til Mitt Nav',
     'sideIkkeFunnet.tittel': 'Beklager, vi fant ikke siden',
     'sideIkkeFunnet.beskrivelse': 'Denne siden kan være slettet eller flyttet, eller det er en feil i lenken.',
     'sideIkkeFunnet.tittel.engelsk': 'Page not found',
