@@ -6,6 +6,9 @@ dependencies {
     implementation(libs.etterlatte.common)
     implementation(project(":libs:utils"))
 
+    implementation(libs.prosessering.core)
+    implementation(libs.prosessering.postgres)
+
     implementation(libs.database.hikari.cp)
     implementation(libs.database.flyway.core)
     implementation(libs.database.flyway.postgres)

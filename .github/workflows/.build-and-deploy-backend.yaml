@@ -36,6 +36,7 @@ jobs:
       - name: Gradle test and build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          READER_TOKEN: ${{ secrets.READER_TOKEN }}
         run: ./gradlew :apps:${{ github.workflow }}:build --configuration-cache
       - name: Build and publish docker image
         uses: nais/docker-build-push@588f76a6f45aeb1e75d5e8417ec6ef6d79b2b39f # ratchet:nais/docker-build-push@v0
@@ -75,6 +76,7 @@ jobs:
       - name: Validate licenses
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          READER_TOKEN: ${{ secrets.READER_TOKEN }}
         run: ./gradlew checkLicense --no-configuration-cache --no-parallel
   deploy-to-dev-gcp:
     name: dev-gcp
