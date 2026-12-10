@@ -282,7 +282,9 @@ export default {
     'forside.innsamlingAvInfo.innholdListe.li3': 'pay your benefits',
     'forside.uthentingAvInfo.tittel': 'We collect all the information we need',
     'forside.uthentingAvInfo.innhold':
-        'In order to process your application, we need to gather information about you as the applicant and information about third others that is relevant to your application. Relevant others can be children you care for, a new spouse or a cohabiting partner, or a guardian authorised to represent you in dealings with Nav. In addition to the information you provide during the application process, Nav is also authorised to collect:',
+        'In order to process your application, we need to gather information about you as the applicant and information about third others that is relevant to your application. Relevant others can be children you care for, a new spouse or a cohabiting partner, or a guardian authorised to represent you in dealings with Nav.',
+    'forside.uthentingAvInfo.innholdListe.ingress':
+        'In addition to the information you provide during the application process, Nav is also authorised to collect:',
     'forside.uthentingAvInfo.innholdListe.li1':
         'personal data from the National Population Register (national identification number, address, nationality, marital status)',
     'forside.uthentingAvInfo.innholdListe.li2':

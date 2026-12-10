@@ -282,7 +282,9 @@ export default {
     'forside.innsamlingAvInfo.innholdListe.li3': 'betale ut ytinga',
     'forside.uthentingAvInfo.tittel': 'Vi henter informasjonen vi trenger',
     'forside.uthentingAvInfo.innhold':
-        'For å behandle søknaden din hentar vi inn opplysningar om deg som søkjer, og tredjepersonar som er relevante for søknaden din. Relevante tredjepersonar kan vere barn du har omsorg for, ny ektefelle eller sambuar, eller ein verje som har rett til å representere deg overfor Nav. I tillegg til informasjonen du gir oss gjennom søknadsdialogen, kan vi hente inn følgjande:',
+        'For å behandle søknaden din hentar vi inn opplysningar om deg som søkjer, og tredjepersonar som er relevante for søknaden din. Relevante tredjepersonar kan vere barn du har omsorg for, ny ektefelle eller sambuar, eller ein verje som har rett til å representere deg overfor Nav.',
+    'forside.uthentingAvInfo.innholdListe.ingress':
+        'I tillegg til informasjonen du gir oss gjennom søknadsdialogen, kan vi hente inn følgjande:',
     'forside.uthentingAvInfo.innholdListe.li1':
         'personopplysningar frå Folkeregisteret (personnummer, adresse, statsborgarskap, sivilstand)',
     'forside.uthentingAvInfo.innholdListe.li2':

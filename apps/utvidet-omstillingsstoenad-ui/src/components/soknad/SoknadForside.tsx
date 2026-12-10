@@ -196,7 +196,8 @@ const SoknadForside = () => {
                         <Accordion.Item>
                             <Accordion.Header>{t('forside.informasjonViHenterOmDeg.tittel')}</Accordion.Header>
                             <Accordion.Content>
-                                <BodyLong>{t('forside.uthentingAvInfo.innhold')}</BodyLong>
+                                <BodyLong spacing>{t('forside.uthentingAvInfo.innhold')}</BodyLong>
+                                <BodyLong>{t('forside.uthentingAvInfo.innholdListe.ingress')}</BodyLong>
 
                                 <Box marginInline="space-16 space-0">
                                     <List>
