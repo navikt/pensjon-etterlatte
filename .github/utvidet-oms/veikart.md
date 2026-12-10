@@ -189,20 +189,36 @@ B12 erstatter plasseringen fra B8–B11 og planen bak sb #9049/felles #642. Numr
 
 Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen bucket, journalfører vedleggene i samme journalpost som søknaden og sletter dem når mottaket er fullført. Krever prosesseringsløpet fra fase 5. Planen er et forslag og ikke besluttet, men er gjennomgått mot koden og justert 2026-12-09. Detaljer, alternativer og testkrav står i [`vedlegg.md`](vedlegg.md).
 
+**Hele flyten og hva som er på plass (2026-12-10):**
+
+| Steg | Hva | Pakke | Status |
+|---|---|---|---|
+| 1 | Bruker laster opp i steg 6 | 6.8, 6.1 | ⏳ Bare via node-serveren i dev, ikke i søknadssteget. Venter på Å14. |
+| 2 | Node-server strømmer til innsendt-soeknad | 6.7 | ✅ Virker i dev |
+| 3 | Skanning, PDF og lagring i bucket | 6.4 | ✅ Virker i dev. Fila havner i bucketen. |
+| 4 | Innsending låser vedleggene og velger prosessering | 6.5 | 🚧 Pushet, ikke prøvd i dev |
+| 5 | T2 journalfører søknad og vedlegg i én journalpost (arkivet) | 6.6, 6.2 | ⛔ T2 når ikke dokarkiv (Å11). Brevkode og kategori mangler (Å15). |
+| 6 | T3 overleverer til Gjenny, som lager oppgave | 5.10–5.12 | 🚧 Uendret for vedlegg. Ikke prøvd i dev (Å11). |
+| 7 | Saksbehandler ser vedleggene i Gjenny | 6.12 | 🚧 Dokumentoversikten viser dem uten endring. Oppgaven viser bare søknaden. |
+| 8 | T4 markerer filene, og jobben sletter dem fra bucketen | 6.6, 6.5 | 🚧 Jobben finnes. T4 markerer ikke ennå. |
+
+Kritisk vei til ende-til-ende er Å11. Uten pre-autorisering for dokarkiv kommer ingen søknad fra innsendt-soeknad inn i arkivet eller Gjenny, med eller uten vedlegg.
+
 | # | Arbeidspakke | Repo | Favro | Status |
 |---|--------------|------|-------|--------|
 | 6.0 | Avklare Å14–Å18, oppdatere PVK og ROS | – | | ⏳ |
 | 6.1 | Kontrakt: `VedleggReferanse` og felt i `UtvidetOmstillingsstoenad` | felles, pe | | ⏳ Å14 |
 | 6.2 | PDF-mal: seksjon «Dokumenter» | felles | | ⏳ |
 | 6.3 | Bucket, ClamAV-outbound og ressurser i dev | pe | mangler | ✅ Deployet til dev 2026-12-09 fra `utvidet-oms-vedlegg-innsendt-soeknad` (`3056d16f`). Bucketen finnes i GCP (sjekket av utvikleren). |
-| 6.4 | Vedleggsmodul i innsendt-soeknad: tabell, filkontroll, skanning, lagring, endpoints | pe | mangler | 🚧 Deployet til dev 2026-12-09, men ingen opplasting er prøvd der. GCS-token og ClamAV er ikke verifisert. Togglen `…forlenget-oms-vedlegg` er på i development, men koden i dev bruker fortsatt det gamle navnet til neste deployment. Oppskriften står under «Prøving i dev» i [`vedlegg.md`](vedlegg.md). EXIF-orientering er pushet på `utvidet-oms-vedlegg-kobling`. |
+| 6.4 | Vedleggsmodul i innsendt-soeknad: tabell, filkontroll, skanning, lagring, endpoints | pe | mangler | 🚧 Opplasting virker i dev (2026-12-10, bekreftet av utvikleren): fila dukker opp i bucketen. Dermed når podden GCS og metadataserveren, og ClamAV svarer. Togglen `…forlenget-oms-vedlegg` er på i development. Oppskriften står under «Prøving i dev» i [`vedlegg.md`](vedlegg.md). Mangler PR. |
 | 6.5 | Kobling til søknaden og sletting | pe | mangler | 🚧 Committet og pushet på `utvidet-oms-vedlegg-kobling` (`0384b09e`) etter B14, uten PR og ikke deployet. Låsing ved innsending, tvungen `PROSESSERING`, 422 uten motor, sletting ved kladdsletting og utløp, og oppryddingsjobb med metrikker. Prøvd med `runLokalt`. |
 | 6.6 | Vedlegg i T2, sletting etter T4 | pe | | ⏳ Å15 |
-| 6.7 | Strømmende opplasting i node-server, ingress-annotasjoner | pe | – | 🚧 Pushet på `utvidet-oms-vedlegg-node-server` (`c0fa07af`, B15), og UI-appen er deployet til dev. Handler, mock, `haproxy.org/timeout-server` og 23 tester i node-serveren, som også kjørte grønt i CI. Innloggingen virker. Opplasting er ikke prøvd i dev: innsendt-soeknad kjører `3056d16f` (uten 6.5), og togglen finnes ikke ennå. |
+| 6.7 | Strømmende opplasting i node-server, ingress-annotasjoner | pe | – | 🚧 Pushet på `utvidet-oms-vedlegg-node-server` (`c0fa07af`, B15), og UI-appen er deployet til dev. Handler, mock, `haproxy.org/timeout-server` og 23 tester i node-serveren, som også kjørte grønt i CI. Opplasting gjennom node-serveren virker i dev (2026-12-10). Mangler PR. |
 | 6.8 | Steg 6 i UI med Aksel `FileUpload` | pe | | ⏳ Å14 |
 | 6.9 | Metrikker, alarmer og driftsrutine | pe | | ⏳ |
 | 6.10 | Ende-til-ende i dev | alle | | ⏳ |
 | 6.11 | Prod: replikaer, manifest og toggle | pe | | ⛔ Å9 |
+| 6.12 | Gjenny: oppgaven viser alle dokumentene i journalposten | sb | | ⏳ `TilleggsinformasjonOppgaveModal` viser bare `dokumenter[0]`. Kan lages nå, uavhengig av resten. |
 
 ### Avhengigheter
 
@@ -223,7 +239,8 @@ Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen buck
 6.3 → 6.4 → 6.5 → 6.6
 5.6 + 5.7 → 6.4 (Unleash, V10–V12 og ferdigstilling i innsendt-soeknad)
 6.4 → 6.7 → 6.8
-5.12 + 6.6 + 6.8 → 6.10 → 6.11
+Å11 → 6.6 (T2 må nå dokarkiv), Å15 → 6.6
+5.12 + 6.6 + 6.8 + 6.12 → 6.10 → 6.11
 ```
 
 ---
@@ -231,6 +248,8 @@ Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner, lagrer i egen buck
 ## Logg
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
+
+- **2026-12-10**: Opplasting virker i dev fra node-serveren til bucketen (bekreftet av utvikleren). Hele flyten til Gjenny er gått gjennom: Gjennys dokumentoversikt viser alle dokumentene i en journalpost, men `TilleggsinformasjonOppgaveModal` viser bare søknaden. Ny pakke 6.12 i sb. Tabell over hele flyten og kritisk vei (Å11) er lagt inn i fase 6. Ingen kode er endret.
 
 - **2026-12-09**: Unleash-togglen for vedlegg heter `pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg` og er på i development. Utvikleren valgte «forlenget» fordi vi senere skal bytte navn fra «utvidet» til «forlenget-oms», og en toggle er tungvint å endre navn på. `VedleggKonfig.kt` er oppdatert på `utvidet-oms-vedlegg-node-server`. innsendt-soeknad må deployes fra branchen etter `e56b6a19` for å treffe togglen. Resten av koden og dokumentasjonen beholder «utvidet» inntil videre.
 

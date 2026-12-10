@@ -374,10 +374,24 @@ T2 bygger i dag én `JournalpostDokument` med `ArkivPDF` og `OriginalJson`. Med 
 - `dokumenter[0]` er søknaden, som i dag.
 - `dokumenter[1..n]` er ett vedlegg hver, i den rekkefølgen bruker lastet dem opp. Hvert har én variant (`ARKIV`, filtype PDF) og tittel fra dokumenttypen, for eksempel «Dokumentasjon av utdanning». Filnavnet brukes ikke som tittel, siden det kan inneholde personopplysninger.
 - `JournalpostDokument` må få `brevkode` og `dokumentKategori` som parametere i stedet for hardkodet `"XX.YY-ZZ"` og `"SOK"`. Riktige koder for søknaden og vedleggene avklares med arkiv og fag (Å15).
-- T2 leser filene fra bucketen. Lesing kan gjentas, så retry og `409` med `eksternReferanseId` virker som før.
-- Gjenny trenger ingen endring. T3 sender allerede alle `dokumentInfoIder`, og saksbehandler ser vedleggene i journalposten.
+- T2 leser filene fra bucketen og kontrollerer `sha256`. Lesing kan gjentas, så retry og `409` med `eksternReferanseId` virker som før.
+- T3 sender allerede alle `dokumentInfoIder` til Gjenny, så overleveringen trenger ingen endring.
 
 Ukjent bruker følger dagens regel: T2 journalfører uten bruker og sak, med vedleggene.
+
+### Arkiv og visning i Gjenny
+
+Joark er arkivet. Når T2 har journalført, ligger søknaden og vedleggene som egne dokumenter i én journalpost. Først da kan T4 markere filene i bucketen for sletting (6.6).
+
+Kontrollert i saksbehandling (`main`, 2026-12-10):
+
+- **Dokumentoversikten på personen** viser vedlegg uten endringer. `Dokumentliste` og `DokumentRad` henter journalposter fra SAF (`dokumentoversiktBruker`) og viser «Vis» med et valg per dokument når journalposten har flere dokumenter. Saksbehandler ser tittelen vi setter, så tittelen må gi mening uten filnavn.
+- **Oppgaven viser bare søknaden.** Utvidet OMS gir en `TILLEGGSINFORMASJON`-oppgave med journalpost-id som referanse (B4). `TilleggsinformasjonOppgaveModal` viser bare `dokumenter[0]`, altså søknaden. Saksbehandler ser ikke at det finnes vedlegg, med mindre hen går til dokumentoversikten. Dette rettes i 6.12.
+- **PDF-en for søknaden** bør vise hvilke dokumenter som er lagt ved (6.2), så saksbehandler ser det i søknaden.
+- **Ukjent bruker:** Journalposten har ikke bruker og vises ikke i dokumentoversikten før den er journalført manuelt. Vedleggene følger med i journalposten.
+- **Behandlingsløpet (Å8):** Om vedleggene skal knyttes til en revurdering eller vises i behandlingen, avhenger av Å8. Inntil videre holder det at de finnes i journalposten og i oppgaven.
+
+Ingenting av dette er prøvd i dev. Det krever at T2 når dokarkiv (Å11) og at 6.6 er ferdig.
 
 ## Sletting
 
@@ -470,8 +484,9 @@ UI-appen får annotasjonene fra [Node-server og ingress](#node-server-og-ingress
 | 6.7 | Node-server: strømmende proxy for opplasting, ingress-annotasjoner i UI-appen | pe | 6.4 |
 | 6.8 | Steg 6 i UI: Aksel `FileUpload`, dokumenttype, feilmeldinger på nb/nn/en, kladd, `GET /api/vedlegg` ved oppstart, oppsummering og mapping | pe | 6.1, 6.7 |
 | 6.9 | Observerbarhet: metrikker, alarmer og driftsrutine | pe | 6.5 |
-| 6.10 | Ende-til-ende i dev, med EICAR-testfil, stor fil, kryptert PDF, utløpt kladd og stoppet mottak | alle | 6.6, 6.8, 5.16 |
+| 6.10 | Ende-til-ende i dev, med EICAR-testfil, stor fil, kryptert PDF, utløpt kladd og stoppet mottak. Vedleggene skal finnes i journalposten, i dokumentoversikten og i oppgaven i Gjenny, og være slettet fra bucketen. | alle | 6.6, 6.8, 6.12, 5.16 |
 | 6.11 | Prod: replikaer, prod-manifest og toggle | pe | 6.10, Å9 |
+| 6.12 | Gjenny: `TilleggsinformasjonOppgaveModal` viser alle dokumentene i journalposten, ikke bare søknaden | sb | – (kan lages nå, nyttig også uten vedlegg) |
 
 Spesifikasjonen for steg 6 og oppsummeringen oppdateres i `spesifikasjon.md` før 6.8 starter (B6).
 
