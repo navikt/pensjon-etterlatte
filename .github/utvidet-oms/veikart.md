@@ -78,6 +78,7 @@ Stabelen er `main` ← `utvidet-oms-mottak-prosessering` ← `utvidet-oms-vedleg
 
 | # | PR | Branch → base | Innhold |
 |---|----|---------------|---------|
+| 0 | Skjema og bibliotek uten funksjonalitet | ny branch → `main` | efterlatte-prosessering som avhengighet, `READER_TOKEN` i CI, unntak i `checkLicense` og migreringene V10, V11, gcp-V12 og V13, uendret. Ingen Kotlin-kode bruker dem. |
 | 1 | Fase 5: mottak via prosessering | `utvidet-oms-mottak-prosessering` → `main` | 5.6–5.9 og 5.11–5.13 (`69a424e4`), `runLokalt`, `READER_TOKEN` i CI og planen for vedlegg |
 | 2 | 6.3: bucket og ClamAV i dev | ny `utvidet-oms-vedlegg-nais` → 1 | Bare `apps/innsendt-soeknad/.nais/dev.yaml` fra `e19e0a44` |
 | 3 | 6.4: vedleggsmodul | `utvidet-oms-vedlegg-innsendt-soeknad` → 2 | Resten av `e19e0a44` og dokumentasjonen |
@@ -88,6 +89,7 @@ Stabelen er `main` ← `utvidet-oms-mottak-prosessering` ← `utvidet-oms-vedleg
 - **6.3 og 6.4 er én commit.** PR 2 lages slik: `git switch -c utvidet-oms-vedlegg-nais utvidet-oms-mottak-prosessering && git checkout utvidet-oms-vedlegg-innsendt-soeknad -- apps/innsendt-soeknad/.nais/dev.yaml`. Deretter merges PR 2-branchen inn i `utvidet-oms-vedlegg-innsendt-soeknad`, så PR 3 ikke viser manifestet.
 - **6.7 avhenger ikke av koden i 6.3–6.5.** Node-serveren svarer 404 videre når vedleggsmodulen mangler. PR 5 kan derfor også bygges direkte på `main` og reviewes parallelt.
 - **Squash-merge.** Når en PR er squash-merget, flyttes neste branch: `git rebase --onto origin/main <gammel base> <branch>`. Alternativt merges `main` inn, og konfliktene løses. Endre så base for PR-en på GitHub.
+- **PR 0 tar alle migreringene på én gang.** Flyway bruker én versjonsrekke for `db/migration` og `db/gcp`, og `outOfOrder` er av. Hvis V10 og gcp-V12 kommer i `main` uten V11, avviser Flyway V11 senere fordi den er eldre enn V12. gcp-V12 gir også `select` på `soeknad_mottak` fra V11. Dev-databasen har allerede kjørt V10–V13. Filene må derfor være byte for byte like, ellers feiler sjekksummen i dev. Etter PR 0 er skjemaet låst: endringer krever V14 og høyere. Resten av PR-ene i stabelen inneholder da ingen migreringer.
 - **Prod.** Merge til `main` deployer innsendt-soeknad og alle UI-appene til prod. Mottaket og vedleggene er av uten konfigurasjon i prod-manifestet. Flyway kjører likevel V10–V13 i prod-databasen. Kontroller dette før PR 1 og PR 3 merges.
 
 ---
@@ -249,6 +251,7 @@ Kritisk vei til ende-til-ende er Å11. Uten pre-autorisering for dokarkiv kommer
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
 
+- **2026-12-10**: Plan for PR 0: efterlatte-prosessering, CI-token, unntak i `checkLicense` og migreringene V10–V13 går til `main` uten funksjonalitet, før fase 5. Alle fire migreringene må med og være uendret, fordi Flyway ikke tillater eldre versjoner etter gcp-V12 og dev allerede har kjørt dem. Ingen kode er endret.
 - **2026-12-10**: Opplasting virker i dev fra node-serveren til bucketen (bekreftet av utvikleren). Hele flyten til Gjenny er gått gjennom: Gjennys dokumentoversikt viser alle dokumentene i en journalpost, men `TilleggsinformasjonOppgaveModal` viser bare søknaden. Ny pakke 6.12 i sb. Tabell over hele flyten og kritisk vei (Å11) er lagt inn i fase 6. Ingen kode er endret.
 
 - **2026-12-09**: Unleash-togglen for vedlegg heter `pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg` og er på i development. Utvikleren valgte «forlenget» fordi vi senere skal bytte navn fra «utvidet» til «forlenget-oms», og en toggle er tungvint å endre navn på. `VedleggKonfig.kt` er oppdatert på `utvidet-oms-vedlegg-node-server`. innsendt-soeknad må deployes fra branchen etter `e56b6a19` for å treffe togglen. Resten av koden og dokumentasjonen beholder «utvidet» inntil videre.
