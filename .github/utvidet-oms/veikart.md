@@ -58,6 +58,7 @@ Diagrammet over viser dagens mottak. Etter B12 skal innsendt-soeknad eie den nye
 | pe | `utvidet-oms-retry-per-type` | – | Oppdaterer veikart og prosesseringsplan for 5.0, 5.2, 5.3 og 5.11, samt status for PDF-malen. Lokale endringer, uten commit eller PR. |
 | sb | `utvidet-oms-felles-journalfoering` | [#9049](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/9049) | Erstattes av B12. Lukket av utvikleren, kontrollert 2026-11-30. Delt bibliotek og klienter i behandling er ikke grunnlaget for ny plan. Tidligere dev-deployment må vurderes separat. PDF-endringene i #9045 beholdes. |
 | felles | `utvidet-oms-journalfoering-tilgang` | [#642](https://github.com/navikt/pensjon-etterlatte-felles/pull/642) | Erstattes av B12. Lukket av utvikleren, kontrollert 2026-11-30. Ny PR skal gi innsendt-soeknad nødvendig dev-tilgang, ikke behandling. |
+| pe | `forlenget-oms-skjema-prosessering` | – | PR 0: efterlatte-prosessering, `READER_TOKEN` i CI (også CodeQL), unntak i `checkLicense`, migreringene V10–V13 byte for byte like stabelen og `SkjemaMigreringTest`. Laget fra `main` 2026-12-10, uten PR. Uten Favro-kort (valgt av utvikleren). |
 | pe | `utvidet-oms-mottak-prosessering` | – | Fase 5 i innsendt-soeknad (5.6–5.9, 5.11–5.13, dev-manifest) og denne dokumentasjonen. Pushet, uten PR. Lik `origin` (kontrollert 2026-12-09). |
 | sb | `utvidet-oms-mottak-innsendt-soeknad` | – | 5.10: kontrakt i saksbehandling-common, ruter i etterlatte-api og behandling, V365. Pushet, uten PR. |
 | felles | `utvidet-oms-pdfgenrs-innsendt-soeknad` | – | 5.11: innsendt-soeknad i dev-inbound for ey-pdfgenrs. Pushet, uten PR. |
@@ -78,7 +79,7 @@ Stabelen er `main` ← `utvidet-oms-mottak-prosessering` ← `utvidet-oms-vedleg
 
 | # | PR | Branch → base | Innhold |
 |---|----|---------------|---------|
-| 0 | Skjema og bibliotek uten funksjonalitet | ny branch → `main` | efterlatte-prosessering som avhengighet, `READER_TOKEN` i CI, unntak i `checkLicense` og migreringene V10, V11, gcp-V12 og V13, uendret. Ingen Kotlin-kode bruker dem. |
+| 0 | Skjema og bibliotek uten funksjonalitet | `forlenget-oms-skjema-prosessering` → `main` | efterlatte-prosessering som avhengighet, `READER_TOKEN` i CI (også `codeql.yml`), unntak i `checkLicense` og migreringene V10, V11, gcp-V12 og V13, uendret. `SkjemaMigreringTest` viser at Kafka-løpet virker med det nye skjemaet. Ingen Kotlin-kode i appen bruker tabellene. |
 | 1 | Fase 5: mottak via prosessering | `utvidet-oms-mottak-prosessering` → `main` | 5.6–5.9 og 5.11–5.13 (`69a424e4`), `runLokalt`, `READER_TOKEN` i CI og planen for vedlegg |
 | 2 | 6.3: bucket og ClamAV i dev | ny `utvidet-oms-vedlegg-nais` → 1 | Bare `apps/innsendt-soeknad/.nais/dev.yaml` fra `e19e0a44` |
 | 3 | 6.4: vedleggsmodul | `utvidet-oms-vedlegg-innsendt-soeknad` → 2 | Resten av `e19e0a44` og dokumentasjonen |
@@ -90,6 +91,8 @@ Stabelen er `main` ← `utvidet-oms-mottak-prosessering` ← `utvidet-oms-vedleg
 - **6.7 avhenger ikke av koden i 6.3–6.5.** Node-serveren svarer 404 videre når vedleggsmodulen mangler. PR 5 kan derfor også bygges direkte på `main` og reviewes parallelt.
 - **Squash-merge.** Når en PR er squash-merget, flyttes neste branch: `git rebase --onto origin/main <gammel base> <branch>`. Alternativt merges `main` inn, og konfliktene løses. Endre så base for PR-en på GitHub.
 - **PR 0 tar alle migreringene på én gang.** Flyway bruker én versjonsrekke for `db/migration` og `db/gcp`, og `outOfOrder` er av. Hvis V10 og gcp-V12 kommer i `main` uten V11, avviser Flyway V11 senere fordi den er eldre enn V12. gcp-V12 gir også `select` på `soeknad_mottak` fra V11. Dev-databasen har allerede kjørt V10–V13. Filene må derfor være byte for byte like, ellers feiler sjekksummen i dev. Etter PR 0 er skjemaet låst: endringer krever V14 og høyere. Resten av PR-ene i stabelen inneholder da ingen migreringer.
+- **Etter merge av PR 0.** Merge `origin/main` inn i `utvidet-oms-mottak-prosessering`, og deretter hver branch inn i den neste oppover. Ikke rebase, for branchene er pushet og deployet. Git gir ingen konflikt, men `implementation(libs.prosessering.core)` og `-postgres` blir stående to ganger i `apps/innsendt-soeknad/build.gradle.kts`. Fjern duplikatet i den første mergen (`--no-commit`). Da følger rettingen med oppover. Etterpå viser diffen mot `main` verken migreringer, CI-token, lisensunntak eller bibliotekslinjene. Dette er simulert i et eget repo med de berørte filene, ikke kjørt på branchene.
+- **CodeQL og selvbetjening-backend.** `codeql.yml` kjører `./gradlew assemble` og trenger `READER_TOKEN` på samme måte som backend-workflowene. Det ligger i PR 0, men ikke på stabelen før `main` er merget inn. `app-selvbetjening-backend.yaml` trigges av `gradle/libs.versions.toml` og `buildSrc/**`, så PR 0 bygger og deployer også selvbetjening-backend, med uendret kode.
 - **Prod.** Merge til `main` deployer innsendt-soeknad og alle UI-appene til prod. Mottaket og vedleggene er av uten konfigurasjon i prod-manifestet. Flyway kjører likevel V10–V13 i prod-databasen. Kontroller dette før PR 1 og PR 3 merges.
 
 ---
@@ -175,7 +178,7 @@ B12 erstatter plasseringen fra B8–B11 og planen bak sb #9049/felles #642. Numr
 | 5.3 | L3: Retry per task-type | lib | mangler | ✅ `RetryPolicy`/`TaskStep.retry` er med i `1.20261127092401_73059d1`. PR-nummer er ikke kontrollert. |
 | 5.4 | L4: Steg kan stoppe med `MANUELL` (valgfri) | lib | | ⏳ Å12 |
 | 5.5 | Release av biblioteket | lib | | ✅ `1.20261127092401_73059d1` (publisert 2026-11-27 fra `main`). Ingen ny release trengs. |
-| 5.6 | P1: Bibliotek, task-skjema og motor i innsendt-soeknad | pe | | 🚧 Implementert lokalt (V10–V12, motor med samtidighet 2). Ikke deployet. CI fant ikke lib-pakkene med `GITHUB_TOKEN` (2026-12-09). Rettet til `READER_TOKEN` som i Gjenny, men ikke verifisert i CI. |
+| 5.6 | P1: Bibliotek, task-skjema og motor i innsendt-soeknad | pe | | 🚧 Implementert lokalt (V10–V12, motor med samtidighet 2). Ikke deployet. CI fant ikke lib-pakkene med `GITHUB_TOKEN` (2026-12-09). Rettet til `READER_TOKEN` som i Gjenny, men ikke verifisert i CI. Biblioteket og V10–V13 går til `main` i PR 0 (`forlenget-oms-skjema-prosessering`), uten motor. |
 | 5.7 | P2: Atomisk ferdigstilling, første task og varig valg av mottaksflyt | pe | | 🚧 Implementert lokalt med tester for rollback, samtidig start og uforanderlig flytvalg. |
 | 5.8 | P3: Admin-API med OBO, rolle, tellinger, feil og operatørlogg | pe | | 🚧 Implementert lokalt med tester for rolle, maskintoken, tellinger, paginering og versjonskonflikt. Ekte OBO er ikke prøvd. |
 | 5.9 | P4: Lokal fremdrift, journalpostreferanser og sikker sletting | pe | | 🚧 `soeknad_mottak` og sletteskjerming implementert lokalt. Opprydding etter fullføring venter på Å10. |
@@ -251,6 +254,7 @@ Kritisk vei til ende-til-ende er Å11. Uten pre-autorisering for dokarkiv kommer
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
 
+- **2026-12-10**: PR 0 laget på `forlenget-oms-skjema-prosessering` fra `main`, uten PR. Migreringene har samme blob-id som på stabelen. Kjørt lokalt: `:apps:innsendt-soeknad:build` (124 tester, inkludert nye `SkjemaMigreringTest`) og `checkLicense` med `--no-configuration-cache --no-parallel`, begge grønne. `SkjemaMigreringTest` kjører V1–V13 fra tom database på postgres:18, kjører V10–V13 over en database med V1–V9 og gamle rader, prøver triggeren og grants for `cloudsqliamuser`, og kjører Kafka-løpet til `ARKIVERT`. Nytt funn: `codeql.yml` trenger `READER_TOKEN`, og selvbetjening-backend deployes også ved merge. Ikke kontrollert: CI, sjekksummene i dev-databasen og kjøring i prod.
 - **2026-12-10**: Plan for PR 0: efterlatte-prosessering, CI-token, unntak i `checkLicense` og migreringene V10–V13 går til `main` uten funksjonalitet, før fase 5. Alle fire migreringene må med og være uendret, fordi Flyway ikke tillater eldre versjoner etter gcp-V12 og dev allerede har kjørt dem. Ingen kode er endret.
 - **2026-12-10**: Opplasting virker i dev fra node-serveren til bucketen (bekreftet av utvikleren). Hele flyten til Gjenny er gått gjennom: Gjennys dokumentoversikt viser alle dokumentene i en journalpost, men `TilleggsinformasjonOppgaveModal` viser bare søknaden. Ny pakke 6.12 i sb. Tabell over hele flyten og kritisk vei (Å11) er lagt inn i fase 6. Ingen kode er endret.
 

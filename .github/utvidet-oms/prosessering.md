@@ -109,7 +109,7 @@ Behandling godtar bare systembruker med `azp_name` lik `etterlatte-api`. `soekna
 
 Fakene beviser ikke at de ekte systemene oppfører seg likt. Det gjenstår til 5.16 i dev.
 
-**Kjente gap:** `checkLicense` feiler lokalt på 78 ktor-/kotlin-moduler som også finnes i det uendrede selvbetjening-backend. Bibliotekets to moduler er lagt i unntakslista på samme måte som rapids-and-rivers. Om CI passerer er ikke kontrollert. Opprydding av `soeknad_mottak`, tasks og operatørlogg etter fullføring (Å10) er ikke implementert. Metrikker (5.15) er ikke laget.
+**Kjente gap:** `checkLicense` feilet lokalt på 78 ktor-/kotlin-moduler som også finnes i det uendrede selvbetjening-backend. Bibliotekets to moduler er lagt i unntakslista på samme måte som rapids-and-rivers. 2026-12-10 gikk `./gradlew checkLicense --no-configuration-cache --no-parallel` grønt lokalt på PR 0-branchen med ny lisensrapport (`--rerun-tasks --no-build-cache`), så de 78 feilene kom trolig fra en gammel rapport i cachen. Om CI passerer er ikke kontrollert. Opprydding av `soeknad_mottak`, tasks og operatørlogg etter fullføring (Å10) er ikke implementert. Metrikker (5.15) er ikke laget.
 
 ## Arbeidspakker
 
@@ -141,7 +141,16 @@ Finn en publisert versjon med 5.1–5.3 og verifiser artefaktene i GitHub Packag
 
 Erstatter den tidligere Gjenny-bumpen.
 
-- Legg til `prosessering-ktor` og `prosessering-postgres` med verifisert versjon i repoets versjonskatalog.
+**PR 0 (2026-12-10):** Biblioteket, `READER_TOKEN` i CI, lisensunntakene og V10, V11, gcp-V12 og V13 går til `main` på `forlenget-oms-skjema-prosessering`, før koden. Ingen kode i appen bruker tabellene. Migreringene er byte for byte like stabelens, slik at dev-databasen, som allerede har kjørt dem, validerer. Det som gjelder i prod:
+
+- V10, V11 og V13 legger bare til. `soeknad.mottaksflyt` er NULL for alle eksisterende rader, og NULL betyr Kafka-løpet. Koden på `main` leser og skriver ikke kolonnen. Den eneste `UPDATE` mot `soeknad` setter `type` og `kilde`, så triggeren `BEFORE UPDATE OF mottaksflyt` slår ikke til.
+- gcp-V12 gir `cloudsqliamuser` `select` på task-tabellene og `soeknad_mottak`. Rollen er tatt i bruk i prod av gcp-V2. `vedlegg` får ingen grant, for filnavn kan inneholde personopplysninger. gcp-V2 gjelder bare tabeller som fantes da den kjørte, og det finnes ingen `ALTER DEFAULT PRIVILEGES`.
+- `prosessering-core` og `-postgres` har ingen `META-INF/services` og starter ingenting selv. Motoren må startes med `ProcessingEngine.start`. Bibliotekets `schema.sql` ligger utenfor Flyway-stiene.
+- Migreringene kan ikke rulles tilbake med Flyway. En revert av PR 0 lar tabellene stå. Skal de fjernes, kreves en ny migrering (V14).
+
+`SkjemaMigreringTest` kjører alle migreringene fra tom database og over V1–V9 med gamle rader, og viser at Kafka-løpet virker uendret.
+
+- Legg til `prosessering-core` og `prosessering-postgres` med verifisert versjon i repoets versjonskatalog. Ktor-pluginen (`prosessering-ktor`) brukes ikke, fordi den ikke lar oss sette samtidighet.
 - Lag nye Flyway-migreringer fra bibliotekets skjema, inkludert `UNIQUE(type, payload)`, feilmelding, endringstid, metadata og operatørlogg. Ikke endre kjørte migreringer.
 - Bruk appens eksisterende database og DataSource. Eget skjema er mulig, med eksplisitte grants. Ikke kopier Gjennys migreringsnumre.
 - Sett eksplisitt Hikari-pool og lav `maxSamtidighet` med plass til API og jobbene. Utgangspunkt i dev er pool 5 og motor-samtidighet 2, som må vurderes mot lasten.
