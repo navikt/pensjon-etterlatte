@@ -29,7 +29,7 @@ const SideIkkeFunnet = () => {
             </Box>
             <Box marginBlock="space-16">
                 <BodyShort>
-                    {t('sideIkkeFunnet.beskrivelse.engelsk.del1')}
+                    {t('sideIkkeFunnet.beskrivelse.engelsk.del1')}{' '}
                     <Link href={t('sideIkkeFunnet.gaaTilForsiden.href')} inlineText>
                         {t('sideIkkeFunnet.gaaTilForsiden.engelsk')}
                     </Link>

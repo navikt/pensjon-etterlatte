@@ -148,7 +148,7 @@ const SoknadForside = () => {
                     </Heading>
                     <BodyShort spacing>{t('forside.ingress.del1')}</BodyShort>
                     <BodyShort>
-                        {t('forside.ingress.del2.del1')}
+                        {t('forside.ingress.del2.del1')}{' '}
                         <Link
                             href={t('forside.ingress.del2.lenke.href')}
                             target="_blank"
@@ -156,7 +156,7 @@ const SoknadForside = () => {
                             inlineText
                         >
                             {t('forside.ingress.del2.lenke.tekst')}
-                        </Link>
+                        </Link>{' '}
                         {t('forside.ingress.del2.del2')}
                     </BodyShort>
                 </GuidePanel>
@@ -168,7 +168,7 @@ const SoknadForside = () => {
 
                 <BodyLong spacing>{t('forside.omYtelsene.innhold.del1')}</BodyLong>
                 <BodyLong>
-                    {t('forside.omYtelsene.innhold.del2.del1')}
+                    {t('forside.omYtelsene.innhold.del2.del1')}{' '}
                     <Link href={t('forside.omYtelsene.innhold.del2.lenke.href')}>
                         {t('forside.omYtelsene.innhold.del2.lenke.tekst')}
                     </Link>
@@ -253,10 +253,10 @@ const SoknadForside = () => {
                                 <BodyLong>{t('forside.automatiskbehandling.innhold1')}</BodyLong>
                                 <Box marginBlock="space-16">
                                     <BodyLong>
-                                        {t('forside.automatiskbehandling.innhold2.del1')}
+                                        {t('forside.automatiskbehandling.innhold2.del1')}{' '}
                                         <Link href={t('forside.automatiskbehandling.innhold2.lenke.href')} inlineText>
                                             {t('forside.automatiskbehandling.innhold2.lenke.tekst')}
-                                        </Link>
+                                        </Link>{' '}
                                         {t('forside.automatiskbehandling.innhold2.del2')}
                                     </BodyLong>
                                 </Box>
@@ -291,7 +291,7 @@ const SoknadForside = () => {
             </Box>
             <Box marginBlock="space-0 space-48">
                 <BodyShort spacing>
-                    {t('forside.samtykke.innhold.del1')}
+                    {t('forside.samtykke.innhold.del1')}{' '}
                     <Link href={t('forside.samtykke.lenke.href')} inlineText>
                         {t('forside.samtykke.lenke.tekst')}
                     </Link>

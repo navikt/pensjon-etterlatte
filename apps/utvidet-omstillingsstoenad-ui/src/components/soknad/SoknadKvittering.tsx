@@ -82,7 +82,7 @@ const SoknadKvittering = () => {
                 </ul>
 
                 <BodyShort spacing={true}>
-                    {t('soeknadKvittering.andreStoenader.andreInformasjon')}
+                    {t('soeknadKvittering.andreStoenader.andreInformasjon')}{' '}
                     <Link href={t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.href')}>
                         {t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst')}
                     </Link>
