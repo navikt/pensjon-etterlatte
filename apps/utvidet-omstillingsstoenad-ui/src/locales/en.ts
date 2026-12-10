@@ -123,9 +123,9 @@ export default {
     'kontrakt.fornavn': 'First name',
     'kontrakt.etternavn': 'Last name',
     'kontrakt.foedselsnummer': 'Norwegian national identity number',
-    'kontrakt.samboerFornavn': 'Cohabiting partner`s first name',
-    'kontrakt.samboerEtternavn': 'Cohabiting partner`s last name',
-    'kontrakt.samboerFoedselsnummer': 'Cohabiting partner`s Norwegian national identity number',
+    'kontrakt.samboerFornavn': 'Cohabiting partner\'s first name',
+    'kontrakt.samboerEtternavn': 'Cohabiting partner\'s last name',
+    'kontrakt.samboerFoedselsnummer': 'Cohabiting partner\'s Norwegian national identity number',
     'kontrakt.samboerFoedselsdato': "Your cohabitant's date of birth",
     'kontrakt.nySivilstand': 'Do you have a new cohabiting partner or have you remarried?',
     'kontrakt.fellesBarnEllertidligereGift':
