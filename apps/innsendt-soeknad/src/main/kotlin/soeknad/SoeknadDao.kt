@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory
 import soeknad.Queries.CREATE_HENDELSE
 import soeknad.Queries.CREATE_SOEKNAD
 import soeknad.Queries.FINN_KLADD
+import soeknad.Queries.FINN_KLADD_FOR_OPPDATERING
 import soeknad.Queries.FINN_SISTE_STATUS
 import soeknad.Queries.OPPDATER_SOEKNAD
 import soeknad.Queries.OPPDATER_SOEKNAD_META
@@ -30,6 +31,7 @@ import soeknad.Status.SENDT
 import soeknad.Status.SLETTET
 import soeknad.Status.UTGAATT
 import soeknad.Status.VENTERBEHANDLING
+import java.sql.Connection
 import java.sql.Timestamp
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -116,6 +118,18 @@ class PostgresSoeknadRepository private constructor(
     private val connection get() = ds.connection
 
     private val postgresTimeZone = ZoneId.of("UTC")
+
+    /** Åpner en transaksjon som committer når [block] returnerer, og rulles tilbake hvis den kaster. */
+    fun <T> iTransaksjon(block: (Connection) -> T): T =
+        ds.connection.use { c ->
+            c.autoCommit = false
+            try {
+                block(c).also { c.commit() }
+            } catch (e: Throwable) {
+                c.rollback()
+                throw e
+            }
+        }
 
     override fun ferdigstillSoeknad(soeknad: UlagretSoeknad): SoeknadID =
         lagreSoeknad(soeknad)
@@ -262,31 +276,35 @@ class PostgresSoeknadRepository private constructor(
     override fun finnKladd(
         fnr: String,
         kilde: String,
+    ): LagretSoeknad? = connection.use { finnKladd(it, fnr, kilde, forOppdatering = false) }
+
+    /** Med [forOppdatering] låses søknadsraden til transaksjonen er ferdig. */
+    internal fun finnKladd(
+        c: Connection,
+        fnr: String,
+        kilde: String,
+        forOppdatering: Boolean,
     ): LagretSoeknad? {
         val soeknad =
-            connection.use {
-                it
-                    .prepareStatement(FINN_KLADD)
-                    .apply {
-                        setString(1, fnr)
-                        setString(2, kilde)
-                    }.executeQuery()
-                    .singleOrNull {
-                        LagretSoeknad(getLong("soeknad_id"), fnr, getString("payload"))
-                    }
-            }
+            c
+                .prepareStatement(if (forOppdatering) FINN_KLADD_FOR_OPPDATERING else FINN_KLADD)
+                .apply {
+                    setString(1, fnr)
+                    setString(2, kilde)
+                }.executeQuery()
+                .singleOrNull {
+                    LagretSoeknad(getLong("soeknad_id"), fnr, getString("payload"))
+                }
 
         return if (soeknad != null) {
             val sisteStatus =
-                connection.use {
-                    it
-                        .prepareStatement(FINN_SISTE_STATUS)
-                        .apply { setLong(1, soeknad.id) }
-                        .executeQuery()
-                        .singleOrNull {
-                            getString("status_id")?.let { id -> Status.valueOf(id) }
-                        }
-                }
+                c
+                    .prepareStatement(FINN_SISTE_STATUS)
+                    .apply { setLong(1, soeknad.id) }
+                    .executeQuery()
+                    .singleOrNull {
+                        getString("status_id")?.let { id -> Status.valueOf(id) }
+                    }
 
             soeknad.apply { status = sisteStatus }
         } else {
@@ -380,31 +398,27 @@ class PostgresSoeknadRepository private constructor(
                 .toMap()
         }
 
-    override fun soeknaderMedHendelseStatus(status: Status): Long? {
-        return connection.use {
-            it.prepareStatement(
-                Queries.SELECT_COUNT_PER_HENDELSE_STATUS_LIST
-            )
-                .apply {
+    override fun soeknaderMedHendelseStatus(status: Status): Long? =
+        connection.use {
+            it
+                .prepareStatement(
+                    Queries.SELECT_COUNT_PER_HENDELSE_STATUS_LIST,
+                ).apply {
                     setString(1, status.name)
-                }
-                .executeQuery()
+                }.executeQuery()
                 .singleOrNull { getLong(1) }
         }
-    }
 
-    override fun ferdigstillelsesgradSiste30dagerProsent(): Double {
-        return requireNotNull(
+    override fun ferdigstillelsesgradSiste30dagerProsent(): Double =
+        requireNotNull(
             connection.use {
                 it
                     .prepareStatement(
-                        Queries.FERDIGSTILLELSESGRAD_SISTE_30_DAGER
-                    )
-                    .executeQuery()
+                        Queries.FERDIGSTILLELSESGRAD_SISTE_30_DAGER,
+                    ).executeQuery()
                     .singleOrNull { getDouble(1) }
-            }
+            },
         )
-    }
 
     private fun asLocalDateTime(timestamp: Timestamp): LocalDateTime =
         timestamp
@@ -508,6 +522,15 @@ private object Queries {
         FROM innhold i
         INNER JOIN soeknad s on s.id = i.soeknad_id
         WHERE i.fnr = ? AND s.kilde = ?
+        """.trimIndent()
+
+    val FINN_KLADD_FOR_OPPDATERING =
+        """
+        SELECT i.soeknad_id, i.fnr, i.payload, s.kilde
+        FROM innhold i
+        INNER JOIN soeknad s on s.id = i.soeknad_id
+        WHERE i.fnr = ? AND s.kilde = ?
+        FOR UPDATE OF s
         """.trimIndent()
 
     val FINN_SISTE_STATUS =
