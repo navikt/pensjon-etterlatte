@@ -1,5 +1,18 @@
 import { CheckmarkCircleIcon } from '@navikt/aksel-icons'
-import { Alert, BodyLong, BodyShort, Box, Button, Heading, HStack, InfoCard, Link, List } from '@navikt/ds-react'
+import {
+    Alert,
+    BodyLong,
+    BodyShort,
+    Box,
+    Button,
+    Heading,
+    HStack,
+    InfoCard,
+    Link,
+    LinkCard,
+    List,
+    VStack,
+} from '@navikt/ds-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -78,6 +91,34 @@ const SoknadKvittering = () => {
                     </BodyLong>
                 </Box>
             )}
+            <Box as="section" aria-labelledby="andre-stoenader-tittel" marginBlock="space-0 space-32">
+                <Heading level="3" size="small" spacing id="andre-stoenader-tittel">
+                    {t('soeknadKvittering.andreStoenader.tittel')}
+                </Heading>
+                <BodyLong spacing>{t('soeknadKvittering.andreStoenader.informasjon')}</BodyLong>
+                <VStack gap="space-16">
+                    <LinkCard>
+                        <LinkCard.Title as="h4">
+                            <LinkCard.Anchor href={t('soeknadKvittering.andreStoenader.stoenadListe.skolepenger.href')}>
+                                {t('soeknadKvittering.andreStoenader.stoenadListe.skolepenger.tekst')}
+                            </LinkCard.Anchor>
+                        </LinkCard.Title>
+                        <LinkCard.Description>
+                            {t('soeknadKvittering.andreStoenader.stoenadListe.skolepenger.beskrivelse')}
+                        </LinkCard.Description>
+                    </LinkCard>
+                    <LinkCard>
+                        <LinkCard.Title as="h4">
+                            <LinkCard.Anchor href={t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.href')}>
+                                {t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst')}
+                            </LinkCard.Anchor>
+                        </LinkCard.Title>
+                        <LinkCard.Description>
+                            {t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.beskrivelse')}
+                        </LinkCard.Description>
+                    </LinkCard>
+                </VStack>
+            </Box>
             <Box marginBlock="space-0 space-48">
                 <Alert variant={'info'}>
                     <Heading size={'small'}>{t('soeknadKvittering.endring.tittel')}</Heading>
@@ -102,30 +143,6 @@ const SoknadKvittering = () => {
                         </Link>
                     </BodyLong>
                 </Alert>
-            </Box>
-            <Box marginBlock="space-0 space-48">
-                <Heading size={'small'}>{t('soeknadKvittering.andreStoenader.tittel')}</Heading>
-
-                <BodyLong>{t('soeknadKvittering.andreStoenader.informasjon')}</BodyLong>
-
-                <ul>
-                    <li>
-                        <BodyShort>{t('soeknadKvittering.andreStoenader.stoenadListe.skolepenger.tekst')}</BodyShort>
-                    </li>
-                    <li>
-                        <BodyShort>{t('soeknadKvittering.andreStoenader.stoenadListe.barnetilsyn.tekst')}</BodyShort>
-                    </li>
-                    <li>
-                        <BodyShort>{t('soeknadKvittering.andreStoenader.stoenadListe.barnetrygd.tekst')}</BodyShort>
-                    </li>
-                </ul>
-
-                <BodyShort spacing={true}>
-                    {t('soeknadKvittering.andreStoenader.andreInformasjon')}{' '}
-                    <Link href={t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.href')}>
-                        {t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst')}
-                    </Link>
-                </BodyShort>
             </Box>
             <HStack marginBlock="space-0 space-72" justify="center">
                 <Button

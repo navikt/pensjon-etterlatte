@@ -195,6 +195,26 @@ describe('Innsending fra oppsummering', () => {
         expect(dokumentasjon()).toBeNull()
     })
 
+    it('viser tilgjengelige stønadskort med egne lenker før endringsmeldingen', async () => {
+        const { container } = setup()
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('knapp.sendSoeknad') }))
+        await kvittering()
+
+        const seksjon = screen.getByRole('region', { name: nb['soeknadKvittering.andreStoenader.tittel'] })
+        expect(
+            within(seksjon)
+                .getAllByRole('link')
+                .map((lenke) => lenke.getAttribute('href'))
+        ).toEqual(['https://www.nav.no/skolepenger-gjenlevende', 'https://www.nav.no/tilleggsstonader'])
+        expect(within(seksjon).getAllByRole('heading', { level: 4 })).toHaveLength(2)
+        const endringsmelding = screen.getByRole('heading', { name: nb['soeknadKvittering.endring.tittel'] })
+        expect(seksjon.compareDocumentPosition(endringsmelding) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        const result = await axe.run(container, {
+            rules: { region: { enabled: false }, 'color-contrast': { enabled: false } },
+        })
+        expect(result.violations).toEqual([])
+    })
+
     it('beholder utdanningsparameteren i URL-en når kvitteringen åpnes på nytt', async () => {
         hentSoeknad.mockRejectedValue(new Error('FERDIGSTILT'))
         const opprinneligState = window.history.state

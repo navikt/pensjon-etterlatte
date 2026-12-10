@@ -376,15 +376,15 @@ export default {
     'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.tekst': 'forventa behandlingstid.',
     'soeknadKvittering.andreStoenader.tittel': 'Du kan også ha rett til andre stønader',
     'soeknadKvittering.andreStoenader.informasjon':
-        'Er du under utdanning, søkjer du jobb eller har de barn? Då kan du også ha rett på andre støtteordningar som til dømes barnepass eller dekking av utgifter du har i samband med utdanning eller jobbsøk.',
-    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.tekst':
-        'Stønad til skolepenger for attlevande ektefelle',
-    'soeknadKvittering.andreStoenader.stoenadListe.barnetilsyn.tekst':
-        'Stønad til barnetilsyn for attlevande ektefelle',
-    'soeknadKvittering.andreStoenader.stoenadListe.barnetrygd.tekst': 'Utvida barnetrygd',
-    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst': 'andre stønader for attlevande.',
-    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.href': 'https://www.nav.no/omstillingsstonad#andre-stonader',
-    'soeknadKvittering.andreStoenader.andreInformasjon': 'Du finn meir informasjon om støtteordningar på',
+        'Når du er i utdanning eller tiltak, kan du ha rett til andre stønader.',
+    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.tekst': 'Stønad til skulepengar',
+    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.beskrivelse':
+        'Stønaden kan dekkje studieavgift, semesteravgift og eksamensgebyr.',
+    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.href': 'https://www.nav.no/skolepenger-gjenlevende',
+    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst': 'Tilleggsstønader',
+    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.beskrivelse':
+        'Stønaden kan dekkje utgifter til barnepass, læremiddel, dagleg reise, reise til samling, bustad og overnatting, flytting, og reise på grunn av oppstart, avslutning eller heimreise.',
+    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.href': 'https://www.nav.no/tilleggsstonader',
     'soeknadKvittering.spoersmaal.knapp': 'Les meir om omstillingsstønad',
     'sideIkkeFunnet.tittel': 'Beklager, vi fant ikke siden',
     'sideIkkeFunnet.beskrivelse': 'Denne siden kan være slettet eller flyttet, eller det er en feil i lenken.',

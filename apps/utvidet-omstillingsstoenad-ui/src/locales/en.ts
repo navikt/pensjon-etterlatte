@@ -380,15 +380,15 @@ export default {
     'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.tekst': 'expected processing time.',
     'soeknadKvittering.andreStoenader.tittel': 'You may also be entitled to other benefits',
     'soeknadKvittering.andreStoenader.informasjon':
-        'Are you studying, looking for employment or have children? You may also have the right to other financial support such as childcare benefits, educational grants or job seeker benefits',
-    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.tekst':
-        'Allowance to cover tuition fees for a surviving spouse',
-    'soeknadKvittering.andreStoenader.stoenadListe.barnetilsyn.tekst': 'Child care benefit for a surviving spouse',
-    'soeknadKvittering.andreStoenader.stoenadListe.barnetrygd.tekst': 'Extended child benefit',
-    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst': 'other benefits for a surviving spouse.',
-    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.href': 'https://www.nav.no/omstillingsstonad#andre-stonader',
-    'soeknadKvittering.andreStoenader.andreInformasjon':
-        'You will find more information about supplemental benefits on',
+        'If you are studying or participating in an employment scheme, you may be entitled to other benefits.',
+    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.tekst': 'Tuition fee benefit',
+    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.beskrivelse':
+        'The benefit may cover tuition fees, semester fees and examination fees.',
+    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.href': 'https://www.nav.no/skolepenger-gjenlevende',
+    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst': 'Supplemental benefits',
+    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.beskrivelse':
+        'The benefits may cover childcare, learning materials, daily travel, travel to study sessions, housing and accommodation, relocation, and travel at the start or end of an activity or to return home.',
+    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.href': 'https://www.nav.no/tilleggsstonader',
     'soeknadKvittering.spoersmaal.knapp': 'Read more about transitional benefits here',
     'sideIkkeFunnet.tittel': 'Beklager, vi fant ikke siden',
     'sideIkkeFunnet.beskrivelse': 'Denne siden kan være slettet eller flyttet, eller det er en feil i lenken.',
