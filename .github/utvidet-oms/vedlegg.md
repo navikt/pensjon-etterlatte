@@ -83,7 +83,35 @@ På pe `utvidet-oms-vedlegg-node-server`, som bygger på `utvidet-oms-vedlegg-ko
 3. Prøv opplasting med togglen av. Forventet: 404 fra innsendt-soeknad. Det bekrefter ingress, Wonderwall, node-serveren, TokenX og ruten uten å røre GCS eller ClamAV.
 4. ✅ Togglen `pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg` er opprettet i Unleash og slått på for development (utvikleren, 2026-12-09). innsendt-soeknad bruker navnet fra og med commiten etter `e56b6a19`. Deploy den før du prøver.
 
-**Oppsett:** Logg inn med en testbruker fra TestID på `https://etterlatte.ansatt.dev.nav.no/utvidet-omstillingsstonad/soknad` (naisdevice). Bruk en testbruker som har OMS-sak i dev. Start søknaden og gå til steg 2, så kladden blir lagret. Kopier `io.nais.wonderwall.session` fra cookies i DevTools.
+**Oppsett:** Logg inn med en testbruker fra TestID på `https://etterlatte.ansatt.dev.nav.no/utvidet-omstillingsstonad/soknad` (naisdevice). Bruk en testbruker som har OMS-sak i dev. Start søknaden og gå til steg 2, så kladden blir lagret.
+
+**I nettleseren (enklest):** Lim inn dette i DevTools-konsollen på søknadssiden. Nettleseren sender session-cookien selv. Det dukker opp en filvelger med rød ramme øverst til venstre. Velg én eller flere filer, så lastes de opp, og svaret havner i konsollen.
+
+```js
+const api = '/utvidet-omstillingsstonad/soknad/api/api/vedlegg'
+const vis = async (r) => console.log(r.status, await r.text())
+let dokumenttype = 'UTDANNING' // eller 'ARBEIDSRETTET_TILTAK' / 'ANNET'
+const velger = Object.assign(document.createElement('input'), { type: 'file', multiple: true })
+velger.style = 'position:fixed;top:8px;left:8px;z-index:99999;background:#fff;padding:8px;border:2px solid red'
+velger.onchange = async () => {
+    for (const fil of velger.files) {
+        const data = new FormData()
+        data.append('file', fil)
+        const start = performance.now()
+        const r = await fetch(`${api}?dokumenttype=${dokumenttype}`, { method: 'POST', body: data })
+        console.log(fil.name, `${Math.round(performance.now() - start)} ms`)
+        await vis(r)
+    }
+    velger.value = ''
+}
+document.body.append(velger)
+const liste = () => fetch(api).then(vis)
+const slett = (id) => fetch(`${api}/${id}`, { method: 'DELETE' }).then(vis)
+```
+
+Bruk så `liste()` og `slett('<id>')` i konsollen. `dokumenttype = 'ANNET'` bytter type for neste opplasting.
+
+**I Terminal (curl):** Kopier verdien av cookien `io.nais.wonderwall.session` fra Application → Cookies i DevTools. Kommandoene under er bash og skal kjøres i Terminal, ikke i konsollen.
 
 ```bash
 export SOKNAD=https://etterlatte.ansatt.dev.nav.no/utvidet-omstillingsstonad/soknad
