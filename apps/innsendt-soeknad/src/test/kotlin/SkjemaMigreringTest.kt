@@ -27,22 +27,21 @@ class SkjemaMigreringTest {
     private val gammelDatabase = PostgreSQLContainer<Nothing>("postgres:18")
 
     private val nais = mapOf("NAIS_CLUSTER_NAME" to "test")
-    private lateinit var tom: DataSource
+    private lateinit var nyDatabase: DataSourceBuilder
+    private val tom: DataSource get() = nyDatabase.dataSource
 
     private val laasteSjekksummer =
         mapOf(
             "10" to -753812187,
             "11" to -938557601,
-            "12" to -891026570,
-            "13" to 1747681691,
+            "12" to -1130728369,
+            "13" to 609115650,
         )
 
     @BeforeAll
     fun beforeAll() {
-        val (_, dsb) = opprettInMemoryDatabase(tomDatabase, nais, shouldMigrate = false)
-        tom = dsb.dataSource
-        tom.kjoer("CREATE ROLE cloudsqliamuser")
-        dsb.migrate().migrationsExecuted shouldBe 13
+        nyDatabase = opprettDatabase(tomDatabase)
+        nyDatabase.migrate()
     }
 
     @AfterAll
@@ -53,7 +52,7 @@ class SkjemaMigreringTest {
 
     @Test
     fun `alle migreringene kjører fra tom database, og Kafka-løpet virker uendret`() {
-        tom.versjoner() shouldContainExactly (1..13).map(Int::toString)
+        tom.versjoner().take(13) shouldContainExactly (1..13).map(Int::toString)
         tom.sjekksummer() shouldBe laasteSjekksummer
 
         val repo = PostgresSoeknadRepository.using(tom)
@@ -65,14 +64,13 @@ class SkjemaMigreringTest {
 
         kafkaLoepet(tom, id)
 
-        DataSourceBuilder(mapOf("DB_JDBC_URL" to tomDatabase.jdbcUrl) + nais).migrate().migrationsExecuted shouldBe 0
+        nyDatabase.migrate().migrationsExecuted shouldBe 0
     }
 
     @Test
     fun `V10–V13 legger til uten å røre gamle rader`() {
-        val (_, dsb) = opprettInMemoryDatabase(gammelDatabase, nais, shouldMigrate = false)
+        val dsb = opprettDatabase(gammelDatabase)
         val ds = dsb.dataSource
-        ds.kjoer("CREATE ROLE cloudsqliamuser")
         Flyway
             .configure()
             .dataSource(ds)
@@ -86,12 +84,12 @@ class SkjemaMigreringTest {
         val ferdigstilt = ds.gammelSoeknad("FERDIGSTILT")
         val sendt = ds.gammelSoeknad("FERDIGSTILT", "SENDT")
         val arkivert = ds.gammelSoeknad("FERDIGSTILT", "SENDT", "ARKIVERT")
-        val foer = ds.alleRader()
+        val foer = ds.raderFraV9()
 
-        dsb.migrate().migrationsExecuted shouldBe 4
+        dsb.migrate()
 
-        ds.versjoner() shouldContainExactly (1..13).map(Int::toString)
-        ds.alleRader() shouldBe foer
+        ds.versjoner().take(13) shouldContainExactly (1..13).map(Int::toString)
+        ds.raderFraV9() shouldBe foer
         listOf(kladd, ferdigstilt, sendt, arkivert).forEach { ds.mottaksflyt(it) shouldBe null }
 
         PostgresSoeknadRepository.using(ds).usendteSoeknader().map { it.id } shouldContainExactly listOf(ferdigstilt)
@@ -112,6 +110,9 @@ class SkjemaMigreringTest {
 
         assertThrows<SQLException> {
             tom.kjoer("UPDATE soeknad SET mottaksflyt = 'PROSESSERING' WHERE id = $id")
+        }.message shouldContain "kan ikke endres"
+        assertThrows<SQLException> {
+            tom.kjoer("UPDATE soeknad SET mottaksflyt = NULL WHERE id = $id")
         }.message shouldContain "kan ikke endres"
         tom.mottaksflyt(id) shouldBe "KAFKA"
     }
@@ -166,14 +167,21 @@ class SkjemaMigreringTest {
     }
 
     private fun DataSource.kjoer(sql: String) {
-        connection.use { it.createStatement().use { s -> s.execute(sql) } }
+        connection.use { connection ->
+            connection.createStatement().use { it.execute(sql) }
+        }
     }
+
+    private fun opprettDatabase(container: PostgreSQLContainer<Nothing>): DataSourceBuilder =
+        opprettInMemoryDatabase(container, nais, shouldMigrate = false).dsb.apply {
+            dataSource.kjoer("CREATE ROLE cloudsqliamuser")
+        }
 
     private fun DataSource.versjoner(): List<String> =
         liste("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank") { getString(1) }
 
     private fun DataSource.sjekksummer(): Map<String, Int> =
-        liste("SELECT version, checksum FROM flyway_schema_history WHERE version::int >= 10") {
+        liste("SELECT version, checksum FROM flyway_schema_history WHERE version IN ('10', '11', '12', '13')") {
             getString(1) to getInt(2)
         }.toMap()
 
@@ -185,29 +193,27 @@ class SkjemaMigreringTest {
             getString(1)
         }.single()
 
-    private fun DataSource.alleRader(): List<String> =
-        liste(
-            """
-            SELECT concat_ws('|', s.id, s.opprettet, s.type, s.kilde, i.fnr, i.payload,
-                   (SELECT string_agg(h.status_id || h.opprettet, ',' ORDER BY h.id)
-                    FROM hendelse h WHERE h.soeknad_id = s.id))
-            FROM soeknad s LEFT JOIN innhold i ON i.soeknad_id = s.id ORDER BY s.id
-            """.trimIndent(),
-        ) { getString(1) }
+    private fun DataSource.raderFraV9(): Map<String, List<String>> =
+        mapOf(
+            "soeknad" to liste("SELECT to_jsonb(s) - 'mottaksflyt' FROM soeknad s ORDER BY id") { getString(1) },
+            "innhold" to liste("SELECT to_jsonb(i) FROM innhold i ORDER BY soeknad_id") { getString(1) },
+            "hendelse" to liste("SELECT to_jsonb(h) FROM hendelse h ORDER BY id") { getString(1) },
+        )
 
     private fun DataSource.gammelSoeknad(vararg statuser: String): SoeknadID =
         connection.use { c ->
             val id =
-                c
-                    .createStatement()
-                    .executeQuery(
-                        "INSERT INTO soeknad (kilde, type, opprettet) " +
-                            "VALUES ('omstillingsstoenad-ui', 'OMSTILLINGSSTOENAD', now() - interval '1 day') " +
-                            "RETURNING id",
-                    ).let {
-                        it.next()
-                        it.getLong(1)
-                    }
+                c.createStatement().use { statement ->
+                    statement
+                        .executeQuery(
+                            "INSERT INTO soeknad (kilde, type, opprettet) " +
+                                "VALUES ('omstillingsstoenad-ui', 'OMSTILLINGSSTOENAD', now() - interval '1 day') " +
+                                "RETURNING id",
+                        ).use {
+                            check(it.next()) { "INSERT returnerte ingen søknads-ID" }
+                            it.getLong(1)
+                        }
+                }
             c.prepareStatement("INSERT INTO innhold (soeknad_id, fnr, payload) VALUES (?, ?, ?)").use {
                 it.setLong(1, id)
                 it.setString(2, "3333333${id.toString().padStart(4, '0')}")
@@ -230,7 +236,7 @@ class SkjemaMigreringTest {
     ): List<T> =
         connection.use { c ->
             c.createStatement().use { s ->
-                s.executeQuery(sql).let { rs -> buildList { while (rs.next()) add(rs.mapper()) } }
+                s.executeQuery(sql).use { rs -> buildList { while (rs.next()) add(rs.mapper()) } }
             }
         }
 

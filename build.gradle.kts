@@ -24,6 +24,10 @@ subprojects.forEach { sub ->
         }
         maven {
             url = uri("https://maven.pkg.github.com/navikt/efterlatte-prosessering")
+            content {
+                includeModule("no.nav.efterlatte", "prosessering-core")
+                includeModule("no.nav.efterlatte", "prosessering-postgres")
+            }
             credentials {
                 username = "x-access-token"
                 password = System.getenv("READER_TOKEN") ?: System.getenv("GITHUB_TOKEN")

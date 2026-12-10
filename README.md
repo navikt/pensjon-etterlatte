@@ -90,6 +90,9 @@ en [PAT (Personal Access Token)](https://github.com/settings/tokens).
 3. Autoriser navikt-organisasjonen for SSO ved å velge "Configure SSO" på tokenet
 4. Tokenet legges i `.zshrc` med `export GITHUB_TOKEN=<token>`
 
+For å bygge `innsendt-soeknad` må tokenet også ha lesetilgang til pakkene i `navikt/efterlatte-prosessering`.
+Sett `READER_TOKEN` hvis du bruker et eget token for disse pakkene. Ellers bruker Gradle `GITHUB_TOKEN`.
+
 # Felles apper
 
 Alle apper som er felles for Team Etterlatte ligger
