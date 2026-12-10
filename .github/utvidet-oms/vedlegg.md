@@ -490,6 +490,8 @@ Prod kjører i dag med én replika og 320Mi minne. Synkron skanning på opptil 9
 
 ### Rydde dev-databasen
 
+> **Utført 2026-12-10, engangsopprydding ([6.13 i veikartet](veikart.md#fase-6--vedlegg)).** Utvikleren deployet `main` til dev via GitHub Actions og ryddet deretter dev-databasen manuelt. SQL-en under er beholdt som historikk. Ikke kjør den på nytt før PR F, og ikke deploy stabelbranchene til dev igjen.
+
 Dev-databasen til innsendt-soeknad har kjørt V10–V13 fra stabelen, og `SOEKNAD_MOTTAK_PROSESSERING` var `aktivert` i dev. En branch fra `main` med `V10__vedlegg.sql` feiler da i Flyway, fordi V10–V13 er kjørt med annet innhold og ikke finnes i koden. Rydd før vedleggsbranchen deployes, og ikke deploy stabelen til dev etterpå. Den legger tabellene inn igjen.
 
 Sjekk først om det finnes søknader i prosesseringsløpet som ikke er ferdige. Etter ryddingen ser koden på `main` dem som Kafka-søknader og publiserer dem.
