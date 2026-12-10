@@ -1,18 +1,5 @@
-import { CheckmarkCircleIcon } from '@navikt/aksel-icons'
-import {
-    Alert,
-    BodyLong,
-    BodyShort,
-    Box,
-    Button,
-    Heading,
-    HStack,
-    InfoCard,
-    Link,
-    LinkCard,
-    List,
-    VStack,
-} from '@navikt/ds-react'
+import { CheckmarkCircleIcon, InformationSquareIcon } from '@navikt/aksel-icons'
+import { BodyLong, Box, Button, Heading, HStack, InfoCard, Link, LinkCard, List, VStack } from '@navikt/ds-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -119,30 +106,23 @@ const SoknadKvittering = () => {
                     </LinkCard>
                 </VStack>
             </Box>
-            <Box marginBlock="space-0 space-48">
-                <Alert variant={'info'}>
-                    <Heading size={'small'}>{t('soeknadKvittering.endring.tittel')}</Heading>
-
-                    <BodyLong>{t('soeknadKvittering.endring.informasjon')}</BodyLong>
-
-                    <ul>
-                        <li>
-                            <BodyShort>{t('soeknadKvittering.endring.endringsListe.sivilstatus')}</BodyShort>
-                        </li>
-                        <li>
-                            <BodyShort>{t('soeknadKvittering.endring.endringsListe.inntekt')}</BodyShort>
-                        </li>
-                        <li>
-                            <BodyShort>{t('soeknadKvittering.endring.endringsListe.bosted')}</BodyShort>
-                        </li>
-                    </ul>
-                    <BodyLong>
-                        {t('soeknadKvittering.endring.rettigheter.informasjon')}&nbsp;
-                        <Link href={t('soeknadKvittering.endring.rettigheter.lenke.href')}>
-                            {t('soeknadKvittering.endring.rettigheter.lenke.tekst')}
-                        </Link>
-                    </BodyLong>
-                </Alert>
+            <Box marginBlock="space-0 space-32">
+                <InfoCard data-color="info" as="section" aria-labelledby="meld-fra-om-endringer-tittel">
+                    <InfoCard.Header icon={<InformationSquareIcon aria-hidden />}>
+                        <InfoCard.Title as="h3" id="meld-fra-om-endringer-tittel">
+                            {t('soeknadKvittering.endring.tittel')}
+                        </InfoCard.Title>
+                    </InfoCard.Header>
+                    <InfoCard.Content>
+                        <BodyLong>
+                            {t('soeknadKvittering.endring.informasjon')}{' '}
+                            {t('soeknadKvittering.endring.rettigheter.informasjon')}{' '}
+                            <Link href={t('soeknadKvittering.endring.rettigheter.lenke.href')} inlineText>
+                                {t('soeknadKvittering.endring.rettigheter.lenke.tekst')}
+                            </Link>
+                        </BodyLong>
+                    </InfoCard.Content>
+                </InfoCard>
             </Box>
             <HStack marginBlock="space-0 space-72" justify="center">
                 <Button

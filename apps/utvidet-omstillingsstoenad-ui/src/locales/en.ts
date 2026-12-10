@@ -358,17 +358,12 @@ export default {
     'soeknadKvittering.dokumentasjon.ettersending.foer': 'Use',
     'soeknadKvittering.dokumentasjon.ettersending.lenke': 'the documentation submission service',
     'soeknadKvittering.dokumentasjon.ettersending.etter': 'to submit documentation of your education.',
-    'soeknadKvittering.endring.tittel': 'You must notify us of any changes',
-    'soeknadKvittering.endring.informasjon':
-        'You must notify us promptly if any important changes occur in your life. Examples include:',
-    'soeknadKvittering.endring.endringsListe.sivilstatus':
-        'If you get married, get a cohabiting partner, or have children with your cohabiting partner',
-    'soeknadKvittering.endring.endringsListe.inntekt': 'If there is a change in your income',
-    'soeknadKvittering.endring.endringsListe.bosted':
-        'If you are going to move to or spend a prolonged period of time in another country',
+    'soeknadKvittering.endring.tittel': 'Remember to notify us of changes',
+    'soeknadKvittering.endring.informasjon': 'It is important that you notify us of changes in your life.',
     'soeknadKvittering.endring.rettigheter.informasjon': 'You can read more about',
     'soeknadKvittering.endring.rettigheter.lenke.href': 'https://www.nav.no/omstillingsstonad#melde',
-    'soeknadKvittering.endring.rettigheter.lenke.tekst': 'notifying us of any changes.',
+    'soeknadKvittering.endring.rettigheter.lenke.tekst':
+        'which changes you must report when receiving adjustment allowance.',
     'soeknadKvittering.seSaken.tittel': 'What happens next',
     'soeknadKvittering.seSaken.informasjon.innhold1':
         'You will receive an SMS or e-mail once your case has been processed. In the meantime, you will find your application on',

@@ -355,16 +355,11 @@ export default {
     'soeknadKvittering.dokumentasjon.ettersending.foer': 'Gå til',
     'soeknadKvittering.dokumentasjon.ettersending.lenke': 'ettersending av dokumentasjon',
     'soeknadKvittering.dokumentasjon.ettersending.etter': 'for å sende inn dokumentasjonen på utdanninga.',
-    'soeknadKvittering.endring.tittel': 'Du må melde frå om endringar',
-    'soeknadKvittering.endring.informasjon':
-        'Du må melde frå med ein gong det skjer viktige endringar i livet ditt. Det kan til dømes vere viss:',
-    'soeknadKvittering.endring.endringsListe.sivilstatus': 'Du gifter deg, får sambuar eller får barn med sambuar',
-    'soeknadKvittering.endring.endringsListe.inntekt': 'Inntekta di endrar seg',
-    'soeknadKvittering.endring.endringsListe.bosted':
-        'Du skal flytte eller opphalde deg i eit anna land over lenger tid',
-    'soeknadKvittering.endring.rettigheter.informasjon': 'Du kan lese meir om å',
+    'soeknadKvittering.endring.tittel': 'Hugs å melde frå om endringar',
+    'soeknadKvittering.endring.informasjon': 'Det er viktig at du melder frå om endringar i livet ditt.',
+    'soeknadKvittering.endring.rettigheter.informasjon': 'Du kan lese meir om',
     'soeknadKvittering.endring.rettigheter.lenke.href': 'https://www.nav.no/omstillingsstonad#melde',
-    'soeknadKvittering.endring.rettigheter.lenke.tekst': 'melde frå om endringar.',
+    'soeknadKvittering.endring.rettigheter.lenke.tekst': 'kva endringar du må melde frå om for omstillingsstønad.',
     'soeknadKvittering.seSaken.tittel': 'Dette skjer vidare',
     'soeknadKvittering.seSaken.informasjon.innhold1':
         'Du får varsel på SMS eller e-post når saka er ferdigbehandla. I mellomtida kan du sjå søknaden din på',

@@ -209,6 +209,12 @@ describe('Innsending fra oppsummering', () => {
         expect(within(seksjon).getAllByRole('heading', { level: 4 })).toHaveLength(2)
         const endringsmelding = screen.getByRole('heading', { name: nb['soeknadKvittering.endring.tittel'] })
         expect(seksjon.compareDocumentPosition(endringsmelding) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        const endringskort = screen.getByRole('region', { name: nb['soeknadKvittering.endring.tittel'] })
+        expect(
+            within(endringskort)
+                .getByRole('link', { name: nb['soeknadKvittering.endring.rettigheter.lenke.tekst'] })
+                .getAttribute('href')
+        ).toBe('https://www.nav.no/omstillingsstonad#melde')
         const result = await axe.run(container, {
             rules: { region: { enabled: false }, 'color-contrast': { enabled: false } },
         })
