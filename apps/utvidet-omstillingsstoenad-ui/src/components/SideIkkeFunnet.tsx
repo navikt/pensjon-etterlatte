@@ -28,8 +28,9 @@ const SideIkkeFunnet = () => {
                 <Heading size={'medium'}>{t('sideIkkeFunnet.tittel.engelsk')}</Heading>
             </Box>
             <Box marginBlock="space-16">
+                <BodyShort spacing>{t('sideIkkeFunnet.beskrivelse.engelsk.del1')}</BodyShort>
                 <BodyShort>
-                    {t('sideIkkeFunnet.beskrivelse.engelsk.del1')}{' '}
+                    {t('sideIkkeFunnet.beskrivelse.engelsk.gaaTil')}{' '}
                     <Link href={t('sideIkkeFunnet.gaaTilForsiden.href')} inlineText>
                         {t('sideIkkeFunnet.gaaTilForsiden.engelsk')}
                     </Link>
