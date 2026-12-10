@@ -150,6 +150,24 @@ Oppdatert `ey-pdfgenrs`, mottak og Gjenny må deployes før neste års inntekt t
 
 Tom side med tittel og navigasjon inntil Å4 er avklart. Ingen felt og ingen kontraktfelt.
 
+**Mangler før 6.8** (B6, spørsmålene står under Å14 i [beslutninger.md](beslutninger.md)):
+
+- om steget vises for alle aktiviteter i steg 4, også «Ingen av disse»
+- om vedlegg er påkrevd, og eventuelle valg som «sender senere» eller «har sendt før», med kontraktfelt
+- dokumenttyper, og om bruker velger type eller typen settes ut fra steg 4
+- tittel, ingress og hjelpetekst på nb/nn/en, også hva bruker ikke skal sende
+- filkrav (PDF, PNG og JPEG, 10 MB per fil, 10 filer, 30 MB totalt) og feilmeldinger for hver avvisningskode, 409, 503 og `VEDLEGG_MOTTAK_AV`
+- hvordan «Dokumenter» vises i oppsummeringen
+- tekst om ettersending i steget og på kvitteringen
+
+Teknisk grunnlag finnes: endpoints, koder og grenser står i [vedlegg.md](vedlegg.md), og node-serveren har mock for vedlegg (`yarn start:utvidet-oms`).
+
+**Midlertidige valg for 6.8** (utvikleren 2026-12-09, til Å14 er avklart):
+
+- **Valgfritt:** Bruker kan gå videre og sende inn uten vedlegg. Uten vedlegg vises en advarsel som ikke blokkerer (B3). Teksten avklares med innholdsdesign.
+- **Dokumenttype fra steg 4:** Bruker velger ikke type. `UTDANNING` gir `UTDANNING`, og `ARBEIDSRETTET_TILTAK` gir `ARBEIDSRETTET_TILTAK`. **Agentens forslag:** «Ingen av disse» gir `ANNET`. Filer som er lastet opp, beholder typen hvis bruker endrer svaret i steg 4 etterpå.
+- **Kontrakt:** Ingen nye felt før 6.1. Innsendingen tar med alle opplastede vedlegg fra tabellen (B14).
+
 ---
 
 ## Steg 7 – Oppsummering

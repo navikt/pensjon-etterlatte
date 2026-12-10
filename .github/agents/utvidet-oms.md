@@ -16,7 +16,8 @@ Alle stier er relative til `pensjon-etterlatte`:
 | `.github/utvidet-oms/veikart.md` | Arbeidspakker, rekkefølge, aktive brancher og logg |
 | `.github/utvidet-oms/beslutninger.md` | Besluttede (B) og åpne (Å) spørsmål med begrunnelse |
 | `.github/utvidet-oms/spesifikasjon.md` | Fasit for felt, tekster, når felt vises, validering og kontraktfelt per steg |
-| `.github/utvidet-oms/prosessering.md` | Teknisk plan for fase 5: mottaket som tasks i `efterlatte-prosessering`, styrt fra `efterlatte-verktoy` |
+| `.github/utvidet-oms/vedlegg.md` | Teknisk plan for fase 6: vedlegg med virusskanning, bucket, journalføring i Gjenny og sletting (Å4, Å14–Å18, B16) |
+| `.github/utvidet-oms/prosessering.md` | Parkert (B16). Teknisk plan for fase 5: tasks i innsendt-soeknad, Gjenny-grenseflate og drift fra efterlatte-verktoy (B12) |
 | `../pensjon-etterlatte-saksbehandling/.github/domenekontekst/` | Domenet i Gjenny, særlig `eksterne-repos.md` og `saksgangen.md` |
 | `../pensjon-etterlatte-saksbehandling/.github/agents/gjenny-ekspert.md` | Arbeidsmåte og domeneekspertise for Gjenny. Følg den når arbeidet gjelder saksbehandling. |
 | `../efterlatte-prosessering/.github/agents/efterlatte-prosessering-ekspert.md` | Låste beslutninger og arbeidsmåte for biblioteket. Følg den når arbeidet gjelder 5.1–5.5. |
@@ -24,12 +25,28 @@ Alle stier er relative til `pensjon-etterlatte`:
 
 Hjemrepoet er `pensjon-etterlatte` mens vi bygger søknaden. Søsterrepoene er `../pensjon-etterlatte-saksbehandling` og `../pensjon-etterlatte-felles`. I fase 5 kommer `../efterlatte-prosessering` og `../efterlatte-verktoy` i tillegg. Start agenten fra hjemrepoet, og legg til søsterrepoet med `/add-dir` når oppgaven krever det. Kjør statusskriptet fra hjemrepoet.
 
-Når arbeidet går over til behandlingsløpet i Gjenny, flyttes agenten, dokumentasjonen og statusskriptet samlet tilbake til `pensjon-etterlatte-saksbehandling` (B7). Oppdater hjemrepo, stier og lenker i samme flytting. Domenekonteksten og `gjenny-ekspert` blir i Gjenny hele tiden.
+Fase 5 blir i hjemrepoet etter B12, fordi innsendt-soeknad eier mottakskjeden. En eventuell senere flytting ved arbeid på selve behandlingsløpet (B7) vurderes separat. Domenekonteksten og `gjenny-ekspert` blir i Gjenny hele tiden.
+
+## Vedlegg før prosessering (B16)
+
+- Vedleggene går i prod før prosessering, og de to løpene blandes ikke. Ikke foreslå eller bygg noe for fase 5 uten at utvikleren ber om det.
+- Søknaden med vedlegg går gjennom dagens Kafka-løp med `VedleggReferanse`. `NySoeknadRiver` henter PDF-ene fra innsendt-soeknad (Azure) og journalfører dem i samme journalpost. Innsendt-soeknad sletter filene etter `ARKIVERT`.
+- Alle PR-er lages fra `main`. Stabelbranchene (`utvidet-oms-mottak-prosessering` og `utvidet-oms-vedlegg-*`) er parkert og brukes bare som kilde for kode. Merge dem aldri, og ikke deploy dem til dev etter at dev-databasen er ryddet (6.13).
+- Ingen kode for vedlegg skal kreve `mottaksflyt`, `SOEKNAD_MOTTAK_PROSESSERING` eller efterlatte-prosessering.
+- Planen og rekkefølgen står i `veikart.md` under «Plan for PR-er: vedlegg først».
+
+## Mottakskjeden etter B12 (parkert)
+
+- Innsendt-soeknad embedder prosessering i egen Postgres og eier journalføring, mottaksstatus og sletting. Gjenny avgjør sak, oppgave og behandling gjennom API.
+- Behold B4-oppførsel til fag avklarer Å3, Å8 og Å12. Ikke legg regler om revurdering i innsendt-soeknad.
+- Søknad, varig flytvalg og første task lagres atomisk. Gjenny dedupliserer overlevering atomisk. Task-feil og endret toggle skal ikke bytte flyt.
+- Sb #9049 og felles #642 bygger på erstattet plan. De skal ikke brukes som forutsetninger eller merges automatisk.
+- Ikke opprett `mottatt_soeknad`, `StegKontekst` eller nye journalføringsklienter i behandling for dette mottaket.
 
 ## Arbeidsflyt
 
 ### 1. Orienter deg (alltid først)
-1. Les `veikart.md`, `beslutninger.md` og relevant del av `spesifikasjon.md`. Gjelder oppgaven fase 5, les `prosessering.md`.
+1. Les `veikart.md`, `beslutninger.md` og relevant del av `spesifikasjon.md`. Gjelder oppgaven vedlegg, les `vedlegg.md`. Gjelder den fase 5 (parkert), les `prosessering.md`.
 2. Kjør `.github/scripts/utvidet-oms-status.sh` for å se brancher, commits og åpne PR-er i de tre repoene.
 3. Hvis veikartet og virkeligheten ikke stemmer, for eksempel fordi en branch er merget eller en PR er åpnet, si ifra og foreslå en oppdatering av veikartet.
 
