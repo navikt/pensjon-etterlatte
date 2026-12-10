@@ -349,9 +349,10 @@ export default {
     'forside.harSoektOms.innhold.li2.lenke.tekst': 'forward documentation',
     'forside.harSoektOms.innhold.li3.lenke.href': 'https://www.nav.no/omstillingsstonad#melde',
     'forside.harSoektOms.innhold.li3.lenke.tekst': 'notify us of changes',
-    'soeknadKvittering.tittel': 'Your application has been submitted',
+    'soeknadKvittering.tittel': 'Receipt',
+    'soeknadKvittering.bekreftelse.tittel': 'Your application has been submitted!',
     'soeknadKvittering.mottatt':
-        'We have received your application for transitional benefits. Nav will now process and review your case. We will contact you if we need more information or documentation from you.',
+        'We have received your application for extended adjustment allowance. Nav is processing your application. We will contact you if we need more information or documentation from you.',
     'soeknadKvittering.endring.tittel': 'You must notify us of any changes',
     'soeknadKvittering.endring.informasjon':
         'You must notify us promptly if any important changes occur in your life. Examples include:',
@@ -363,16 +364,15 @@ export default {
     'soeknadKvittering.endring.rettigheter.informasjon': 'You can read more about',
     'soeknadKvittering.endring.rettigheter.lenke.href': 'https://www.nav.no/omstillingsstonad#melde',
     'soeknadKvittering.endring.rettigheter.lenke.tekst': 'notifying us of any changes.',
-    'soeknadKvittering.seSaken.tittel': 'Check the satus of your application',
+    'soeknadKvittering.seSaken.tittel': 'What happens next',
     'soeknadKvittering.seSaken.informasjon.innhold1':
         'You will receive an SMS or e-mail once your case has been processed. In the meantime, you will find your application on',
     'soeknadKvittering.seSaken.informasjon.lenkeMittNAV.href': 'https://www.nav.no/min-side',
     'soeknadKvittering.seSaken.informasjon.lenkeMittNAV.tekst': 'your personal Nav page.',
-    'soeknadKvittering.seSaken.informasjon.innhold2':
-        'Curious about how long this will take? That information is available here:',
+    'soeknadKvittering.seSaken.informasjon.innhold2': 'To find out how long processing may take, see the',
     'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.href':
         'https://www.nav.no/saksbehandlingstider/en#omstillingsstonad',
-    'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.tekst': 'Expected case processing time.',
+    'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.tekst': 'expected processing time.',
     'soeknadKvittering.andreStoenader.tittel': 'You may also be entitled to other benefits',
     'soeknadKvittering.andreStoenader.informasjon':
         'Are you studying, looking for employment or have children? You may also have the right to other financial support such as childcare benefits, educational grants or job seeker benefits',

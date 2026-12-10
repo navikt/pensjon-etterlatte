@@ -346,9 +346,10 @@ export default {
     'forside.harSoektOms.innhold.li2.lenke.tekst': 'ettersende dokumentasjon',
     'forside.harSoektOms.innhold.li3.lenke.href': 'https://www.nav.no/omstillingsstonad#melde',
     'forside.harSoektOms.innhold.li3.lenke.tekst': 'melde frå om endringar',
-    'soeknadKvittering.tittel': 'Søknaden din er sendt til oss',
+    'soeknadKvittering.tittel': 'Kvittering',
+    'soeknadKvittering.bekreftelse.tittel': 'Søknaden er send inn!',
     'soeknadKvittering.mottatt':
-        'Vi har fått søknaden din om omstillingsstønad. Saka di er no til behandling hos Nav. Vi vil kontakte deg dersom vi treng meir informasjon eller dokumentasjon frå deg.',
+        'Vi har fått søknaden din om utvida omstillingsstønad. Saka er til behandling hos Nav. Vi tek kontakt med deg dersom vi treng meir informasjon eller dokumentasjon frå deg.',
     'soeknadKvittering.endring.tittel': 'Du må melde frå om endringar',
     'soeknadKvittering.endring.informasjon':
         'Du må melde frå med ein gong det skjer viktige endringar i livet ditt. Det kan til dømes vere viss:',
@@ -359,15 +360,15 @@ export default {
     'soeknadKvittering.endring.rettigheter.informasjon': 'Du kan lese meir om å',
     'soeknadKvittering.endring.rettigheter.lenke.href': 'https://www.nav.no/omstillingsstonad#melde',
     'soeknadKvittering.endring.rettigheter.lenke.tekst': 'melde frå om endringar.',
-    'soeknadKvittering.seSaken.tittel': 'Sjekk status i saka di',
+    'soeknadKvittering.seSaken.tittel': 'Dette skjer vidare',
     'soeknadKvittering.seSaken.informasjon.innhold1':
         'Du får varsel på SMS eller e-post når saka er ferdigbehandla. I mellomtida kan du sjå søknaden din på',
     'soeknadKvittering.seSaken.informasjon.lenkeMittNAV.href': 'https://www.nav.no/min-side',
     'soeknadKvittering.seSaken.informasjon.lenkeMittNAV.tekst': 'mitt Nav.',
-    'soeknadKvittering.seSaken.informasjon.innhold2': 'Lurer du på kor lang tid behandlinga vil ta? Her kan du sjå',
+    'soeknadKvittering.seSaken.informasjon.innhold2': 'Lurer du på kor lang tid behandlinga vil ta, kan du sjå',
     'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.href':
         'https://www.nav.no/saksbehandlingstider/nn#omstillingsstonad',
-    'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.tekst': 'forventa saksbehandlingstid.',
+    'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.tekst': 'forventa behandlingstid.',
     'soeknadKvittering.andreStoenader.tittel': 'Du kan også ha rett til andre stønader',
     'soeknadKvittering.andreStoenader.informasjon':
         'Er du under utdanning, søkjer du jobb eller har de barn? Då kan du også ha rett på andre støtteordningar som til dømes barnepass eller dekking av utgifter du har i samband med utdanning eller jobbsøk.',
