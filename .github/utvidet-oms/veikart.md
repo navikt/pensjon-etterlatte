@@ -59,7 +59,7 @@ Fase 5 (parkert) flytter mottaket til en task-kjede i innsendt-soeknad (B12). Se
 
 | Repo | Branch | PR | Innhold |
 |------|--------|----|---------|
-| pe | `forlenget-oms-vedlegg` | – | Single source of truth for dokumentasjonen etter B16: kartlegging, ny plan med vedlegg før prosessering, B16 og rydding i dev-databasen. Laget fra `main` 2026-12-10. Bare dokumentasjon. |
+| pe | `forlenget-oms-vedlegg` | – | Samler dokumentasjonen etter B16: kartlegging, PR-plan for vedlegg før prosessering og status for ryddingen av dev-databasen (6.13). Laget fra `main` 2026-12-10. Bare dokumentasjon. |
 | pe | `forlenget-oms-skjema-prosessering` | [#2633](https://github.com/navikt/pensjon-etterlatte/pull/2633) (utkast) | PR 0 med skjema og prosesseringsbibliotek (`ffc3b144`). Forkastet etter B16. Utvikleren lukker PR-en. |
 | pe | `utvidet-oms-mottak-prosessering` → `…-vedlegg-innsendt-soeknad` → `…-vedlegg-kobling` → `…-vedlegg-node-server` | – | Den stablede branchen. Parkert, og brukes som kilde for kode. Se [Hva er gjort](#hva-er-gjort-kartlagt-2026-12-10). Skal ikke deployes til dev etter at dev-databasen er ryddet (6.13). |
 | pe | `utvidet-oms-retry-per-type` | – | Oppdaterer veikart og prosesseringsplan for 5.0, 5.2, 5.3 og 5.11, samt status for PDF-malen. Lokale endringer, uten commit eller PR. |
@@ -80,6 +80,8 @@ Oppdater tabellen når en branch merges eller en ny startes.
 ### Hva er gjort (kartlagt 2026-12-10)
 
 Kartlagt fra `git log` og diffene på branchene 2026-12-10. «Deployet» betyr deployet til dev. Ingenting av dette er i prod.
+
+Utvikleren bekreftet 2026-12-10 at `main` ble deployet til dev, og at dev-databasen til `innsendt-soeknad` deretter ble ryddet (6.13).
 
 **Vedlegg (fase 6):**
 
@@ -115,7 +117,7 @@ Alle PR-er lages fra `main`. Kode fra stabelen hentes med `git checkout <commit>
 | B | 6.7 Node-server og ingress | pe | `c0fa07af` på `main` | – |
 | C | 6.12 Oppgaven viser alle dokumenter | sb | `TilleggsinformasjonOppgaveModal` | – |
 | D | 6.1 Kontrakt og 6.2 PDF-mal | felles | `VedleggReferanse`, `Dokumenttype`, feltet i `UtvidetOmstillingsstoenad` og «Dokumenter» i malen. Ny `common`-versjon. | Å14 |
-| E | 6.13 Rydde dev-databasen | – | SQL i [`vedlegg.md`](vedlegg.md#rydde-dev-databasen). Ingen kode. | – |
+| E | 6.13 Rydde dev-databasen (utført) | – | SQL i [`vedlegg.md`](vedlegg.md#rydde-dev-databasen). Ingen kode. | – |
 | F | 6.3 og 6.4 Bucket, ClamAV og vedleggsmodul | pe | Fra `e19e0a44` og `b6e632b8`, med `V10__vedlegg.sql` og uten prosessering | E |
 | G | 6.5 Kobling til søknaden | pe | Fra `0384b09e` uten mottaksflyt. Referansene i søknaden kontrolleres mot tabellen. | D, F |
 | H | 6.6 Journalføring i Gjenny | pe, sb | M2M-endepunkt og sletting etter `ARKIVERT` i pe. Henting og journalføring i sb. Nais-tilgang begge veier. | D, G, Å15 |
@@ -258,7 +260,7 @@ Bruker laster opp vedlegg i steg 6. Innsendt-soeknad skanner og lagrer i egen bu
 | 6.10 | Ende-til-ende i dev | alle | | ⏳ |
 | 6.11 | Prod: replikaer, manifest og toggle | pe | | ⏳ Prod for selve søknaden (4.2, Å9) må være avklart |
 | 6.12 | Gjenny: oppgaven viser alle dokumentene i journalposten | sb | | ⏳ `TilleggsinformasjonOppgaveModal` viser bare `dokumenter[0]`. Kan lages nå, uavhengig av resten. |
-| 6.13 | Rydde dev-databasen for V10–V13 fra stabelen | – | | ⏳ Må gjøres før F deployes. SQL i [`vedlegg.md`](vedlegg.md#rydde-dev-databasen). |
+| 6.13 | Rydde dev-databasen for V10–V13 fra stabelen | – | | ✅ Utført 2026-12-10, bekreftet av utvikleren. Stabelen skal ikke deployes til dev igjen. |
 
 ### Avhengigheter
 
@@ -290,6 +292,7 @@ Fase 6 er ikke avhengig av fase 5 (B16).
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
 
+- **2026-12-10**: 6.13 utført. Utvikleren deployet `main` til dev via GitHub Actions før den manuelle ryddingen av dev-databasen til `innsendt-soeknad`. Ingen kode ble endret.
 - **2026-12-10**: Vedlegg før prosessering (B16). Utvikleren vil ikke innføre prosessering og vedlegg samtidig. Vedleggene går gjennom dagens Kafka-løp, og Gjenny henter og journalfører dem. Fase 5 er parkert, og PR 0 (#2633) lukkes av utvikleren. Dokumentasjonen er samlet på `forlenget-oms-vedlegg` fra `main` med kartlegging av alle brancher og ny PR-plan. Dev-databasen må ryddes for V10–V13 (6.13). Ingen kode er endret.
 - **2026-12-10**: PR 0 laget på `forlenget-oms-skjema-prosessering` fra `main`, uten PR. Migreringene har samme blob-id som på stabelen. Kjørt lokalt: `:apps:innsendt-soeknad:build` (124 tester, inkludert nye `SkjemaMigreringTest`) og `checkLicense` med `--no-configuration-cache --no-parallel`, begge grønne. `SkjemaMigreringTest` kjører V1–V13 fra tom database på postgres:18, kjører V10–V13 over en database med V1–V9 og gamle rader, prøver triggeren og grants for `cloudsqliamuser`, og kjører Kafka-løpet til `ARKIVERT`. Nytt funn: `codeql.yml` trenger `READER_TOKEN`, og selvbetjening-backend deployes også ved merge. Ikke kontrollert: CI, sjekksummene i dev-databasen og kjøring i prod.
 - **2026-12-10**: Plan for PR 0: efterlatte-prosessering, CI-token, unntak i `checkLicense` og migreringene V10–V13 går til `main` uten funksjonalitet, før fase 5. Alle fire migreringene må med og være uendret, fordi Flyway ikke tillater eldre versjoner etter gcp-V12 og dev allerede har kjørt dem. Ingen kode er endret.
