@@ -4,7 +4,7 @@ Felles oversikt over hva som skal gjøres for søknaden om utvidet (forlenget) o
 
 **Vedlegg før prosessering (B16, 2026-12-10).** Det er to løp. Det ene er at bruker kan dokumentere utdanning eller tiltak ved å laste opp vedlegg som havner i Gjenny (fase 6). Det andre er nytt søknadsmottak med prosessering (fase 5). Vi tar dem hver for seg og vedleggene først, gjennom dagens Kafka-løp. Fase 5 er parkert. Koden ligger på branchene, men skal ikke merges før vedleggene er i prod.
 
-**Single source of truth:** Dokumentasjonen ligger på `main` og på pe-branchen `forlenget-oms-vedlegg` til den er merget. Dokumentasjonen på stabelbranchene (`utvidet-oms-*`) er utdatert.
+**Single source of truth:** Dokumentasjonen ligger på pe-branchen `forlenget-oms-vedlegg`. Branchen holdes i live og merges ikke (B17). Dokumentasjonen på `main` og på stabelbranchene (`utvidet-oms-*`) er utdatert.
 
 Agenten, dokumentasjonen og statusskriptet ligger i `pensjon-etterlatte`. Etter B12 eier innsendt-soeknad mottakskjeden, så fase 5 blir også dokumentert her. En eventuell senere flytting ved arbeid på behandlingsløpet (B7) vurderes separat. Gjennys domenekontekst og agenten `gjenny-ekspert` blir i saksbehandling.
 
@@ -24,7 +24,8 @@ Statusoversikt over branchene: `.github/scripts/utvidet-oms-status.sh [--fetch]`
 **Navn:** Søknaden skal hete «forlenget omstillingsstønad» (`forlenget-oms`) og ikke «utvidet». Apper, brancher, pakker, enumer og denne mappen beholder «utvidet» til det tas som en egen oppgave. Nye ting som er tungvinte å endre navn på senere, som Unleash-toggler, bruker «forlenget» fra 2026-12-09.
 
 ### Komme i gang
-- **I pensjon-etterlatte:** Start `copilot` og velg agenten `utvidet-oms` med `/agent`.
+- **I pensjon-etterlatte:** Start `copilot` fra en worktree av `forlenget-oms-vedlegg`, og velg agenten `utvidet-oms` med `/agent` (B17).
+- **Kodearbeid:** Lag kodebranchen fra `main` i en egen worktree, for eksempel `git worktree add ../pensjon-etterlatte-<navn> -b <branch> origin/main`, og legg den til med `/add-dir`. Dokumentasjonen skal ikke med i kode-PR-er.
 - **Arbeid i felles eller saksbehandling:** Start agenten fra `pensjon-etterlatte`, og kjør `/add-dir ../pensjon-etterlatte-felles` eller `/add-dir ../pensjon-etterlatte-saksbehandling` etter behov.
 - **Fase 5 (prosessering, parkert):** Legg i tillegg til `/add-dir ../efterlatte-prosessering` og `/add-dir ../efterlatte-verktoy`, og be agenten lese `prosessering.md`.
 - Si for eksempel «Hvor står vi?» eller «Ta neste arbeidspakke».
@@ -59,8 +60,8 @@ Fase 5 (parkert) flytter mottaket til en task-kjede i innsendt-soeknad (B12). Se
 
 | Repo | Branch | PR | Innhold |
 |------|--------|----|---------|
-| pe | `forlenget-oms-vedlegg` | – | Samler dokumentasjonen etter B16: kartlegging, PR-plan for vedlegg før prosessering og status for ryddingen av dev-databasen (6.13). Laget fra `main` 2026-12-10. Bare dokumentasjon. |
-| pe | `forlenget-oms-skjema-prosessering` | [#2633](https://github.com/navikt/pensjon-etterlatte/pull/2633) (utkast) | PR 0 med skjema og prosesseringsbibliotek (`ffc3b144`). Forkastet etter B16. Utvikleren lukker PR-en. |
+| pe | `forlenget-oms-vedlegg` | – (merges ikke) | Her ligger dokumentasjonen og agenten (B17). Holdes i live, merges ikke. Laget fra `main` 2026-12-10. Bare dokumentasjon. |
+| pe | `forlenget-oms-skjema-prosessering` | [#2633](https://github.com/navikt/pensjon-etterlatte/pull/2633) (lukket) | PR 0 med skjema og prosesseringsbibliotek (`ffc3b144`). Forkastet etter B16. PR-en er lukket uten merge. |
 | pe | `utvidet-oms-mottak-prosessering` → `…-vedlegg-innsendt-soeknad` → `…-vedlegg-kobling` → `…-vedlegg-node-server` | – | Den stablede branchen. Parkert, og brukes som kilde for kode. Se [Hva er gjort](#hva-er-gjort-kartlagt-2026-12-10). Skal ikke deployes til dev etter at dev-databasen er ryddet (6.13). |
 | pe | `utvidet-oms-retry-per-type` | – | Oppdaterer veikart og prosesseringsplan for 5.0, 5.2, 5.3 og 5.11, samt status for PDF-malen. Lokale endringer, uten commit eller PR. |
 | lib | `utvidet-oms-feilmelding-endringstid` | ikke kontrollert | Nav-31931, 5.2: siste feilmelding og endringstid på tasks. Committet og pushet 2026-11-10, inkludert merge med `main` (`14d4e3f`). Om PR-en er opprettet eller merget, er ikke bekreftet. Se 5.2. |
@@ -113,7 +114,7 @@ Alle PR-er lages fra `main`. Kode fra stabelen hentes med `git checkout <commit>
 
 | # | PR | Repo | Innhold | Avhenger av |
 |---|----|------|---------|-------------|
-| A | Dokumentasjon | pe | Denne branchen (`forlenget-oms-vedlegg`) | – |
+| A | Dokumentasjon (utgår) | pe | Dokumentasjonen bor på `forlenget-oms-vedlegg` og merges ikke (B17) | – |
 | B | 6.7 Node-server og ingress | pe | `c0fa07af` på `main` | – |
 | C | 6.12 Oppgaven viser alle dokumenter | sb | `TilleggsinformasjonOppgaveModal` | – |
 | D | 6.1 Kontrakt og 6.2 PDF-mal | felles | `VedleggReferanse`, `Dokumenttype`, feltet i `UtvidetOmstillingsstoenad` og «Dokumenter» i malen. Ny `common`-versjon. | Å14 |
@@ -292,6 +293,7 @@ Fase 6 er ikke avhengig av fase 5 (B16).
 
 Kort logg over milepæler. Nyeste øverst. Én linje per hendelse, med lenke til PR der det finnes.
 
+- **2026-12-10**: Dokumentasjonen bor på `forlenget-oms-vedlegg` og merges ikke (B17). PR A utgår. Agenten startes fra en worktree av branchen, og kodebrancher fra `main` legges til med `/add-dir`. #2633 er lukket.
 - **2026-12-10**: 6.13 utført. Utvikleren deployet `main` til dev via GitHub Actions før den manuelle ryddingen av dev-databasen til `innsendt-soeknad`. Ingen kode ble endret.
 - **2026-12-10**: Vedlegg før prosessering (B16). Utvikleren vil ikke innføre prosessering og vedlegg samtidig. Vedleggene går gjennom dagens Kafka-løp, og Gjenny henter og journalfører dem. Fase 5 er parkert, og PR 0 (#2633) lukkes av utvikleren. Dokumentasjonen er samlet på `forlenget-oms-vedlegg` fra `main` med kartlegging av alle brancher og ny PR-plan. Dev-databasen må ryddes for V10–V13 (6.13). Ingen kode er endret.
 - **2026-12-10**: PR 0 laget på `forlenget-oms-skjema-prosessering` fra `main`, uten PR. Migreringene har samme blob-id som på stabelen. Kjørt lokalt: `:apps:innsendt-soeknad:build` (124 tester, inkludert nye `SkjemaMigreringTest`) og `checkLicense` med `--no-configuration-cache --no-parallel`, begge grønne. `SkjemaMigreringTest` kjører V1–V13 fra tom database på postgres:18, kjører V10–V13 over en database med V1–V9 og gamle rader, prøver triggeren og grants for `cloudsqliamuser`, og kjører Kafka-løpet til `ARKIVERT`. Nytt funn: `codeql.yml` trenger `READER_TOKEN`, og selvbetjening-backend deployes også ved merge. Ikke kontrollert: CI, sjekksummene i dev-databasen og kjøring i prod.

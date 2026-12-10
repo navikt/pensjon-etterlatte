@@ -56,7 +56,7 @@ Plasseringen er erstattet av B7 fra 2026-10-21. Favro er fortsatt fasit for stat
 
 ### B7 – Agent og dokumentasjon følger repoet vi jobber i
 
-B12 presiserer at mottaksarbeidet i fase 5 blir i pensjon-etterlatte. En eventuell senere flytting ved arbeid på selve behandlingsløpet vurderes separat.
+B17 erstatter fra 2026-12-10 regelen om at dokumentasjonen går til `main`. Den ligger nå på branchen `forlenget-oms-vedlegg`. B12 presiserer at mottaksarbeidet i fase 5 blir i pensjon-etterlatte. En eventuell senere flytting ved arbeid på selve behandlingsløpet vurderes separat.
 
 - **Beslutning:** Agenten `utvidet-oms`, veikartet, beslutningene, spesifikasjonen og statusskriptet ligger i `pensjon-etterlatte/.github/` mens vi bygger søknaden. Når arbeidet går over til behandlingsløpet i Gjenny, flyttes de samlet tilbake til `pensjon-etterlatte-saksbehandling`.
 - **Hvorfor:** Agenten og dokumentasjonen skal ligge i repoet der det aktive arbeidet skjer, ikke kreve at vi starter i saksbehandling for å jobbe med søknaden.
@@ -139,6 +139,12 @@ Payload-regelen beholdes i B12. Søknadsinnholdet blir i `innsendt-soeknad`, ikk
 - **Konsekvens:** Fase 5 og PR 0 (#2633) parkeres. Vedleggsmodulen bygges fra `main` med egen migrering (`V10__vedlegg.sql`), uten mottaksflyt og uten efterlatte-prosessering. Dev-databasen må ryddes for V10–V13 fra stabelen (6.13). Innsendt-soeknad får et M2M-endepunkt bare for `etterlatte-behandling-kafka`, med Nais-tilgang begge veier. Togglen for vedlegg må ikke slås på i et miljø før behandling-kafka med støtte for vedlegg er deployet der. Når fase 5 tas opp igjen, må T2 lese vedleggene fra bucketen selv eller beholde hentingen i Gjenny. Det avgjøres da.
 - **Status:** Bare dokumentert, på pe `forlenget-oms-vedlegg`. Ingen kode er endret.
 - **Avklart:** 2026-12-10, utvikleren (vedlegg først, Gjenny henter, lukker #2633)
+
+### B17 – Dokumentasjonen bor på branchen `forlenget-oms-vedlegg`
+- **Beslutning:** Agenten, veikartet, beslutningene, spesifikasjonen og de tekniske planene vedlikeholdes på pe-branchen `forlenget-oms-vedlegg`. Branchen holdes i live og merges ikke til `main`. Agenten startes alltid fra en worktree av denne branchen. Kodebrancher lages fra `main` i egne worktrees og legges til med `/add-dir`.
+- **Hvorfor:** Utvikleren vil ikke ha dokumentasjons-PR-er til `main` for hver endring i planen.
+- **Konsekvens:** Erstatter delen av B7 som sier at dokumentasjonen går til `main` via PR. Dokumentasjonen på `main` er fra før B16 og er utdatert. Kode-PR-er skal ikke ha med dokumentasjonen. PR A i PR-planen utgår. Hvis en agent startes fra `main` eller en kodebranch, leser den den gamle planen.
+- **Avklart:** 2026-12-10, utvikleren
 
 ---
 

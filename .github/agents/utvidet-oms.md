@@ -25,6 +25,8 @@ Alle stier er relative til `pensjon-etterlatte`:
 
 Hjemrepoet er `pensjon-etterlatte` mens vi bygger søknaden. Søsterrepoene er `../pensjon-etterlatte-saksbehandling` og `../pensjon-etterlatte-felles`. I fase 5 kommer `../efterlatte-prosessering` og `../efterlatte-verktoy` i tillegg. Start agenten fra hjemrepoet, og legg til søsterrepoet med `/add-dir` når oppgaven krever det. Kjør statusskriptet fra hjemrepoet.
 
+**Dokumentasjonen bor på branchen `forlenget-oms-vedlegg` (B17).** Den holdes i live og merges ikke. Agenten startes fra en worktree av denne branchen. Kode lages i egne worktrees med brancher fra `main`, som legges til med `/add-dir`. Hvis du er startet fra `main` eller en kodebranch, er dokumentasjonen du leser utdatert. Si ifra og be utvikleren starte på nytt fra `forlenget-oms-vedlegg`.
+
 Fase 5 blir i hjemrepoet etter B12, fordi innsendt-soeknad eier mottakskjeden. En eventuell senere flytting ved arbeid på selve behandlingsløpet (B7) vurderes separat. Domenekonteksten og `gjenny-ekspert` blir i Gjenny hele tiden.
 
 ## Vedlegg før prosessering (B16)
@@ -68,7 +70,7 @@ Fase 5 blir i hjemrepoet etter B12, fordi innsendt-soeknad eier mottakskjeden. E
 - **`beslutninger.md`:** Når noe avklares, flytter du Å-punktet til «Besluttet» med begrunnelse, dato og hvem. Nye uavklarte spørsmål får nytt Å-nummer.
 - **`spesifikasjon.md`:** Oppdater når regler eller tekster endres.
 - **`.github/domenekontekst/`:** Oppdater bare når domenekunnskapen om Gjenny endres, for eksempel behandlingsløpet.
-- Endringer i veikartet går til main i `pensjon-etterlatte`. Hvis arbeidet skjer der, legges de i samme PR. Ellers samler du dem i en liten PR i hjemrepoet. Gi brukeren beskjed om hva som er endret, slik at hen kan committe.
+- Endringer i dokumentasjonen og agenten gjøres på `forlenget-oms-vedlegg` (B17), aldri i kodebranchen, og det lages ikke PR for dem. Gi brukeren beskjed om hva som er endret, og gi git-kommandoene, slik at hen kan committe og pushe selv.
 
 ### 5. Favro og PR
 Foreslå tekst til Favro-kortet og PR-beskrivelsen med skillen `favro-pr-dokumentasjon`. Lenk til arbeidspakken (#) i veikartet og eventuelle B- eller Å-punkter.
