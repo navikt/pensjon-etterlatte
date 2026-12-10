@@ -44,7 +44,19 @@ Valgene er samlet i `VedleggGrenser` og `Dokumenttype` i innsendt-soeknad, så d
 | Å17 | 10 MB per fil, 10 filer og 30 MB totalt per søknad, 50 sider, 40 megapiksler per bilde, 30 opplastinger per kladd, 2 samtidige filer per pod og ClamAV-timeout på 95 sekunder |
 | Å18 | `lifecycleCondition.age: 30` som i planen. `daysSinceCustomTime` vurderes i 6.6. |
 
-### Implementasjonsstatus 6.3 og 6.4 (2026-12-09)
+### Implementasjonsstatus 6.3 og 6.4, PR F (2026-12-10)
+
+På pe `forlenget-oms-vedlegg-modul` fra `main` (`5020338d`). Lokale endringer, uten commit, PR eller deploy.
+
+- **6.3:** `.nais/dev.yaml` har bucket `etterlatte-innsendt-soeknad-vedlegg-dev` (`publicAccessPrevention`, `cascadingDelete: false`, livssyklus 30 dager, ingen `retentionPeriodDays`), `VEDLEGG_BUCKET`, `CLAMAV_URL`, secret `my-application-unleash-api-token`, outbound til `clamav.nais-system` og `etterlatte-unleash-api.nav.cloud.nais.io`, og minne 512Mi/1Gi. Ingenting fra fase 5. Prod er ikke endret.
+- **6.4:** Koden i `vedlegg/` er hentet uendret fra `e19e0a44`, bortsett fra `VedleggKonfig`. Migreringen heter `V10__vedlegg.sql` (V9 ligger i `db/gcp`). `VedleggKonfig.fraEnv` gir `null` uten `VEDLEGG_BUCKET`. Med bucket kreves `CLAMAV_URL` og Unleash-variablene. Togglen `pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg` styrer bare opplastingen og er av som standard. `SoeknadDao` har fått `iTransaksjon` og `finnKladd(…, forOppdatering)`, og `apiModule` tar autentiseringen som parameter.
+- **Ikke med:** kobling til søknaden (6.5, PR G), M2M-endepunkt og sletting etter `ARKIVERT` (PR H), `VedleggOppryddingJobb` og EXIF-orientering. Vedleggene blir derfor ikke med søknaden, og `DELETE /api/vedlegg` markerer bare `SKAL_SLETTES`. Ingenting slettes fra bucketen av appen. Det gjør livssyklusregelen etter 30 dager.
+- **Lokalt:** `runLokalt` (`LokalVedlegg.kt`) har Postgres i Testcontainers, fake ClamAV som finner EICAR og kan feile med `/lokal/feil/clamav`, lager i minnet og usignerte innbyggertokens. Prøvd manuelt 2026-12-10 med PNG, EICAR forkledd som PDF, tekstfil, annen kilde, sletting, ClamAV nede og toggle av.
+- **Tester:** innsendt-soeknad 145, 25 av dem for vedlegg. `:apps:innsendt-soeknad:build` er grønn. `main` har ingen `ktlintCheck`- eller `checkLicense`-task, så ktlint ble kjørt med CLI-en på de endrede filene.
+
+Det som gjenstår før 6.10, står under stabelstatusen nedenfor og gjelder fortsatt.
+
+### Implementasjonsstatus 6.3 og 6.4 på stabelen (2026-12-09, historikk)
 
 > Statusen under gjelder den parkerte stabelen, som bygger på prosessering. Den skal ikke merges som den er. Hva som kan gjenbrukes, står i [Arbeidspakker](#arbeidspakker-fase-6).
 
@@ -260,7 +272,7 @@ Om innsendt-soeknad som mottaksapp: Filhåndtering gir appen mer brukertrafikk, 
 - `lifecycleCondition.age: 30` er et sikkerhetsnett for objekter appen ikke har slettet. Regelen gjelder alle objekter, også innsendte vedlegg i et mottak som har stått stille i 30 dager. Derfor trengs alarmen i [Observerbarhet](#observerbarhet) (Å18).
 - Objektnavnet er `vedlegg/{uuid}`. Det inneholder ikke fnr, søknads-id eller filnavn.
 
-### Tabell (V13)
+### Tabell (V10)
 
 ```sql
 CREATE TABLE vedlegg (
@@ -281,7 +293,7 @@ CREATE INDEX vedlegg_soeknad_idx ON vedlegg (soeknad_id);
 CREATE INDEX vedlegg_skal_slettes_idx ON vedlegg (skal_slettes) WHERE status = 'SKAL_SLETTES';
 ```
 
-`id` er både vedleggs-id og objektnavn. V12 ligger i `db/gcp`, så neste ledige nummer er V13. `cloudsqliamuser` får ikke lesetilgang, fordi filnavn kan inneholde personopplysninger. `V2` gir bare tilgang til tabellene som fantes da.
+`id` er både vedleggs-id og objektnavn. Den heter `V10__vedlegg.sql` på `main`, fordi V9 ligger i `db/gcp` (B16). På stabelen het den V13. `cloudsqliamuser` får ikke lesetilgang, fordi filnavn kan inneholde personopplysninger. `V2` gir bare tilgang til tabellene som fantes da.
 
 Rekkefølgen ved opplasting er objekt først, deretter rad. Feiler raden, blir objektet liggende uten rad til livssyklusregelen tar det. Det er bedre enn en rad som peker på et objekt som ikke finnes.
 
