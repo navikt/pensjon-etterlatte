@@ -26,7 +26,7 @@
                 "etternavn": { "spoersmaal": "Samboers etternavn", "svar": "KØYESENG" },
                 "foedselsnummer": { "spoersmaal": "Samboers fødselsnummer", "svar": "13848599411" },
                 "fellesBarnEllertidligereGift": {
-                    "spoersmaal": "Har eller har dere hatt felles barn, eller har dere tidligere vært gift?",
+                    "spoersmaal": "Har dere eller har dere hatt felles barn, eller har dere tidligere vært gift?",
                     "svar": { "verdi": "NEI", "innhold": "Nei" }
                 }
             }

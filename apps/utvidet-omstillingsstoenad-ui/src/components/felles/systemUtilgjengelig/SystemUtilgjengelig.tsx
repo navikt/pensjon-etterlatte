@@ -57,10 +57,10 @@ export default function SystemUtilgjengelig() {
                     {t('systemUtilgjengelig.tittel.engelsk')}
                 </Heading>
                 <BodyShort>
-                    {t('systemUtilgjengelig.beskrivelse.engelsk.del1')}
+                    {t('systemUtilgjengelig.beskrivelse.engelsk.del1')}{' '}
                     <Link href={'/utvidet-omstillingsstonad/soknad'} inlineText>
                         {t('systemUtilgjengelig.beskrivelse.engelsk.tryAgain')}
-                    </Link>
+                    </Link>{' '}
                     {t('systemUtilgjengelig.beskrivelse.engelsk.del2')}
                 </BodyShort>
             </Box>

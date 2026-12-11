@@ -596,8 +596,13 @@ describe('Inntektssteget', () => {
                 .length
         ).toBe(2)
         expect(
-            screen.getAllByText(i18n.t('inntektenDin.felles.naeringsinntekterDuSkalFylleUt.innhold.l1')).length
-        ).toBe(2)
+            screen
+                .getAllByRole('listitem')
+                .filter(
+                    (item) =>
+                        item.textContent === i18n.t('inntektenDin.felles.naeringsinntekterDuSkalFylleUt.innhold.l1')
+                )
+        ).toHaveLength(2)
     })
 
     it.each(['nb', 'nn', 'en'])('viser oppdaterte tegntellere i begge beskrivelsesfeltene på %s', async (spraak) => {

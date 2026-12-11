@@ -1,12 +1,16 @@
-import { Alert, BodyLong, BodyShort, Box, Button, Heading, HStack, Link } from '@navikt/ds-react'
+import { CheckmarkCircleIcon, InformationSquareIcon } from '@navikt/aksel-icons'
+import { BodyLong, Box, Button, Heading, HStack, InfoCard, Link, LinkCard, List, VStack } from '@navikt/ds-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 import { useSoknadContext } from '../../context/soknad/SoknadContext'
 import { ActionTypes } from '../../context/soknad/soknad'
 
 const SoknadKvittering = () => {
     const { t } = useTranslation()
     const { dispatch } = useSoknadContext()
+    const [searchParams] = useSearchParams()
+    const harUtdanning = searchParams.get('utdanning') === 'true'
 
     useEffect(() => {
         dispatch({ type: ActionTypes.TILBAKESTILL })
@@ -19,82 +23,110 @@ const SoknadKvittering = () => {
 
     return (
         <>
-            <Heading className={'center'} size={'medium'} spacing={true}>
-                {t('soeknadKvittering.tittel')}
-            </Heading>
-            <Box marginBlock="space-0 space-48">
-                <Alert variant={'success'}>{t('soeknadKvittering.mottatt')}</Alert>
+            <Box marginBlock="space-0 space-32">
+                <Heading level="2" size="medium">
+                    {t('soeknadKvittering.tittel')}
+                </Heading>
+            </Box>
+            <Box marginBlock="space-0 space-32">
+                <InfoCard data-color="success" as="section" aria-labelledby="soeknad-sendt-tittel">
+                    <InfoCard.Header icon={<CheckmarkCircleIcon aria-hidden />}>
+                        <InfoCard.Title as="h3" id="soeknad-sendt-tittel">
+                            {t('soeknadKvittering.bekreftelse.tittel')}
+                        </InfoCard.Title>
+                    </InfoCard.Header>
+                    <InfoCard.Content>
+                        <BodyLong>{t('soeknadKvittering.mottatt')}</BodyLong>
+                    </InfoCard.Content>
+                </InfoCard>
             </Box>
             <Box marginBlock="space-0 space-48">
-                <Heading size={'small'}>{t('soeknadKvittering.seSaken.tittel')}</Heading>
+                <Heading level="3" size="small" spacing>
+                    {t('soeknadKvittering.seSaken.tittel')}
+                </Heading>
 
                 <BodyLong>
                     {t('soeknadKvittering.seSaken.informasjon.innhold1')}{' '}
-                    <Link href={t('soeknadKvittering.seSaken.informasjon.lenkeMittNAV.href')}>
+                    <Link href={t('soeknadKvittering.seSaken.informasjon.lenkeMittNAV.href')} inlineText>
                         {t('soeknadKvittering.seSaken.informasjon.lenkeMittNAV.tekst')}
                     </Link>{' '}
                     {t('soeknadKvittering.seSaken.informasjon.innhold2')}{' '}
-                    <Link href={t('soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.href')}>
+                    <Link href={t('soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.href')} inlineText>
                         {t('soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.tekst')}
                     </Link>
                 </BodyLong>
             </Box>
-            <Box marginBlock="space-0 space-48">
-                <Alert variant={'info'}>
-                    <Heading size={'small'}>{t('soeknadKvittering.endring.tittel')}</Heading>
-
-                    <BodyLong>{t('soeknadKvittering.endring.informasjon')}</BodyLong>
-
-                    <ul>
-                        <li>
-                            <BodyShort>{t('soeknadKvittering.endring.endringsListe.sivilstatus')}</BodyShort>
-                        </li>
-                        <li>
-                            <BodyShort>{t('soeknadKvittering.endring.endringsListe.inntekt')}</BodyShort>
-                        </li>
-                        <li>
-                            <BodyShort>{t('soeknadKvittering.endring.endringsListe.bosted')}</BodyShort>
-                        </li>
-                    </ul>
+            {harUtdanning && (
+                <Box as="section" aria-labelledby="dokumentasjon-utdanning-tittel" marginBlock="space-0 space-48">
+                    <Heading level="3" size="small" spacing id="dokumentasjon-utdanning-tittel">
+                        {t('soeknadKvittering.dokumentasjon.tittel')}
+                    </Heading>
+                    <BodyLong>{t('soeknadKvittering.dokumentasjon.ingress')}</BodyLong>
+                    <List>
+                        <List.Item>{t('forside.foerDuSoeker.innhold.li1')}</List.Item>
+                        <List.Item>{t('forside.foerDuSoeker.innhold.li2')}</List.Item>
+                        <List.Item>{t('forside.foerDuSoeker.innhold.li3')}</List.Item>
+                        <List.Item>{t('forside.foerDuSoeker.innhold.li4')}</List.Item>
+                    </List>
+                    <BodyLong spacing>{t('forside.foerDuSoeker.innhold.del2')}</BodyLong>
                     <BodyLong>
-                        {t('soeknadKvittering.endring.rettigheter.informasjon')}&nbsp;
-                        <Link href={t('soeknadKvittering.endring.rettigheter.lenke.href')}>
-                            {t('soeknadKvittering.endring.rettigheter.lenke.tekst')}
-                        </Link>
+                        {t('soeknadKvittering.dokumentasjon.ettersending.foer')}{' '}
+                        <Link href={t('forside.harSoektOms.innhold.li2.lenke.href')} inlineText>
+                            {t('soeknadKvittering.dokumentasjon.ettersending.lenke')}
+                        </Link>{' '}
+                        {t('soeknadKvittering.dokumentasjon.ettersending.etter')}
                     </BodyLong>
-                </Alert>
+                </Box>
+            )}
+            <Box as="section" aria-labelledby="andre-stoenader-tittel" marginBlock="space-0 space-32">
+                <Heading level="3" size="small" spacing id="andre-stoenader-tittel">
+                    {t('soeknadKvittering.andreStoenader.tittel')}
+                </Heading>
+                <BodyLong spacing>{t('soeknadKvittering.andreStoenader.informasjon')}</BodyLong>
+                <VStack gap="space-16">
+                    <LinkCard>
+                        <LinkCard.Title as="h4">
+                            <LinkCard.Anchor href={t('soeknadKvittering.andreStoenader.stoenadListe.skolepenger.href')}>
+                                {t('soeknadKvittering.andreStoenader.stoenadListe.skolepenger.tekst')}
+                            </LinkCard.Anchor>
+                        </LinkCard.Title>
+                        <LinkCard.Description>
+                            {t('soeknadKvittering.andreStoenader.stoenadListe.skolepenger.beskrivelse')}
+                        </LinkCard.Description>
+                    </LinkCard>
+                    <LinkCard>
+                        <LinkCard.Title as="h4">
+                            <LinkCard.Anchor href={t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.href')}>
+                                {t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst')}
+                            </LinkCard.Anchor>
+                        </LinkCard.Title>
+                        <LinkCard.Description>
+                            {t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.beskrivelse')}
+                        </LinkCard.Description>
+                    </LinkCard>
+                </VStack>
             </Box>
-            <Box marginBlock="space-0 space-48">
-                <Heading size={'small'}>{t('soeknadKvittering.andreStoenader.tittel')}</Heading>
-
-                <BodyLong>{t('soeknadKvittering.andreStoenader.informasjon')}</BodyLong>
-
-                <ul>
-                    <li>
-                        <BodyShort>{t('soeknadKvittering.andreStoenader.stoenadListe.skolepenger.tekst')}</BodyShort>
-                    </li>
-                    <li>
-                        <BodyShort>{t('soeknadKvittering.andreStoenader.stoenadListe.barnetilsyn.tekst')}</BodyShort>
-                    </li>
-                    <li>
-                        <BodyShort>{t('soeknadKvittering.andreStoenader.stoenadListe.barnetrygd.tekst')}</BodyShort>
-                    </li>
-                </ul>
-
-                <BodyShort spacing={true}>
-                    {t('soeknadKvittering.andreStoenader.andreInformasjon')}
-                    <Link href={t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.href')}>
-                        {t('soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst')}
-                    </Link>
-                </BodyShort>
+            <Box marginBlock="space-0 space-32">
+                <InfoCard data-color="info" as="section" aria-labelledby="meld-fra-om-endringer-tittel">
+                    <InfoCard.Header icon={<InformationSquareIcon aria-hidden />}>
+                        <InfoCard.Title as="h3" id="meld-fra-om-endringer-tittel">
+                            {t('soeknadKvittering.endring.tittel')}
+                        </InfoCard.Title>
+                    </InfoCard.Header>
+                    <InfoCard.Content>
+                        <BodyLong>
+                            {t('soeknadKvittering.endring.informasjon')}{' '}
+                            {t('soeknadKvittering.endring.rettigheter.informasjon')}{' '}
+                            <Link href={t('soeknadKvittering.endring.rettigheter.lenke.href')} inlineText>
+                                {t('soeknadKvittering.endring.rettigheter.lenke.tekst')}
+                            </Link>
+                        </BodyLong>
+                    </InfoCard.Content>
+                </InfoCard>
             </Box>
             <HStack marginBlock="space-0 space-72" justify="center">
-                <Button
-                    variant={'secondary'}
-                    type={'button'}
-                    onClick={() => (window.location.href = 'https://www.nav.no/omstillingsstonad')}
-                >
-                    {t('soeknadKvittering.spoersmaal.knapp')}
+                <Button as="a" variant="secondary" href={t('soeknadKvittering.seSaken.informasjon.lenkeMittNAV.href')}>
+                    {t('soeknadKvittering.gaaTilMittNav')}
                 </Button>
             </HStack>
         </>

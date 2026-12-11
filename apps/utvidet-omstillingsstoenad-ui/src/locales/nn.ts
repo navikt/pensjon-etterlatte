@@ -1,5 +1,5 @@
 export default {
-    'inntekt.utlandBeskrivelse': 'Inntektene skal oppgivast i norske kroner.',
+    'inntekt.utlandBeskrivelse': 'Oppgi inntektene i norske kroner.',
     'inntekt.innevaerendeAar.tittel': 'Forventa inntekt i år',
     'inntekt.nesteAar.tittel': 'Forventa inntekt neste år',
     'inntekt.nesteAar.ingress':
@@ -101,7 +101,7 @@ export default {
     'utdanningOgTiltak.advarsel.tittel': 'Ikkje rett til omstillingsstønad',
     'utdanningOgTiltak.advarsel.studieprosent': 'Du må studere minst 50 prosent for å ha rett til omstillingsstønad.',
     'utdanningOgTiltak.advarsel.ingen':
-        'Du må ta utdanning eller delta i arbeidsretta tiltak for å få utvida omstillingsstønad. Du kan framleis søkje, men det kan hende søknaden blir avslått.',
+        'Du må ta utdanning eller delta i arbeidsretta tiltak for å få forlenga omstillingsstønad. Du kan framleis søkje, men det kan hende søknaden blir avslått.',
     'utdanningOgTiltak.guidepanel':
         'Vi spør om dette fordi ein må delta i arbeidsretta tiltak eller studere minst 50 % for å få forlenga omstillingsstønad.',
     'situasjonenDin.feil.nySivilstand': 'Du må svare på om du har ny sambuar eller har gifta deg på nytt.',
@@ -129,7 +129,7 @@ export default {
     'kontrakt.samboerFoedselsnummer': 'Fødselsnummeret til sambuaren',
     'kontrakt.samboerFoedselsdato': 'Fødselsdatoen til sambuaren',
     'kontrakt.nySivilstand': 'Har du ny sambuar eller gifta deg på nytt?',
-    'kontrakt.fellesBarnEllertidligereGift': 'Har eller har de hatt felles barn, eller har de tidlegare vore gifte?',
+    'kontrakt.fellesBarnEllertidligereGift': 'Har de eller har de hatt felles barn, eller har de tidlegare vore gifte?',
     'kontrakt.NY_SAMBOER': 'Eg har ny sambuar',
     'kontrakt.GIFTET_PAA_NYTT': 'Eg har gifta meg på nytt',
     'kontrakt.INGEN_AV_DELENE': 'Ingen av delane',
@@ -144,7 +144,7 @@ export default {
     'kontrakt.studieform': 'Studerer du på heiltid eller deltid?',
     'kontrakt.studieprosent': 'Kva er studieprosenten din?',
     'kontrakt.tiltak': 'Kva arbeidsretta tiltak deltek du i?',
-    'kontrakt.omfang': 'Gjennomfører du tiltaka på heiltid eller deltid?',
+    'kontrakt.omfang': 'Gjennomfører du tiltaket på heiltid eller deltid?',
     'kontrakt.aktivitetsplan': 'Har du ein aktivitetsplan i samarbeid med Nav?',
     'kontrakt.HELTID': 'Heiltid',
     'kontrakt.DELTID': 'Deltid',
@@ -157,7 +157,7 @@ export default {
     'kontrakt.andreInntekter': 'Har du andre inntekter?',
     'kontrakt.andreInntekterNesteAar': 'Kjem du til å ha andre inntekter?',
     'kontrakt.sumAndreInntekter': 'Sum andre inntekter',
-    'kontrakt.andreInntekterBeskrivelse': 'Kva slags inntekter?',
+    'kontrakt.andreInntekterBeskrivelse': 'Kva slags inntekter er det?',
     'kontrakt.paavirkeInntekt': 'Er det noko du veit om i dag som kan påverke inntekta di framover?',
     'kontrakt.grunnTilPaavirkelseAvInntekt': 'Kva er grunnen til at inntekta di endrar seg?',
     'kontrakt.endringBeskrivelse': 'Beskriv endringa',
@@ -194,7 +194,7 @@ export default {
     'personopplysninger.sivilstatus.GJENLEVENDE_PARTNER': 'Attlevande partnar',
     'skjema.situasjonenDin': 'Situasjonen din i dag',
     'skjema.utdanningOgTiltak': 'Utdanning og tiltak',
-    'skjema.inntekt': 'Inntekt',
+    'skjema.inntekt': 'Inntekta di',
     'skjema.dokumentasjon': 'Dokumentasjon',
     'skjema.oppsummering': 'Oppsummering',
     'skjema.steg': 'Steg {{aktivt}} av {{antall}}',
@@ -222,15 +222,15 @@ export default {
     'forside.ingress.tittel': 'Hei, {{navn}}!',
     'forside.ingress.del1':
         'Omstillingsstønad sikrar deg inntekt dersom du mistar ektefelle, partnar eller sambuar du har felles barn med. Du kan få stønad i inntil 3 år etter dødsfallet. Stønaden kan forlengjast med inntil 2 år dersom du tek utdanning som er nødvendig og føremålstenleg, eller har behov for tiltak for å kome i jobb. For å få forlenga stønaden, må periodane vere samanhengande.',
-    'forside.ingress.del2.del1': 'For informasjon om stønaden, kan du ',
+    'forside.ingress.del2.del1': 'For informasjon om stønaden, kan du',
     'forside.ingress.del2.lenke.tekst': 'lese meir om omstillingsstønad',
     'forside.ingress.del2.lenke.href': 'https://www.nav.no/omstillingsstonad',
-    'forside.ingress.del2.del2': ' (opnast i ny fane).',
+    'forside.ingress.del2.del2': '(opnast i ny fane).',
     'forside.startSoeknad': 'Start søknad',
     'forside.samtykke.feil': 'Du må stadfeste/huke av for at du skal svare så godt du kan på spørsmåla.',
     'forside.omYtelsene.innhold.del1':
         'Søknaden gjeld forlenging av omstillingsstønad for deg som tek eller skal ta utdanning, eller deltek i eller skal delta i arbeidsretta tiltak. Du må allereie ha omstillingsstønad for å kunne søkje.',
-    'forside.omYtelsene.innhold.del2.del1': 'Dersom du ikkje har omstillingsstønad frå før, kan du ',
+    'forside.omYtelsene.innhold.del2.del1': 'Dersom du ikkje har omstillingsstønad frå før, kan du',
     'forside.omYtelsene.innhold.del2.lenke.href': 'https://www.nav.no/start/soknad-omstillingsstonad',
     'forside.omYtelsene.innhold.del2.lenke.tekst': 'søkje om omstillingsstønad',
     'forside.omYtelsene.innhold.del2.del2': '.',
@@ -269,7 +269,7 @@ export default {
         'I tillegg må vi vite i kva periodar avdøde har budd og/eller arbeidd i utlandet, og om avdøde har hatt pensjonsutbetaling frå dette landet. Viss du er usikker på datoar eller beløp, fyller du ut så godt du kan.',
     'forside.klartFoerSoeknad.arbeidsinntekt.tittel': 'Di arbeidsinntekt',
     'forside.klartFoerSoeknad.arbeidsinntekt.innhold':
-        'For at vi skal kunne rekne ut rett omstillingsstønad, treng vi informasjon om arbeidsinntekta di. Viss du er fødd før 1964, treng vi informasjon om inntekta du hadde året før den avdøde gjekk bort. Oppgi brutto inntekt, det vil seie inntekt før skatt. Du finn brutto inntekt på lønsslippen din.\n',
+        'For at vi skal kunne rekne ut rett omstillingsstønad, treng vi informasjon om arbeidsinntekta di. Viss du er fødd før 1964, treng vi informasjon om inntekta du hadde året før den avdøde gjekk bort. Oppgi brutto inntekt, det vil seie inntekt før skatt. Du finn brutto inntekt på lønsslippen din.',
     'forside.informasjonViHenterOmDeg.tittel': 'Informasjonen vi hentar om deg',
     'forside.omSoeknaden.personvern': 'Behandling av personopplysningar i søknaden',
     'forside.slikBehandlerVi.tittel': 'Korleis vi behandlar personopplysningar',
@@ -282,7 +282,9 @@ export default {
     'forside.innsamlingAvInfo.innholdListe.li3': 'betale ut ytinga',
     'forside.uthentingAvInfo.tittel': 'Vi henter informasjonen vi trenger',
     'forside.uthentingAvInfo.innhold':
-        'For å behandle søknaden din hentar vi inn opplysningar om deg som søkjer, og tredjepersonar som er relevante for søknaden din. Relevante tredjepersonar kan vere barn du har omsorg for, ny ektefelle eller sambuar, eller ein verje som har rett til å representere deg overfor Nav. \n\n I tillegg til informasjonen du gir oss gjennom søknadsdialogen, kan vi hente inn følgjande:\n',
+        'For å behandle søknaden din hentar vi inn opplysningar om deg som søkjer, og tredjepersonar som er relevante for søknaden din. Relevante tredjepersonar kan vere barn du har omsorg for, ny ektefelle eller sambuar, eller ein verje som har rett til å representere deg overfor Nav.',
+    'forside.uthentingAvInfo.innholdListe.ingress':
+        'I tillegg til informasjonen du gir oss gjennom søknadsdialogen, kan vi hente inn følgjande:',
     'forside.uthentingAvInfo.innholdListe.li1':
         'personopplysningar frå Folkeregisteret (personnummer, adresse, statsborgarskap, sivilstand)',
     'forside.uthentingAvInfo.innholdListe.li2':
@@ -313,9 +315,9 @@ export default {
     'forside.automatiskbehandling.innhold1':
         'Stort sett all behandling av personopplysningar i samband med omstillingsstønad blir gjort manuelt. Det vil seie at det er ein saksbehandlar som ser på og behandlar saka di.',
     'forside.automatiskbehandling.innhold2.del1':
-        'I visse tilfelle vil saka bli behandla automatisk. Ved ei fortløpande yting der ',
+        'I visse tilfelle vil saka bli behandla automatisk. Ved ei fortløpande yting der',
     'forside.automatiskbehandling.innhold2.del2':
-        ' blir nytta som utrekningsgrunnlag (t.d. omstillingsstønad), vil systemet automatisk endre utbetalinga di ut frå endringar i grunnbeløpet. Dette for å sikre at utbetalinga av ytingar går effektivt.',
+        'blir nytta som utrekningsgrunnlag (t.d. omstillingsstønad), vil systemet automatisk endre utbetalinga di ut frå endringar i grunnbeløpet. Dette for å sikre at utbetalinga av ytingar går effektivt.',
     'forside.automatiskbehandling.innhold2.lenke.tekst': 'grunnbeløpet i folketrygda',
     'forside.automatiskbehandling.innhold2.lenke.href': 'https://www.nav.no/grunnbelopet',
     'forside.automatiskbehandling.innhold3':
@@ -333,8 +335,7 @@ export default {
     'forside.personvern.lenke.href': 'https://www.nav.no/personvern',
     'forside.personvern.lenke.tekst': 'Arbeids- og velferdsetatens personvernerklæring',
     'forside.personvern.innhold2': '(blir opna i ny fane).',
-    'forside.samtykke.innhold.del1':
-        'Det er viktig at du gir oss riktige opplysingar slik at vi kan behandle saka di. ',
+    'forside.samtykke.innhold.del1': 'Det er viktig at du gir oss riktige opplysingar slik at vi kan behandle saka di.',
     'forside.samtykke.lenke.tekst': 'Les meir om kvifor det er viktig å gi riktige opplysingar',
     'forside.samtykke.lenke.href': 'https://www.nav.no/endringer',
     'forside.samtykke.bekreftelse': 'Eg vil svare så godt eg kan på spørsmåla i søknaden.',
@@ -347,44 +348,46 @@ export default {
     'forside.harSoektOms.innhold.li2.lenke.tekst': 'ettersende dokumentasjon',
     'forside.harSoektOms.innhold.li3.lenke.href': 'https://www.nav.no/omstillingsstonad#melde',
     'forside.harSoektOms.innhold.li3.lenke.tekst': 'melde frå om endringar',
-    'soeknadKvittering.tittel': 'Søknaden din er sendt til oss',
+    'soeknadKvittering.tittel': 'Kvittering',
+    'soeknadKvittering.bekreftelse.tittel': 'Søknaden er send inn!',
     'soeknadKvittering.mottatt':
-        'Vi har fått søknaden din om omstillingsstønad. Saka di er no til behandling hos Nav. Vi vil kontakte deg dersom vi treng meir informasjon eller dokumentasjon frå deg.',
-    'soeknadKvittering.endring.tittel': 'Du må melde frå om endringar',
-    'soeknadKvittering.endring.informasjon':
-        'Du må melde frå med ein gong det skjer viktige endringar i livet ditt. Det kan til dømes vere viss:',
-    'soeknadKvittering.endring.endringsListe.sivilstatus': 'Du gifter deg, får sambuar eller får barn med sambuar',
-    'soeknadKvittering.endring.endringsListe.inntekt': 'Inntekta di endrar seg',
-    'soeknadKvittering.endring.endringsListe.bosted':
-        'Du skal flytte eller opphalde deg i eit anna land over lenger tid',
-    'soeknadKvittering.endring.rettigheter.informasjon': 'Du kan lese meir om å ',
+        'Vi har fått søknaden din om utvida omstillingsstønad. Saka er til behandling hos Nav. Vi tek kontakt med deg dersom vi treng meir informasjon eller dokumentasjon frå deg.',
+    'soeknadKvittering.dokumentasjon.tittel': 'Du må sende inn dokumentasjon på utdanning',
+    'soeknadKvittering.dokumentasjon.ingress': 'Du må dokumentere utdanninga. Dokumentasjonen må innehalde:',
+    'soeknadKvittering.dokumentasjon.ettersending.foer': 'Gå til',
+    'soeknadKvittering.dokumentasjon.ettersending.lenke': 'ettersending av dokumentasjon',
+    'soeknadKvittering.dokumentasjon.ettersending.etter': 'for å sende inn dokumentasjonen på utdanninga.',
+    'soeknadKvittering.endring.tittel': 'Hugs å melde frå om endringar',
+    'soeknadKvittering.endring.informasjon': 'Det er viktig at du melder frå om endringar i livet ditt.',
+    'soeknadKvittering.endring.rettigheter.informasjon': 'Du kan lese meir om',
     'soeknadKvittering.endring.rettigheter.lenke.href': 'https://www.nav.no/omstillingsstonad#melde',
-    'soeknadKvittering.endring.rettigheter.lenke.tekst': 'melde frå om endringar.',
-    'soeknadKvittering.seSaken.tittel': 'Sjekk status i saka di',
+    'soeknadKvittering.endring.rettigheter.lenke.tekst': 'kva endringar du må melde frå om for omstillingsstønad.',
+    'soeknadKvittering.seSaken.tittel': 'Dette skjer vidare',
     'soeknadKvittering.seSaken.informasjon.innhold1':
         'Du får varsel på SMS eller e-post når saka er ferdigbehandla. I mellomtida kan du sjå søknaden din på',
     'soeknadKvittering.seSaken.informasjon.lenkeMittNAV.href': 'https://www.nav.no/min-side',
     'soeknadKvittering.seSaken.informasjon.lenkeMittNAV.tekst': 'mitt Nav.',
-    'soeknadKvittering.seSaken.informasjon.innhold2': 'Lurer du på kor lang tid behandlinga vil ta? Her kan du sjå',
+    'soeknadKvittering.seSaken.informasjon.innhold2': 'Lurer du på kor lang tid behandlinga vil ta, kan du sjå',
     'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.href':
         'https://www.nav.no/saksbehandlingstider/nn#omstillingsstonad',
-    'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.tekst': 'forventa saksbehandlingstid.',
+    'soeknadKvittering.seSaken.informasjon.lenkeSaksbehandlingstid.tekst': 'forventa behandlingstid.',
     'soeknadKvittering.andreStoenader.tittel': 'Du kan også ha rett til andre stønader',
     'soeknadKvittering.andreStoenader.informasjon':
-        'Er du under utdanning, søkjer du jobb eller har de barn? Då kan du også ha rett på andre støtteordningar som til dømes barnepass eller dekking av utgifter du har i samband med utdanning eller jobbsøk.',
-    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.tekst':
-        'Stønad til skolepenger for attlevande ektefelle',
-    'soeknadKvittering.andreStoenader.stoenadListe.barnetilsyn.tekst':
-        'Stønad til barnetilsyn for attlevande ektefelle',
-    'soeknadKvittering.andreStoenader.stoenadListe.barnetrygd.tekst': 'Utvida barnetrygd',
-    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst': 'andre stønader for attlevande.',
-    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.href': 'https://www.nav.no/omstillingsstonad#andre-stonader',
-    'soeknadKvittering.andreStoenader.andreInformasjon': 'Du finn meir informasjon om støtteordningar på ',
-    'soeknadKvittering.spoersmaal.knapp': 'Les meir om omstillingsstønad',
+        'Når du er i utdanning eller tiltak, kan du ha rett til andre stønader.',
+    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.tekst': 'Stønad til skulepengar',
+    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.beskrivelse':
+        'Stønaden kan dekkje studieavgift, semesteravgift og eksamensgebyr.',
+    'soeknadKvittering.andreStoenader.stoenadListe.skolepenger.href': 'https://www.nav.no/skolepenger-gjenlevende',
+    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.tekst': 'Tilleggsstønader',
+    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.beskrivelse':
+        'Stønaden kan dekkje utgifter til barnepass, læremiddel, dagleg reise, reise til samling, bustad og overnatting, flytting, og reise på grunn av oppstart, avslutning eller heimreise.',
+    'soeknadKvittering.andreStoenader.stoenadListe.tillegg.href': 'https://www.nav.no/tilleggsstonader',
+    'soeknadKvittering.gaaTilMittNav': 'Gå til Mitt Nav',
     'sideIkkeFunnet.tittel': 'Beklager, vi fant ikke siden',
     'sideIkkeFunnet.beskrivelse': 'Denne siden kan være slettet eller flyttet, eller det er en feil i lenken.',
     'sideIkkeFunnet.tittel.engelsk': 'Page not found',
-    'sideIkkeFunnet.beskrivelse.engelsk.del1': 'The page you requested cannot be found. \n Go to the ',
+    'sideIkkeFunnet.beskrivelse.engelsk.del1': 'The page you requested cannot be found.',
+    'sideIkkeFunnet.beskrivelse.engelsk.gaaTil': 'Go to the',
     'sideIkkeFunnet.beskrivelse.engelsk.del2': ', or use one of the links in the menu.',
     'sideIkkeFunnet.gaaTilForsiden.engelsk': 'front page',
     'sideIkkeFunnet.gaaTilForsiden': 'Gå til forsiden',
@@ -422,7 +425,7 @@ export default {
     'systemUtilgjengelig.knappProevIgjen': 'Prøv igjen',
     'systemUtilgjengelig.tittel.engelsk': 'The application form is not currently working',
     'systemUtilgjengelig.beskrivelse.engelsk.del1':
-        'We are investigating and hope to resolve the issue as quickly as possible. We kindly ask you to take a short break and ',
+        'We are investigating and hope to resolve the issue as quickly as possible. We kindly ask you to take a short break and',
     'systemUtilgjengelig.beskrivelse.engelsk.tryAgain': 'try again',
-    'systemUtilgjengelig.beskrivelse.engelsk.del2': ' later.',
+    'systemUtilgjengelig.beskrivelse.engelsk.del2': 'later.',
 }
