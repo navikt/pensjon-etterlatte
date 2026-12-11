@@ -98,7 +98,7 @@ Figma viser Ja/Nei. Kontrakten gjenbruker `Samboer`, som har `fellesBarnEllertid
 Figma-notatet sier at det må finnes «en sak på omstillingsstønad». Appen kaller nå `har_sak`, som i praksis dekker om bruker har eller har hatt OMS-sak. Endelig regel for hvilke opphørte saker som skal godtas, **avklares med fag**.
 
 ### Å4 – Dokumentasjon og vedlegg
-Steg 6 er ikke kartlagt. Det er ikke støtte for vedlegg i kontrakten eller i innsendt-soeknad. Oppsummeringen i Figma viser «Studieplan.pdf». **Foreløpig:** tom side.
+Dokumentasjonssteget og dokumentasjonsseksjonen i oppsummeringen er ikke med i første versjon. Det er ikke støtte for vedlegg i kontrakten eller i innsendt-soeknad. Informasjonen om ettersending på kvitteringen beholdes. Eventuell støtte for vedlegg i søknaden må avklares for en senere versjon.
 
 ### Å5 – Utbetalingsinformasjon
 Dette er ikke med i Figma. Kontrakten har `utbetalingsInformasjon` som valgfri. **Forslag:** Send `null`, siden bruker allerede har utbetaling.

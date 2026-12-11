@@ -21,7 +21,7 @@ describe('Inntekt', () => {
         })
         getById('fortsett_soeknad').click()
         cy.contains('h2', /^Inntekten din$/).should('be.visible')
-        cy.get('[role="main"]').should('contain.text', 'Steg 4 av 6')
+        cy.get('[role="main"]').should('contain.text', 'Steg 4 av 5')
         cy.contains('button', 'Vis alle steg').should('be.visible')
         getById('arbeidsinntekt').type('0')
         getById('andreInntekter.inntekt').should('not.exist')

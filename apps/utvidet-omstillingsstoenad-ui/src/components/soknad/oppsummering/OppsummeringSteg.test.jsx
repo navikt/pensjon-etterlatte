@@ -91,7 +91,7 @@ const setup = (soeknad = kladd) =>
                         <Routes>
                             <Route path="/skjema/steg" element={<SoknadDialog />}>
                                 <Route path="oppsummering" element={<OppsummeringSteg />} />
-                                <Route path="dokumentasjon" element={<p>Dokumentasjon</p>} />
+                                <Route path="inntekt" element={<p>Inntekt</p>} />
                             </Route>
                             <Route path="/skjema/sendt" element={<SoknadKvittering />} />
                         </Routes>
@@ -416,8 +416,8 @@ describe('Innsending fra oppsummering', () => {
     it('lagrer kladden når brukeren går tilbake uten å sende', async () => {
         setup()
         fireEvent.click(screen.getByRole('button', { name: nb['knapp.tilbake'] }))
-        await waitFor(() => expect(status().path).toBe('/skjema/steg/dokumentasjon'))
-        expect(lagreKladd).toHaveBeenCalledWith({ ...kladd, aktivtSteg: 'dokumentasjon' })
+        await waitFor(() => expect(status().path).toBe('/skjema/steg/inntekt'))
+        expect(lagreKladd).toHaveBeenCalledWith({ ...kladd, aktivtSteg: 'inntekt' })
         expect(sendSoeknad).not.toHaveBeenCalled()
     })
 

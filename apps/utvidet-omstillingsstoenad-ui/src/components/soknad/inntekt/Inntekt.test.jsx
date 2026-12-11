@@ -47,13 +47,13 @@ const Start = ({ inntekt }) => {
                 <Routes>
                     <Route path="/skjema/steg" element={<SoknadDialog />}>
                         <Route path="inntekt" element={<InntektSteg />} />
-                        {['utdanning-og-tiltak', 'dokumentasjon'].map((path) => (
+                        {['utdanning-og-tiltak', 'oppsummering'].map((path) => (
                             <Route
                                 key={path}
                                 path={path}
                                 element={
                                     <SoeknadStegRute>
-                                        <p>skjema.underArbeid</p>
+                                        <p>{path}</p>
                                     </SoeknadStegRute>
                                 }
                             />
@@ -249,7 +249,7 @@ describe('Inntektssteget', () => {
             fireEvent.change(nesteFelt('arbeidsinntekt'), { target: { value: '400000' } })
             expect(nesteFelt('arbeidsinntekt').value).toBe('400 000')
             neste()
-            await waitFor(() => expect(status().path).toBe('/skjema/steg/dokumentasjon'))
+            await waitFor(() => expect(status().path).toBe('/skjema/steg/oppsummering'))
             expect(lagretInntekt()).toEqual({
                 ...gyldig,
                 arbeidsinntekt: '250000',
@@ -447,7 +447,7 @@ describe('Inntektssteget', () => {
         fyll('andreInntekterBeskrivelse', 'Utleie')
         svar('paavirkeInntekt', 'VET_IKKE')
         neste()
-        await waitFor(() => expect(status().path).toBe('/skjema/steg/dokumentasjon'))
+        await waitFor(() => expect(status().path).toBe('/skjema/steg/oppsummering'))
         expect(lagretInntekt()).toEqual({
             arbeidsinntekt: '0',
             naeringsinntekt: '12345',
