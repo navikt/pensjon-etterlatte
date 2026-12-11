@@ -333,13 +333,6 @@ export const Oppsummering = () => {
                     </FormSummary.Answer>
                 )}
             </OppsummeringSeksjon>
-
-            <OppsummeringSeksjon tittel={t('skjema.dokumentasjon')} endrePath="dokumentasjon">
-                <OppsummeringSvar
-                    spoersmaal={t('oppsummering.dokumentasjon.status')}
-                    svar={t('oppsummering.dokumentasjon.ingen')}
-                />
-            </OppsummeringSeksjon>
         </VStack>
     )
 }

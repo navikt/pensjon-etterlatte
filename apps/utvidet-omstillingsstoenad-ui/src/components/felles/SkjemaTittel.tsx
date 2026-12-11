@@ -12,7 +12,7 @@ export const SkjemaTittel = () => {
                     <img src={ikon} alt="" aria-hidden />
                 </Hide>
                 <VStack>
-                    <BodyShort size="small">Nav 17-01.06</BodyShort>
+                    <BodyShort size="small">Nav 17-10.11</BodyShort>
                     <Heading level="1" size="xlarge">
                         {t('banner.tittel')}
                     </Heading>

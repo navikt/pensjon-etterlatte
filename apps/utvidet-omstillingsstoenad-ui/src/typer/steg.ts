@@ -3,7 +3,6 @@ export const steg = [
     { path: 'situasjonen-din', label: 'skjema.situasjonenDin' },
     { path: 'utdanning-og-tiltak', label: 'skjema.utdanningOgTiltak' },
     { path: 'inntekt', label: 'skjema.inntekt' },
-    { path: 'dokumentasjon', label: 'skjema.dokumentasjon' },
     { path: 'oppsummering', label: 'skjema.oppsummering' },
 ] as const
 

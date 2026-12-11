@@ -66,7 +66,7 @@ describe('Stegruter', () => {
     it.each(steg)('Viser $path og riktig fremdrift uten intro og kvittering', (side) => {
         setup(`/skjema/steg/${side.path}`)
         expect(screen.getByRole('heading', { name: side.label })).toBeDefined()
-        expect(screen.getByText(`Steg ${steg.indexOf(side) + 1} av 6`)).toBeDefined()
+        expect(screen.getByText(`Steg ${steg.indexOf(side) + 1} av 5`)).toBeDefined()
         expect(!!screen.queryByText('knapp.sendSoeknad')).toBe(side.path === 'oppsummering')
     })
 
@@ -173,11 +173,6 @@ describe('Stegruter', () => {
 
         fireEvent.click(within(screen.getByTestId('stegindikator')).getByText('skjema.situasjonenDin'))
         expect(screen.getByTestId('path').textContent).toBe('/skjema/steg/situasjonen-din')
-    })
-
-    it('viser plassholderen for steg uten skjema', () => {
-        setup('/skjema/steg/dokumentasjon')
-        expect(screen.getByText('skjema.underArbeid')).toBeDefined()
     })
 
     it('viser oppsummering med send-knapp og uten neste-knapp', () => {

@@ -1,5 +1,4 @@
-import { BodyLong, Page } from '@navikt/ds-react'
-import { useTranslation } from 'react-i18next'
+import { Page } from '@navikt/ds-react'
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { GlobalErrorAlert } from '~components/felles/globalErrorAlert/GlobalErrorAlert'
 import { SideLaster } from '~components/felles/SideLaster'
@@ -22,11 +21,6 @@ import { useAnalytics } from './hooks/useAnalytics'
 import useInnloggetBruker from './hooks/useInnloggetBruker'
 import { useLanguage } from './hooks/useLanguage'
 import useSoeknad from './hooks/useSoeknad'
-
-const UnderArbeid = () => {
-    const { t } = useTranslation()
-    return <BodyLong>{t('skjema.underArbeid')}</BodyLong>
-}
 
 const App = () => {
     useInnloggetBruker()
@@ -63,14 +57,6 @@ const App = () => {
                                         <Route path={'situasjonen-din'} element={<SituasjonenDinSteg />} />
                                         <Route path={'utdanning-og-tiltak'} element={<UtdanningOgTiltakSteg />} />
                                         <Route path={'inntekt'} element={<InntektSteg />} />
-                                        <Route
-                                            path={'dokumentasjon'}
-                                            element={
-                                                <SoeknadStegRute>
-                                                    <UnderArbeid />
-                                                </SoeknadStegRute>
-                                            }
-                                        />
                                         <Route path={'oppsummering'} element={<OppsummeringSteg />} />
                                     </Route>
                                 </Route>
