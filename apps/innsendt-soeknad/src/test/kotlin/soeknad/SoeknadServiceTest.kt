@@ -1,15 +1,20 @@
 package soeknad
 
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.beInstanceOf
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.runBlocking
+import no.nav.etterlatte.SoeknadPubliserer
 import no.nav.etterlatte.UtkastPubliserer
 import no.nav.etterlatte.adressebeskyttelse.AdressebeskyttelseService
+import no.nav.etterlatte.adressebeskyttelse.fjernStedslokaliserendeInfo
 import no.nav.etterlatte.libs.common.innsendtsoeknad.ForventetInntektTilNesteAar
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.FritekstSvar
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.Opplysning
@@ -17,11 +22,13 @@ import no.nav.etterlatte.libs.common.innsendtsoeknad.common.SoeknadRequest
 import no.nav.etterlatte.libs.common.person.Foedselsnummer
 import no.nav.etterlatte.libs.utils.test.InnsendtSoeknadFixtures
 import no.nav.etterlatte.mapper
+import no.nav.etterlatte.pdl.Gradering
 import no.nav.etterlatte.soeknad.SoeknadConflictException
 import no.nav.etterlatte.soeknad.SoeknadService
 import no.nav.etterlatte.toJson
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import tools.jackson.databind.JsonNode
 import kotlin.random.Random
 
@@ -33,8 +40,110 @@ internal class SoeknadServiceTest {
             coEvery { hentGradering(any(), any()) } returns emptyMap()
         }
 
-    private val service = SoeknadService(mockRepository, mockUtkastPubliserer, mockAdressebeskyttelseService)
+    private val mockSoeknadPubliserer =
+        mockk<SoeknadPubliserer>().apply {
+            every { publiser(any()) } returns Unit
+        }
+    private val service =
+        SoeknadService(mockRepository, mockUtkastPubliserer, mockAdressebeskyttelseService, mockSoeknadPubliserer)
     private val kilde = "barnepensjon-ui"
+
+    @Test
+    fun `Publiserer alle søknadene etter at de er lagret`() {
+        val request =
+            SoeknadRequest(
+                listOf(
+                    InnsendtSoeknadFixtures.omstillingsSoeknad(),
+                    InnsendtSoeknadFixtures.barnepensjon(),
+                ),
+            )
+        val lagredeSoeknader = mutableListOf<LagretSoeknad>()
+        val publiserteSoeknader = mutableListOf<LagretSoeknad>()
+        every { mockRepository.finnKladd(any(), any()) } returns null
+        every { mockRepository.ferdigstillSoeknad(any()) } answers {
+            val soeknad = firstArg<UlagretSoeknad>()
+            val id = lagredeSoeknader.size.toLong() + 1
+            lagredeSoeknader.add(LagretSoeknad(id, soeknad.fnr, soeknad.payload))
+            id
+        }
+        every { mockSoeknadPubliserer.publiser(capture(publiserteSoeknader)) } answers {
+            lagredeSoeknader.size shouldBe request.soeknader.size
+        }
+
+        runBlocking {
+            service.sendSoeknad(
+                request.soeknader
+                    .first()
+                    .innsender.foedselsnummer.svar,
+                request,
+                kilde,
+            )
+        } shouldBe true
+
+        publiserteSoeknader shouldContainExactly lagredeSoeknader
+        verifyOrder {
+            mockRepository.ferdigstillSoeknad(any())
+            mockRepository.ferdigstillSoeknad(any())
+            mockSoeknadPubliserer.publiser(lagredeSoeknader[0])
+            mockSoeknadPubliserer.publiser(lagredeSoeknader[1])
+        }
+        verify(exactly = 0) {
+            mockRepository.usendteSoeknader()
+            mockRepository.arkiverteUtenBehandlingIDoffen()
+        }
+    }
+
+    @Test
+    fun `Publiserer samme adressebeskyttede innhold som lagres`() {
+        val soeknad = InnsendtSoeknadFixtures.barnepensjon()
+        val request = SoeknadRequest(listOf(soeknad))
+        val barnFnr = requireNotNull(soeknad.soeker.foedselsnummer).svar
+        soeknad.utbetalingsInformasjon shouldNotBe null
+        coEvery { mockAdressebeskyttelseService.hentGradering(any(), any()) } returns
+            mapOf(barnFnr to Gradering.STRENGT_FORTROLIG)
+        every { mockRepository.finnKladd(any(), any()) } returns null
+        every { mockRepository.slettOgKonverterKladd(any(), any()) } returns null
+        val lagret = mutableListOf<UlagretSoeknad>()
+        every { mockRepository.ferdigstillSoeknad(capture(lagret)) } returns 42L
+
+        runBlocking {
+            service.sendSoeknad(soeknad.innsender.foedselsnummer.svar, request, kilde)
+        } shouldBe true
+
+        val forventetPayload =
+            request
+                .fjernStedslokaliserendeInfo(listOf(barnFnr))
+                .soeknader
+                .single()
+                .toJson()
+        forventetPayload shouldNotBe soeknad.toJson()
+        lagret.single().payload shouldBe forventetPayload
+        verify(exactly = 1) {
+            mockSoeknadPubliserer.publiser(LagretSoeknad(42L, barnFnr.value, forventetPayload))
+        }
+    }
+
+    @Test
+    fun `Publiseringsfeil returneres til kalleren etter at søknaden er lagret`() {
+        val soeknad = InnsendtSoeknadFixtures.omstillingsSoeknad()
+        every { mockRepository.finnKladd(any(), any()) } returns null
+        every { mockRepository.ferdigstillSoeknad(any()) } returns 42L
+        val feil = IllegalStateException("Kunne ikke publisere søknaden")
+        every { mockSoeknadPubliserer.publiser(any()) } throws feil
+
+        val exception =
+            assertThrows<IllegalStateException> {
+                runBlocking {
+                    service.sendSoeknad(soeknad.innsender.foedselsnummer.svar, SoeknadRequest(listOf(soeknad)), kilde)
+                }
+            }
+
+        exception shouldBe feil
+        verifyOrder {
+            mockRepository.ferdigstillSoeknad(any())
+            mockSoeknadPubliserer.publiser(match { it.id == 42L })
+        }
+    }
 
     @Test
     fun `Neste aars inntekt bevares ved mottak og lagring av utvidet OMS`() {
@@ -122,6 +231,7 @@ internal class SoeknadServiceTest {
         verify(exactly = 1) {
             mockRepository.lagreKladd(any())
         }
+        verify(exactly = 0) { mockSoeknadPubliserer.publiser(any()) }
 
         id shouldBe 1
     }
@@ -221,5 +331,6 @@ internal class SoeknadServiceTest {
         verify(exactly = 1) { mockRepository.finnKladd("05111850870", any()) }
         verify(exactly = 0) { mockRepository.ferdigstillSoeknad(any()) }
         verify(exactly = 0) { mockRepository.slettOgKonverterKladd(any(), any()) }
+        verify(exactly = 0) { mockSoeknadPubliserer.publiser(any()) }
     }
 }

@@ -1,8 +1,5 @@
 package no.nav.etterlatte
 
-import tools.jackson.databind.DeserializationFeature
-import tools.jackson.databind.cfg.DateTimeFeature
-import tools.jackson.databind.cfg.EnumFeature
 import io.ktor.serialization.jackson3.jackson
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
@@ -34,6 +31,9 @@ import no.nav.security.token.support.v3.tokenValidationSupport
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.slf4j.event.Level
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.cfg.DateTimeFeature
+import tools.jackson.databind.cfg.EnumFeature
 import java.util.Timer
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -46,13 +46,14 @@ fun main() {
             put("KAFKA_CONSUMER_GROUP_ID", get("NAIS_APP_NAME")!!.replace("-", ""))
         }
 
-    val context = ApplicationContext(env)
-    with(context) {
-        RapidApplication
-            .create(
-                env = env,
-                builder = {
-                    withKtorModule {
+    lateinit var context: ApplicationContext
+
+    RapidApplication
+        .create(
+            env = env,
+            builder = {
+                withKtorModule {
+                    with(context) {
                         apiModule(context) {
                             metricsApi()
                             selftestApi()
@@ -64,23 +65,27 @@ fun main() {
                                 sak(sakService)
                             }
                         }
-                    }.build {
-                        datasourceBuilder.migrate()
-                    }.also { rapidConnection ->
-                        JournalpostSkrevet(rapidConnection, db)
-                        BehandlingOpprettetGjenny(rapidConnection, db)
-
-                        PubliserTilstandJobb(db, SoeknadPubliserer(rapidConnection, db), utkastPubliserer)
-                            .schedule()
-                            .addShutdownHook()
-
-                        PubliserMetrikkerJobb(db)
-                            .schedule()
-                            .addShutdownHook()
                     }
-                },
-            ).start()
-    }
+                }
+            },
+            configure = { _, rapidConnection ->
+                context = ApplicationContext(env, rapidConnection)
+                with(context) {
+                    datasourceBuilder.migrate()
+
+                    JournalpostSkrevet(rapidConnection, db)
+                    BehandlingOpprettetGjenny(rapidConnection, db)
+
+                    PubliserTilstandJobb(db, soeknadPubliserer, utkastPubliserer)
+                        .schedule()
+                        .addShutdownHook()
+
+                    PubliserMetrikkerJobb(db)
+                        .schedule()
+                        .addShutdownHook()
+                }
+            },
+        ).start()
 }
 
 fun RoutingContext.fnrFromToken() =
