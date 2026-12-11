@@ -202,7 +202,6 @@ export default {
     'skjema.feil': 'Du må rette desse feila før du kan halde fram',
     'skjema.lagringFeilet': 'Vi kunne ikkje lagre søknaden. Prøv igjen.',
     'skjema.avslutningFeilet': 'Vi kunne ikkje avslutte søknaden. Prøv igjen.',
-    'skjema.underArbeid': 'Dette steget er under arbeid. Du kan ikkje sende inn søknaden enno.',
     'oppsummering.veileder':
         'No kan du sjå over at alt er rett før du sender inn søknaden. Du kan endre opplysningane dersom dei er feil. Når du har sendt inn søknaden kjem du til ei kvitteringsside med informasjon om vegen vidare.',
     'oppsummering.endreSvar': 'Endre svar',

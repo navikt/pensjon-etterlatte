@@ -53,7 +53,7 @@ const Start = ({ inntekt }) => {
                                 path={path}
                                 element={
                                     <SoeknadStegRute>
-                                        <p>skjema.underArbeid</p>
+                                        <p>{path}</p>
                                     </SoeknadStegRute>
                                 }
                             />
