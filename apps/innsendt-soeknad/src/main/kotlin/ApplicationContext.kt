@@ -1,7 +1,7 @@
 package no.nav.etterlatte
 
 import com.fasterxml.jackson.annotation.JsonInclude
-import tools.jackson.databind.DeserializationFeature
+import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageContext
 import com.typesafe.config.Config
 import com.typesafe.config.ConfigFactory
 import io.ktor.client.HttpClient
@@ -30,9 +30,11 @@ import no.nav.etterlatte.sak.SakKlient
 import no.nav.etterlatte.sak.SakService
 import no.nav.etterlatte.soeknad.SoeknadService
 import soeknad.PostgresSoeknadRepository
+import tools.jackson.databind.DeserializationFeature
 
 class ApplicationContext(
     env: Map<String, String>,
+    rapidConnection: MessageContext,
 ) {
     private val closables = mutableListOf<() -> Unit>()
     private val config: Config = ConfigFactory.load()
@@ -48,6 +50,8 @@ class ApplicationContext(
     val soeknadService: SoeknadService
 
     val kodeverkService: KodeverkService
+
+    val soeknadPubliserer: SoeknadPubliserer
 
     val personService: PersonService
 
@@ -78,7 +82,9 @@ class ApplicationContext(
                     )
                 }
 
-        soeknadService = SoeknadService(db, utkastPubliserer, adressebeskyttelseService)
+        soeknadPubliserer = SoeknadPubliserer(rapidConnection, db)
+
+        soeknadService = SoeknadService(db, utkastPubliserer, adressebeskyttelseService, soeknadPubliserer)
 
         kodeverkService =
             kodeverkHttpClient(config)

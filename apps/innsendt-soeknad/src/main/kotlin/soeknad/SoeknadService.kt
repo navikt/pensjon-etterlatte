@@ -1,7 +1,7 @@
 package no.nav.etterlatte.soeknad
 
-import tools.jackson.databind.JsonNode
 import io.micrometer.core.instrument.Counter
+import no.nav.etterlatte.SoeknadPubliserer
 import no.nav.etterlatte.UtkastPubliserer
 import no.nav.etterlatte.adressebeskyttelse.AdressebeskyttelseService
 import no.nav.etterlatte.adressebeskyttelse.finnUnikeBarn
@@ -18,12 +18,14 @@ import soeknad.SoeknadID
 import soeknad.SoeknadRepository
 import soeknad.Status
 import soeknad.UlagretSoeknad
+import tools.jackson.databind.JsonNode
 import java.util.UUID
 
 class SoeknadService(
     private val db: SoeknadRepository,
     private val publiserUtkast: UtkastPubliserer,
     private val adressebeskyttelseService: AdressebeskyttelseService,
+    private val publiserSoeknad: SoeknadPubliserer,
 ) {
     private val logger = LoggerFactory.getLogger(SoeknadService::class.java)
 
@@ -49,24 +51,23 @@ class SoeknadService(
 
         validerInnsender(innloggetBrukerFnr, sikretRequest)
 
-        val ider = validerOgFerdigstillSoeknader(sikretRequest, kilde)
-
-        return if (ider.size == sikretRequest.soeknader.size) {
-            logger.info("Lagret alle (${ider.size}) innsendte søknader.")
-
-            val innsenderSoekerIkke =
-                sikretRequest.soeknader.none { it.soeker.foedselsnummer?.svar == innloggetBrukerFnr }
-            if (innsenderSoekerIkke) {
-                db.slettOgKonverterKladd(innloggetBrukerFnr.value, kilde)?.also {
-                    publiserUtkast.publiserSlettUtkastFraMinSide(innloggetBrukerFnr.value, it)
-                }
-            }
-
-            true
-        } else {
-            logger.error("Kun ${ider.size} av ${sikretRequest.soeknader.size} ble lagret.")
-            false
+        val soeknader = validerOgFerdigstillSoeknader(sikretRequest, kilde)
+        if (soeknader.size != sikretRequest.soeknader.size) {
+            logger.error("Kun ${soeknader.size} av ${sikretRequest.soeknader.size} ble lagret.")
+            return false
         }
+
+        logger.info("Lagret alle (${soeknader.size}) innsendte søknader.")
+
+        val innsenderSoekerIkke = sikretRequest.soeknader.none { it.soeker.foedselsnummer?.svar == innloggetBrukerFnr }
+        if (innsenderSoekerIkke) {
+            db.slettOgKonverterKladd(innloggetBrukerFnr.value, kilde)?.also {
+                publiserUtkast.publiserSlettUtkastFraMinSide(innloggetBrukerFnr.value, it)
+            }
+        }
+
+        soeknader.forEach(publiserSoeknad::publiser)
+        return true
     }
 
     private suspend fun vurderAdressebeskyttelse(request: SoeknadRequest): SoeknadRequest {
@@ -111,7 +112,7 @@ class SoeknadService(
     private fun validerOgFerdigstillSoeknader(
         request: SoeknadRequest,
         kilde: String,
-    ): List<SoeknadID> {
+    ): List<LagretSoeknad> {
         val soeknader =
             request.soeknader
                 .map {
@@ -136,9 +137,9 @@ class SoeknadService(
         }
 
         return soeknader.map {
-            db.ferdigstillSoeknad(it).also { ferdigstiltID ->
-                logger.info("Ferdigstilt søknad $ferdigstiltID (type=${it.type})")
-            }
+            val ferdigstiltID = db.ferdigstillSoeknad(it)
+            logger.info("Ferdigstilt søknad $ferdigstiltID (type=${it.type})")
+            LagretSoeknad(ferdigstiltID, it.fnr, it.payload)
         }
     }
 

@@ -1,4 +1,4 @@
-import tools.jackson.module.kotlin.jacksonMapperBuilder
+import com.github.navikt.tbd_libs.rapids_and_rivers.test_support.TestRapid
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.PlainJWT
 import io.ktor.http.Headers
@@ -20,6 +20,7 @@ import io.ktor.server.testing.TestApplicationRequest
 import io.mockk.coEvery
 import io.mockk.mockk
 import no.nav.etterlatte.DataSourceBuilder
+import no.nav.etterlatte.SoeknadPubliserer
 import no.nav.etterlatte.UtkastPubliserer
 import no.nav.etterlatte.adressebeskyttelse.AdressebeskyttelseService
 import no.nav.etterlatte.soeknad.SoeknadService
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.TestMethodOrder
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
 import soeknad.PostgresSoeknadRepository
+import tools.jackson.module.kotlin.jacksonMapperBuilder
 import java.util.Arrays
 import java.util.stream.Collectors
 
@@ -51,6 +53,7 @@ internal abstract class SoeknadIntegrationTest {
     val dummyKladd = """{"harSamtykket":"true"}"""
     val mapper = jacksonMapperBuilder().build()
     val mockUtkastPubliserer = mockk<UtkastPubliserer>()
+    val rapid = TestRapid()
 
     // TODO mock klient istedet for å teste AdressebeskyttelseService
     val adressebeskyttelse =
@@ -64,7 +67,7 @@ internal abstract class SoeknadIntegrationTest {
         dsbHolder = dsb
         db = PostgresSoeknadRepository.using(dsb.dataSource)
 
-        service = SoeknadService(db, mockUtkastPubliserer, adressebeskyttelse)
+        service = SoeknadService(db, mockUtkastPubliserer, adressebeskyttelse, SoeknadPubliserer(rapid, db))
     }
 
     @AfterAll
