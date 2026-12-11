@@ -48,6 +48,8 @@ logging-logstash-logback-encoder = { module = "net.logstash.logback:logstash-log
 
 micrometer-prometheus = { module = "io.micrometer:micrometer-registry-prometheus", version = "1.17.1" }
 
+pdfbox = { module = "org.apache.pdfbox:pdfbox", version = "3.0.8" }
+
 mockk = { module = "io.mockk:mockk", version = "1.14.11" }
 
 test-navfelles-rapidsandriversktor = { module = "com.github.navikt.tbd-libs:rapids-and-rivers-test", version.ref = "tbdlibs-version" }
