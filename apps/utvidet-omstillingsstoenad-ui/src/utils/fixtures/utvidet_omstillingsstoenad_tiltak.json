@@ -33,7 +33,7 @@
                 "svar": { "innhold": "Arbeidstrening" }
             },
             "omfang": {
-                "spoersmaal": "Gjennomfører du tiltakene på heltid eller deltid?",
+                "spoersmaal": "Gjennomfører du tiltaket på heltid eller deltid?",
                 "svar": { "verdi": "HELTID", "innhold": "Heltid" }
             }
         },
@@ -49,7 +49,7 @@
         "andreInntekter": {
             "valg": { "spoersmaal": "Har du andre inntekter?", "svar": { "verdi": "JA", "innhold": "Ja" } },
             "inntekt": { "spoersmaal": "Sum andre inntekter", "svar": { "innhold": "30000" } },
-            "beskrivelse": { "spoersmaal": "Hva slags inntekter?", "svar": { "innhold": "Utleie av hybel" } }
+            "beskrivelse": { "spoersmaal": "Hva slags inntekter er det?", "svar": { "innhold": "Utleie av hybel" } }
         },
         "noeSomKanPaavirkeInntekten": {
             "valg": {

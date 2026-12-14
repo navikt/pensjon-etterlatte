@@ -33,7 +33,7 @@ const useSoeknad = () => {
             })
             .catch((err: Error) => {
                 if (err.message === 'FERDIGSTILT') {
-                    navigate('/skjema/sendt')
+                    if (location.pathname !== '/skjema/sendt') navigate('/skjema/sendt')
                 } else {
                     setError('Det skjedde en feil. Prøv igjen senere.')
                     navigate('/')

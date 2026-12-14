@@ -146,16 +146,16 @@ Oppdatert `ey-pdfgenrs`, mottak og Gjenny må deployes før neste års inntekt t
 
 ---
 
-## Steg 6 – Dokumentasjon (WIP)
+## Dokumentasjon (ikke med i første versjon)
 
-Tom side med tittel og navigasjon inntil Å4 er avklart. Ingen felt og ingen kontraktfelt.
+Dokumentasjon er ikke et eget steg i første versjon. Inntekt går direkte til oppsummering, som heller ikke har en dokumentasjonsseksjon. Informasjonen om ettersending på kvitteringen beholdes. Ingen felt og ingen kontraktfelt.
 
 ---
 
-## Steg 7 – Oppsummering
+## Steg 6 – Oppsummering
 
 - **Veilederboble:** «Nå kan du se over at alt er riktig før du sender inn søknaden. Du kan endre opplysningene hvis de er feil. Når du har sendt inn søknaden kommer du til en kvitteringsside med informasjon om veien videre.»
-- **Seksjoner** (Aksel `FormSummary`): Personopplysninger (lenke til Folkeregisteret, ikke «Endre svar») · Situasjonen din i dag · Utdannelse og tiltak · Inntekt · Dokumenter. Hver seksjon unntatt Personopplysninger har «Endre svar», som fører til steget.
+- **Seksjoner** (Aksel `FormSummary`): Personopplysninger (lenke til Folkeregisteret, ikke «Endre svar») · Situasjonen din i dag · Utdannelse og tiltak · Inntekt. Hver seksjon unntatt Personopplysninger har «Endre svar», som fører til steget.
 - Under «Inntekt» grupperes svarene som «Forventet inntekt i år» og, i oktober–desember når neste års svar finnes, «Forventet inntekt neste år». Gruppene bruker `FormSummary.Answer` med `Label` og `Value`, og en nestet `FormSummary.Answers` i hver `Value`, etter Aksels mønster for grouped answers. Seksjonen har én felles «Endre svar»-lenke til inntektssteget.
 - **Visning:** Bare felt som er besvart vises. Spørsmålstekstene er de samme som i steget (Å6). Datoer vises som «Fra dd.mm.åååå / Til dd.mm.åååå», og beløp med tusenskille.
 - **Under seksjonene:** «Sist lagret: {dato} kl. {tid}»
@@ -165,10 +165,11 @@ Tom side med tittel og navigasjon inntil Å4 er avklart. Ingen felt og ingen kon
 
 ---
 
-## Steg 8 – Kvittering
+## Steg 7 – Kvittering
 
 - **Suksess-alert:** «Søknaden er sendt inn!» – «Vi har mottatt søknaden din om utvidet omstillingsstønad. Saken er til behandling hos Nav. Vi tar kontakt med deg hvis vi trenger mer informasjon eller dokumentasjon fra deg.»
 - **Dette skjer videre:** Bruker får varsel på SMS eller e-post når saken er behandlet. Teksten lenker til «mitt Nav» og «forventet behandlingstid».
+- **Dokumentasjon på utdanning:** Vises bare når søker har valgt utdanning. Dokumentasjonen må inneholde navn på studiested, navn på studie, hvor mye søker skal studere og perioden, og tydelig vise hvem den gjelder. Seksjonen lenker til ettersending av dokumentasjon. URL-parameteren `utdanning=true` settes bare ved valgt utdanning og styrer visningen når søknadsdataene nullstilles, også ved oppdatering av siden.
 - **Du kan også ha rett til andre stønader:** «Når du er i utdanning eller tiltak, kan du ha rett til andre stønader.» Lenkepanelene er:
   - «Stønad til skolepenger» – «Stønaden kan dekke studieavgift, semesteravgift og eksamensgebyr.»
   - «Tilleggsstønader» – «Stønaden kan dekke utgifter til barnepass, læremidler, daglig reise, reise til samling, bolig og overnatting, flytting, og reise på grunn av oppstart, avslutning eller hjemreise.»

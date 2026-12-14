@@ -60,7 +60,7 @@ const aapneInntekt = ({ dato = new Date(2026, 9, 1, 12), inntekt = innevaerendeI
     })
     cy.wait(['@hentPerson', '@hentKladd'])
     getById('fortsett_soeknad').click()
-    cy.contains('h2', /^Inntekt$/).should('be.visible')
+    cy.contains('h2', /^Inntekten din$/).should('be.visible')
 }
 
 describe('Inntekt neste år', { testIsolation: true }, () => {
@@ -150,12 +150,12 @@ describe('Inntekt neste år', { testIsolation: true }, () => {
         getById('noeSomKanPaavirkeInntektenNesteAar.beskrivelse').type('Ny jobb neste år')
         neste()
         lagretInntekt().should('deep.eq', { ...innevaerendeInntekt, ...nesteAarsInntekt })
-        cy.location('pathname').should('eq', `${basePath}/skjema/steg/dokumentasjon`)
+        cy.location('pathname').should('eq', `${basePath}/skjema/steg/oppsummering`)
 
         cy.reload()
         cy.wait('@hentKladd')
         getById('fortsett_soeknad').click()
-        cy.contains('h2', /^Dokumentasjon$/).should('be.visible')
+        cy.contains('h2', /^Oppsummering$/).should('be.visible')
         forrige()
         cy.wait('@lagreKladd')
         getById('arbeidsinntektNesteAar').should('have.value', '345000')
@@ -164,11 +164,8 @@ describe('Inntekt neste år', { testIsolation: true }, () => {
 
         neste()
         cy.wait('@lagreKladd')
-        cy.contains('h2', /^Dokumentasjon$/).should('be.visible')
-        neste()
-        cy.wait('@lagreKladd')
         cy.contains('h2', /^Oppsummering$/).should('be.visible')
-        cy.contains('h3', /^Inntekt$/).should('be.visible')
+        cy.contains('h3', /^Inntekten din$/).should('be.visible')
         cy.contains('dt', 'Forventet inntekt i år').siblings('dd').find('dl').should('exist')
         cy.contains('dt', 'Forventet inntekt neste år').siblings('dd').find('dl').should('exist')
         cy.contains(/^345\s000$/).should('be.visible')
@@ -234,9 +231,6 @@ describe('Inntekt neste år', { testIsolation: true }, () => {
         nesteAarSeksjon().should('not.exist')
         neste()
         lagretInntekt().should('deep.eq', innevaerendeInntekt)
-        cy.contains('h2', /^Dokumentasjon$/).should('be.visible')
-        neste()
-        cy.wait('@lagreKladd')
         cy.contains('h2', /^Oppsummering$/).should('be.visible')
         cy.contains('dt', 'Forventet inntekt neste år').should('not.exist')
         cy.contains('Utleie neste år').should('not.exist')

@@ -22,7 +22,8 @@ export const OppsummeringSteg = () => {
         const kontrakt = mapSoeknad(soeknad, { fornavn, etternavn, foedselsnummer }, '', t)
         await sendSoeknad({ soeknader: [kontrakt] })
         logEvent(LogEvents.SEND_SOKNAD, { type: kontrakt.type })
-        navigate('/skjema/sendt', { replace: true })
+        const harUtdanning = soeknad.skjema.utdanningOgTiltak?.aktivitet === 'UTDANNING'
+        navigate(`/skjema/sendt${harUtdanning ? '?utdanning=true' : ''}`, { replace: true })
     }
 
     return (
