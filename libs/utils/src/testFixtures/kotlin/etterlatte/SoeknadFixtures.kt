@@ -351,7 +351,7 @@ object InnsendtSoeknadFixtures {
             barn = barn,
         )
 
-    fun utvidetOmstillingsstoenad(
+    fun forlengetOmstillingsstoenad(
         innsenderFnr: Foedselsnummer = Foedselsnummer.of("01810112332"),
         soekerFnr: Foedselsnummer = innsenderFnr,
     ) = ForlengetOmstillingsstoenad(

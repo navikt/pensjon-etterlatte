@@ -8,7 +8,7 @@ Skjemagrunnmuren har seks steg med egne ruter, fremdrift, Forrige/Neste/Avbryt o
 
 `SoeknadSteg` gir hvert steg en egen react-hook-form-instans, `FormProvider` og en feilliste med fokus og lenker til feltene. Bruk feltets navn som `id`, også for nøstede felt. Betingede felt styres med `watch`/`useWatch` og fjernes med `shouldUnregister`. Steget oppdaterer sin del av søknaden gjennom `oppdaterSoeknad`. Neste steg validerer før lagring. Forrige steg og Fortsett senere lagrer også ufullstendige svar.
 
-Frontendmodellen ligger i `src/typer/skjema.ts`. `src/utils/mapSoeknad.ts` mapper svarene til kontrakten og tar inn oversettelsesfunksjonen for valgt språk. Mappingen kobles til innsending når oppsummeringen bygges. Testene bruker kopier av de tre `utvidet_omstillingsstoenad*.json`-eksemplene fra `pensjon-etterlatte-felles/common/src/test/resources/soeknad/`, hentet 20. oktober 2026. Innholdet er uendret, men filene er formatert med Biome.
+Frontendmodellen ligger i `src/typer/skjema.ts`. `src/utils/mapSoeknad.ts` mapper svarene til kontrakten og tar inn oversettelsesfunksjonen for valgt språk. Mappingen kobles til innsending når oppsummeringen bygges. Testene bruker de tre `forlenget_omstillingsstoenad*.json`-filene i `src/utils/fixtures/`. De bygger på eksemplene fra `pensjon-etterlatte-felles/common/src/test/resources/soeknad/`, hentet 20. oktober 2026, og er tilpasset de nye kontraktsnavnene og formatert med Biome.
 
 Mappingen følger spesifikasjonen der eksempeltekstene avviker. Aktivitetsplan sendes bare ved tiltak (Å1), samboers inntekt er `null` (Å2), og utbetalingsinformasjon er `null` (Å5). Disse spørsmålene må fortsatt avklares før innsendingen ferdigstilles.
 

@@ -1,4 +1,4 @@
-# Beslutninger – utvidet omstillingsstønad
+# Beslutninger – forlengelse av omstillingsstønad
 
 Logg over hvorfor ting er løst som de er. Når et åpent spørsmål (Å) er avklart, flyttes det til «Besluttet» med neste B-nummer. Skriv også hvem som avklarte det og når. Numrene gjenbrukes ikke.
 
@@ -17,7 +17,7 @@ Format:
 ## Besluttet
 
 ### B1 – Egen frontend-app for søknaden
-- **Beslutning:** Søknaden bygges som en ny app, `apps/utvidet-omstillingsstoenad-ui` i pensjon-etterlatte. Den blir ikke en ny flyt i `omstillingsstoenad-ui`.
+- **Beslutning:** Søknaden bygges som en ny app, `apps/forlenget-omstillingsstoenad-ui` i pensjon-etterlatte. Den blir ikke en ny flyt i `omstillingsstoenad-ui`.
 - **Hvorfor:** Søknaden er mye mindre enn OMS-søknaden og har andre spørsmål. En egen app gir bare det den trenger og gjør det enklere å endre uten å påvirke OMS-søknaden.
 - **Konsekvens:** Noen komponenter (RHF-komponenter, inntekt og oppsummering) må kopieres fra `omstillingsstoenad-ui`, fordi det ikke finnes et delt bibliotek. Kopier bare det som trengs.
 - **Avklart:** 2026-10, teamet
@@ -35,7 +35,7 @@ Format:
 - **Avklart:** 2026-10, Figma-notater
 
 ### B4 – Midlertidig mottak i Gjenny: journalføring og oppgave
-- **Beslutning:** `NySoeknadRiver` finner eller oppretter en OMS-sak og journalfører med tittelen «Søknad om utvidet omstillingsstønad». Deretter oppretter den en `TILLEGGSINFORMASJON`-oppgave og svarer `soeknadFordelt = false`, slik at det ikke opprettes behandling.
+- **Beslutning:** `NySoeknadRiver` finner eller oppretter en OMS-sak og journalfører med tittelen «Søknad om forlengelse av omstillingsstønad». Deretter oppretter den en `TILLEGGSINFORMASJON`-oppgave og svarer `soeknadFordelt = false`, slik at det ikke opprettes behandling.
 - **Hvorfor:** Behandlingsløpet er ikke avklart (Å8). Vi vil kunne ta imot søknader uten å låse oss til en løsning.
 - **Konsekvens:** Saksbehandler følger opp manuelt. Dette erstattes når Å8 er avklart.
 - **Avklart:** 2026-10, branch `nav-31200-ta-imot-soknad-utvidet-oms`
@@ -61,7 +61,7 @@ Plasseringen er erstattet av B7 fra 2026-10-21. Favro er fortsatt fasit for stat
 - **Avklart:** 2026-10-21, etter ønske fra utvikleren
 
 ### B8 – Mottaket går gjennom prosessering i `etterlatte-behandling`
-- **Beslutning:** Mottaket av utvidet OMS flyttes fra den synkrone `NySoeknadRiver` til en kjede av tasks i `etterlatte-behandling`: knytt til sak, journalfør, opprett oppgave og kvitter til innsendt-soeknad. Riveren sender bare søknaden videre når togglen `prosessering-utvidet-oms-mottak` er på. Med togglen av går B4-løpet som før.
+- **Beslutning:** Mottaket av forlenget OMS flyttes fra den synkrone `NySoeknadRiver` til en kjede av tasks i `etterlatte-behandling`: knytt til sak, journalfør, opprett oppgave og kvitter til innsendt-soeknad. Riveren sender bare søknaden videre når togglen `prosessering-utvidet-oms-mottak` er på. Med togglen av går B4-løpet som før.
 - **Hvorfor:** Hvert steg blir idempotent, kan rekjøres og vises i `efterlatte-verktoy`, i stedet for å feile skjult i en Kafka-retry. Motoren trenger en database for outbox, og den har bare behandling. `etterlatte-behandling-kafka` har ingen.
 - **Konsekvens:** Journalføringen (pdfgen og dokarkiv) må kunne kjøre fra behandling. Fase 5 i veikartet og [`prosessering.md`](prosessering.md). Gjelder dev til prod-fasen er planlagt.
 - **Avklart:** 2026-11-10, utvikleren
@@ -119,7 +119,7 @@ Det mangler avklaring av feature toggle, prod-nais, inngang fra nav.no eller Min
 Tabellen har fnr og søknadsinnhold. Hvor lenge skal dataene ligge etter at kvitteringen (T4) er sendt? **Forslag:** Fjern `fnr` og `soeknad` når T4 er fullført, eller slett etter et fast antall dager med en jobb. Avklares med personvern.
 
 ### Å11 – Tilgang fra `etterlatte-behandling` til dokarkiv og ey-pdfgen
-I dag er det `etterlatte-behandling-kafka` som journalfører. Har behandling tilgang til dokarkiv, eller må den bestilles hos teamdokumenthandtering? Nettverkstilgangen i dev er deployet i 5.11 (2026-11-13, Nav-32022), inkludert behandling i `inbound.rules` hos både ey-pdfgen og ey-pdfgenrs. Utvidet OMS bruker ey-pdfgenrs uten toggle. Prøvesøknaden går fortsatt gjennom Kafka-appen, så den bekrefter ikke at dokarkiv godtar behandlingens Azure-klient. Spørsmålet er fortsatt åpent.
+I dag er det `etterlatte-behandling-kafka` som journalfører. Har behandling tilgang til dokarkiv, eller må den bestilles hos teamdokumenthandtering? Nettverkstilgangen i dev er deployet i 5.11 (2026-11-13, Nav-32022), inkludert behandling i `inbound.rules` hos både ey-pdfgen og ey-pdfgenrs. Forlenget OMS bruker ey-pdfgenrs uten toggle. Prøvesøknaden går fortsatt gjennom Kafka-appen, så den bekrefter ikke at dokarkiv godtar behandlingens Azure-klient. Spørsmålet er fortsatt åpent.
 
 ### Å12 – Søknad uten eksisterende OMS-sak
 Henger sammen med Å3. Skal T1 opprette en ny OMS-sak som `NySoeknadRiver` gjør i dag, eller stoppe for manuell oppfølging (`MANUELL`, arbeidspakke 5.4)?

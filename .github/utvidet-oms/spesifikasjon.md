@@ -1,16 +1,16 @@
-# Spesifikasjon – søknad om utvidet omstillingsstønad
+# Spesifikasjon – søknad om forlengelse av omstillingsstønad
 
 Fasit for hvordan søknaden skal oppføre seg (B6). Spesifikasjonen er skrevet ut fra Figma og notatene fra design.
 
-- **Figma:** [Utvidet omstillingsstønad (forlengelse)](https://www.figma.com/design/mnsytPN6FESmWDi2kP2CqI/Utvidet-omstillingst%C3%B8nad--forlengelse-?node-id=292-11804)
+- **Figma:** [Forlengelse av omstillingsstønad](https://www.figma.com/design/mnsytPN6FESmWDi2kP2CqI/Utvidet-omstillingst%C3%B8nad--forlengelse-?node-id=292-11804)
 - **Kontrakt:** `ForlengetOmstillingsstoenad` i `pensjon-etterlatte-felles/common/.../innsendtsoeknad/forlengetomstillingsstoenad/`
-- **Eksempler:** `common/src/test/resources/soeknad/utvidet_omstillingsstoenad*.json` i felles
+- **Eksempler:** `apps/forlenget-omstillingsstoenad-ui/src/utils/fixtures/forlenget_omstillingsstoenad*.json` i dette repoet
 
 Når Figma endres, oppdateres denne filen først, deretter koden. Avvik og uavklarte punkter står i [beslutninger.md](beslutninger.md) og er merket med Å-nummer her.
 
 ## Felles regler
 
-- **Layout:** Overskriften «Pengestøtte / Søknad om utvidet omstillingsstønad» med ikon, og språkvelger (nb/nn/en).
+- **Layout:** Overskriften «Pengestøtte / Søknad om forlengelse av omstillingsstønad» med ikon, og språkvelger (nb/nn/en).
 - **Fremdrift:** Fremdriftslinje, «Steg x av y» og «Vis alle steg». Steg 2–6 og oppsummeringen telles med. Introsiden og kvitteringen telles ikke med. Figma viser «Steg 4 av 4» på oppsummeringen, så tellingen må bekreftes med design.
 - **Navigasjon:** `Forrige steg`, `Neste steg` og `Avbryt`. `Neste steg` validerer steget. Ved feil vises Aksel `ErrorSummary` øverst, med fokus og lenker til feltene.
 - **Advarsler** (`Alert variant="warning"`) blokkerer aldri (B3).
@@ -37,7 +37,7 @@ Når Figma endres, oppdateres denne filen først, deretter koden. Avvik og uavkl
 - **Knapp:** `Start søknad`
 
 ### Variant B – har ikke sak
-- **Advarsel:** «Du har ikke omstillingsstønad» – «Du må ha omstillingsstønad fra før av for å kunne søke om utvidet stønad.»
+- **Advarsel:** «Du har ikke omstillingsstønad» – «Du må ha omstillingsstønad fra før av for å kunne søke om forlengelse av omstillingsstønad.»
 - **Om omstillingsstønad:** Kort tekst og to lenkepaneler: «Les mer om omstillingsstønad» og «Søk om omstillingsstønad».
 - Det finnes ingen startknapp.
 
@@ -82,7 +82,7 @@ Vi spør fordi ny samboer eller nytt ekteskap kan påvirke retten til stønad.
 
 ## Steg 4 – Utdannelse og tiltak
 
-For å få utvidet stønad må bruker studere eller delta i arbeidsrettet tiltak.
+For å få forlenget stønad må bruker studere eller delta i arbeidsrettet tiltak.
 
 | Felt | Type | Vises når | Validering | Kontrakt |
 |------|------|-----------|------------|----------|
@@ -98,7 +98,7 @@ For å få utvidet stønad må bruker studere eller delta i arbeidsrettet tiltak
 
 **Advarsler** (blokkerer ikke):
 - Studieprosent < 50: «Ikke rett til omstillingsstønad» – «Du må studere minst 50 prosent for å ha rett til omstillingsstønad.»
-- Ingen av disse: «Ikke rett til omstillingsstønad» – «Du må ta utdanning eller delta i arbeidsrettet tiltak for å få utvidet omstillingsstønad. Du kan fortsatt søke, men det kan hende søknaden blir avslått.»
+- Ingen av disse: «Ikke rett til omstillingsstønad» – «Du må ta utdanning eller delta i arbeidsrettet tiltak for å få forlenget omstillingsstønad. Du kan fortsatt søke, men det kan hende søknaden blir avslått.»
 
 ---
 
@@ -167,7 +167,7 @@ Dokumentasjon er ikke et eget steg i første versjon. Inntekt går direkte til o
 
 ## Steg 7 – Kvittering
 
-- **Suksess-alert:** «Søknaden er sendt inn!» – «Vi har mottatt søknaden din om utvidet omstillingsstønad. Saken er til behandling hos Nav. Vi tar kontakt med deg hvis vi trenger mer informasjon eller dokumentasjon fra deg.»
+- **Suksess-alert:** «Søknaden er sendt inn!» – «Vi har mottatt søknaden din om forlengelse av omstillingsstønad. Saken er til behandling hos Nav. Vi tar kontakt med deg hvis vi trenger mer informasjon eller dokumentasjon fra deg.»
 - **Dette skjer videre:** Bruker får varsel på SMS eller e-post når saken er behandlet. Teksten lenker til «mitt Nav» og «forventet behandlingstid».
 - **Dokumentasjon på utdanning:** Vises bare når søker har valgt utdanning. Dokumentasjonen må inneholde navn på studiested, navn på studie, hvor mye søker skal studere og perioden, og tydelig vise hvem den gjelder. Seksjonen lenker til ettersending av dokumentasjon. URL-parameteren `utdanning=true` settes bare ved valgt utdanning og styrer visningen når søknadsdataene nullstilles, også ved oppdatering av siden.
 - **Du kan også ha rett til andre stønader:** «Når du er i utdanning eller tiltak, kan du ha rett til andre stønader.» Lenkepanelene er:

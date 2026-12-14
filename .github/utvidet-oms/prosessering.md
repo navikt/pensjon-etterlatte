@@ -1,6 +1,6 @@
-# Mottak av utvidet omstillingsstønad via efterlatte-prosessering
+# Mottak av forlenget omstillingsstønad via efterlatte-prosessering
 
-Teknisk plan for fase 5 i [veikartet](veikart.md). Søknaden om utvidet omstillingsstønad skal tas imot som en kjede av små tasks i `etterlatte-behandling`. Hver task er idempotent og kan rekjøres, og vi følger og styrer dem fra utviklerdashboardet `efterlatte-verktoy`. Det synkrone mottaket i `NySoeknadRiver` (B4) blir fallback til kjeden er verifisert i dev.
+Teknisk plan for fase 5 i [veikartet](veikart.md). Søknaden om forlengelse av omstillingsstønad skal tas imot som en kjede av små tasks i `etterlatte-behandling`. Hver task er idempotent og kan rekjøres, og vi følger og styrer dem fra utviklerdashboardet `efterlatte-verktoy`. Det synkrone mottaket i `NySoeknadRiver` (B4) blir fallback til kjeden er verifisert i dev.
 
 Beslutningene står i [beslutninger.md](beslutninger.md) som B8–B11. Åpne spørsmål står som Å10–Å12.
 
@@ -26,9 +26,9 @@ Ekspertagenter: `../efterlatte-prosessering/.github/agents/efterlatte-prosesseri
 
 | Hva | Status | Kilde |
 |---|---|---|
-| Mottak av utvidet OMS i Gjenny (B4) | Merget 2026-10-27 | sb [#8971](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/8971) |
+| Mottak av forlenget OMS i Gjenny (B4) | Merget 2026-10-27 | sb [#8971](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/8971) |
 | innsendt-soeknad tar imot typen | Merget 2026-10-27 | pe [#2531](https://github.com/navikt/pensjon-etterlatte/pull/2531) |
-| PDF-mal `forlenget_omstillingsstoenad_v1` (1.4) | Merget i felles #640. Prod-manifest for ey-pdfgenrs er merget i #641. Gjenny velger pdfgenrs for utvidet OMS uten toggle, merget i sb #9045. PDF-klienten har allerede samme innhold i main som i det nye biblioteket. | felles `apps/ey-pdfgenrs/templates/eypdfgen/`, sb `PdfgenrsFeatureToggle` |
+| PDF-mal `forlenget_omstillingsstoenad_v1` (1.4) | Merget i felles #640. Prod-manifest for ey-pdfgenrs er merget i #641. Gjenny velger pdfgenrs for forlenget OMS uten toggle, merget i sb #9045. PDF-klienten har allerede samme innhold i main som i det nye biblioteket. | felles `apps/ey-pdfgenrs/templates/eypdfgen/`, sb `PdfgenrsFeatureToggle` |
 | Delt journalføring (5.11) | Nav-32022: sb `4fc07d911` og felles `ee186e90` er pushet og deployet til dev. Utvikleren melder at prøvesøknaden kl. 10.38 ser ut til å ha gått bra gjennom dagens mottak. Behandlingsklientene er lazy og ennå ikke brukt av task-kjeden; dokarkiv-tilgang fra behandling er fortsatt uavklart (Å11). | `libs/etterlatte-soeknad-journalfoering`, `config/modules/{KlientModule,ServiceModule}.kt` |
 | Prosessering i `etterlatte-behandling` | `installProsessering` med `SoeknadMottakSkygge` og `FeilbarDemo` (dev). Admin-API: list, finn, rekjor, avbryt, logg, kommentar og avvik. | `apps/etterlatte-behandling/src/main/kotlin/prosessering/ProsesseringModule.kt` |
 | Bibliotekversjon i Gjenny | `1.20260915130553_bb84d63` | `gradle/libs.versions.toml` |
@@ -45,7 +45,7 @@ Ekspertagenter: `../efterlatte-prosessering/.github/agents/efterlatte-prosesseri
 ## Målbilde
 
 ```
-utvidet-omstillingsstoenad-ui → node-server → innsendt-soeknad
+forlenget-omstillingsstoenad-ui → node-server → innsendt-soeknad
    └─ rapid: soeknad_innsendt (type FORLENGET_OMSTILLINGSSTOENAD)
         └─ NySoeknadRiver (behandling-kafka)
              ├─ ugyldig fnr → som i dag (journalfør på ukjent)
@@ -218,7 +218,7 @@ Committet, pushet og deployet til dev 2026-11-13. Sb-branchen er `utvidet-oms-fe
 - `JournalfoerSoeknadService`, `DokarkivKlient` og `PdfGeneratorKlient` ligger nå i `libs/etterlatte-soeknad-journalfoering`. Begge appene bruker biblioteket. Pakkenavnene er beholdt, så riverne og tjenesten for meldt inn endring slipper nye importer. `DokarkivKlient.opprettJournalpost` er offentlig, siden meldt inn endring fortsatt ligger i Kafka-appen.
 - `KlientModule`, `ServiceModule` og `ApplicationContext` i behandling gjør journalføringen tilgjengelig for den kommende T2-tasken. Klienter og service opprettes først når de brukes. Manglende journalføringskonfigurasjon påvirker derfor ikke dagens oppstart eller prod, og ingen ny mottaksflyt er aktivert.
 - `etterlatte-behandling/.nais/dev.yaml` har `PDFGEN_URL`, `PDFGENRS_URL`, `DOKARKIV_URL`, `DOKARKIV_SCOPE` og nettverkstilgang til begge PDF-generatorene og `dokarkiv-q2.dev-fss-pub.nais.io`. Begge PDF-generatorene i felles har behandling i `inbound.rules` for dev.
-- Utvidet OMS bruker `ey-pdfgenrs` uten toggle, som i utviklerens PDF-endring. Andre maler beholder eksisterende toggles. Det er ingen automatisk fallback mellom generatorene ved feil.
+- Forlenget OMS bruker `ey-pdfgenrs` uten toggle, som i utviklerens PDF-endring. Andre maler beholder eksisterende toggles. Det er ingen automatisk fallback mellom generatorene ved feil.
 - Dokarkiv-klienten bruker client credentials og `forventSuksess = false`, slik at `409 Conflict` på `eksternReferanseId` fortsatt kan gi den eksisterende journalposten. Nye tester dekker `201`, `409`, feil fra dokarkiv og journalføring uten ferdigstilling. Eksisterende PDF- og river-tester kjøres fra Kafka-appen.
 - Dev-deployment av begge Gjenny-appene og begge PDF-generatorene er bekreftet i Actions. Prøvesøknaden tester dagens Kafka-mottak, ikke journalføring fra behandling. Det gjenstår å bekrefte at dokarkiv godtar behandlingens Azure-klient (Å11).
 - Merge til main trigger prod-deploy av begge Gjenny-appene. Biblioteket blir da en del av dagens journalføringsløp, men task-kjeden aktiveres ikke. Felles-PR-en endrer bare dev-tilganger; workflowene bygger og deployer likevel begge PDF-generatorene til prod. Prod-manifestene er uendret i begge PR-ene.
@@ -229,7 +229,7 @@ Ny pakke `prosessering/soeknad/` i behandling. `data class SoeknadPayload(val so
 
 - **T1 `SoeknadKnyttTilSak`:** Hvis `sak_id` mangler, kall `sakService.finnEllerOpprettSakMedGrunnlag(fnr, OMSTILLINGSSTOENAD)` og `settSak`. Opprett T2 med metadata og `sakId`. Sjekk sideeffektene i `finnEllerOpprettSakMedGrunnlag` (PDL, skjerming, enhet, Kafka) og om de tåler å kjøre mer enn én gang.
 - **T2 `SoeknadJournalfoer`:** Hvis `journalpost` mangler, kall `journalfoerSoeknadService.opprettJournalpost(soeknadId, sak, soeknad)` og `settJournalpost`. Kast med en tydelig melding hvis svaret er `null`, så tasken prøves på nytt. Opprett T3 med `journalpostId`.
-- **T3 `SoeknadOpprettOppgave`:** `when (soeknadType)`. For `FORLENGET_OMSTILLINGSSTOENAD`: Hvis `oppgaveService.hentOppgaverForReferanse(journalpostId)` er tom, kall `opprettOppgave(referanse = journalpostId, sakId, kilde = BRUKERDIALOG, type = TILLEGGSINFORMASJON, merknad = "Søknad om utvidet omstillingsstønad mottatt. Søknaden må behandles manuelt.")`. Opprett T4. Når Å8 er avklart, kommer revurderingen som en ny task-type, så gamle tasks fortsatt kan kjøres.
+- **T3 `SoeknadOpprettOppgave`:** `when (soeknadType)`. For `FORLENGET_OMSTILLINGSSTOENAD`: Hvis `oppgaveService.hentOppgaverForReferanse(journalpostId)` er tom, kall `opprettOppgave(referanse = journalpostId, sakId, kilde = BRUKERDIALOG, type = TILLEGGSINFORMASJON, merknad = "Søknad om forlengelse av omstillingsstønad mottatt. Søknaden må behandles manuelt.")`. Opprett T4. Når Å8 er avklart, kommer revurderingen som en ny task-type, så gamle tasks fortsatt kan kjøres.
 - **T4 `SoeknadKvitter`:** Publiser på rapid med `key = "$soeknadId"`, `@event_name = "soeknad_journalfoert"`, `@lagret_soeknad_id`, `@dokarkivRetur`, `soeknadFordelt = false`, `sakId`, `@hendelse_gyldig_til` og `@correlation_id`. Et eget event-navn gjør at ingen søknadsriver plukker meldingen. `JournalpostSkrevet` tåler duplikater. Sjekk med grep i `sb` og `pe` at ingen andre rivers krever `@dokarkivRetur` uten event-filter.
 - Registrer stegene i `installProsessering` sammen med skygge og demo.
 - Tester: Én enhetstest per steg som viser at to kjøringer gir én effekt. Én DB-test for hele kjeden med stub for dokarkiv og pdfgen og en fake `KafkaProdusent`.
@@ -261,7 +261,7 @@ Beskriv kjeden T1–T4 i verktøyets dokumentasjon: hva `STOPPET` betyr per steg
 
 1. Deploy biblioteket, Gjenny (G1–G8) og verktøyet (V1).
 2. Slå på `prosessering-utvidet-oms-mottak` i Unleash for dev.
-3. Send inn en utvidet OMS-søknad fra `utvidet-omstillingsstoenad-ui` eller testdata.
+3. Send inn en forlenget OMS-søknad fra `forlenget-omstillingsstoenad-ui` eller testdata.
 4. Fremprovoser en kontrollert feil i PDF-kallet i dev. T2 skal ende i `STOPPET` med en tydelig feilmelding i verktøyet. Ingen oppgave og ingen kvittering.
 5. Fjern feilårsaken og bekreft at PDF-malen (1.4) er deployet i ey-pdfgenrs. Trykk «Rekjør» på T2. T2, T3 og T4 skal gå til `FULLFØRT`. Oppgaven skal finnes i Gjenny, og søknaden skal ha status `ARKIVERT` i innsendt-soeknad.
 6. Send samme event på nytt, eller vent på republiseringen etter 10 minutter. Det skal fortsatt være én `mottatt_soeknad`, én kjede, én journalpost og én oppgave.
@@ -295,7 +295,7 @@ Beskriv kjeden T1–T4 i verktøyets dokumentasjon: hva `STOPPET` betyr per steg
 | fnr i `siste_feilmelding` | Unntaksmeldinger i stegene skal bare inneholde `soeknadId`, `sakId` og `journalpostId` |
 | Dobbel journalføring eller kvittering | `eksternReferanseId` og 409 i dokarkiv. `JournalpostSkrevet` oppdaterer bare status. |
 | Republiseringen stopper etter 45 minutter mens T2 står `STOPPET` | Ufarlig. Søknaden ligger i `mottatt_soeknad`, og status `SENDT` i innsendt-soeknad er riktig signal til T4 er kjørt. |
-| Skyggekjøringen kjører samtidig | `SoeknadSkyggeRiver` er uavhengig. Vurder å fjerne skyggen for utvidet OMS når G8 er på. |
+| Skyggekjøringen kjører samtidig | `SoeknadSkyggeRiver` er uavhengig. Vurder å fjerne skyggen for forlenget OMS når G8 er på. |
 
 ## Utenfor omfang
 

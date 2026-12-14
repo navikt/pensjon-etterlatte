@@ -5,9 +5,9 @@ import en from '../locales/en'
 import nb from '../locales/nb'
 import nn from '../locales/nn'
 import { Inntekt, SituasjonenDinKladd, Skjema, UtdanningOgTiltakKladd } from '../typer/skjema'
-import utdanning from './fixtures/utvidet_omstillingsstoenad.json'
-import samboer from './fixtures/utvidet_omstillingsstoenad_ny_samboer.json'
-import tiltak from './fixtures/utvidet_omstillingsstoenad_tiltak.json'
+import utdanning from './fixtures/forlenget_omstillingsstoenad.json'
+import samboer from './fixtures/forlenget_omstillingsstoenad_ny_samboer.json'
+import tiltak from './fixtures/forlenget_omstillingsstoenad_tiltak.json'
 import { mapSoeknad } from './mapSoeknad'
 
 const person = { fornavn: 'KALD', etternavn: 'FOLK', foedselsnummer: '24876696580' }
