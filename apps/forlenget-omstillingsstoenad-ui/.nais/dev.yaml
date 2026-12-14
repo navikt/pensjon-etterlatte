@@ -1,7 +1,7 @@
 apiVersion: "nais.io/v1alpha1"
 kind: "Application"
 metadata:
-  name: utvidet-omstillingsstoenad-ui
+  name: forlenget-omstillingsstoenad-ui
   namespace: etterlatte
   labels:
     team: etterlatte
@@ -13,17 +13,17 @@ spec:
     max: 2
     cpuThresholdPercentage: 90
   ingresses:
-    - https://etterlatte.intern.dev.nav.no/utvidet-omstillingsstonad/soknad
-    - https://etterlatte.ansatt.dev.nav.no/utvidet-omstillingsstonad/soknad
-    # - https://etterlatte.ekstern.dev.nav.no/utvidet-omstillingsstonad/soknad // Ekstern ingress er deaktivert siden denne er applikasjonen er under arbeid
+    - https://etterlatte.intern.dev.nav.no/forlenget-omstillingsstonad/soknad
+    - https://etterlatte.ansatt.dev.nav.no/forlenget-omstillingsstonad/soknad
+    # - https://etterlatte.ekstern.dev.nav.no/forlenget-omstillingsstonad/soknad // Ekstern ingress er deaktivert siden denne er applikasjonen er under arbeid
   liveness:
-    path: /utvidet-omstillingsstonad/soknad/isAlive
+    path: /forlenget-omstillingsstonad/soknad/isAlive
     initialDelay: 10
     timeout: 5
     periodSeconds: 5
     failureThreshold: 30
   readiness:
-    path: /utvidet-omstillingsstonad/soknad/isReady
+    path: /forlenget-omstillingsstonad/soknad/isReady
     initialDelay: 30
     periodSeconds: 5
     timeout: 5
@@ -36,7 +36,7 @@ spec:
       memory: 192Mi
   prometheus:
     enabled: true
-    path: /utvidet-omstillingsstonad/soknad/metrics
+    path: /forlenget-omstillingsstonad/soknad/metrics
   observability:
     autoInstrumentation:
       enabled: true
@@ -55,12 +55,12 @@ spec:
       locale: nb
       autoLogin: true
       autoLoginIgnorePaths:
-        - /utvidet-omstillingsstonad/soknad/internal/**
+        - /forlenget-omstillingsstonad/soknad/internal/**
   envFrom:
     - secret: my-application-unleash-api-token
   env:
     - name: BASE_PATH
-      value: /utvidet-omstillingsstonad/soknad
+      value: /forlenget-omstillingsstonad/soknad
     - name: API_URL
       value: http://innsendt-soeknad
     - name: AUDIENCE
