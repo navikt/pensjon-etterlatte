@@ -1,9 +1,9 @@
 {
-    "name": "utvidet-omstillingsstoenad-ui",
-    "version": "0.1.0",
+    "name": "forlenget-omstillingsstoenad-ui",
+    "version": "1.0.0",
     "private": true,
     "type": "module",
-    "homepage": "/utvidet-omstillingsstonad/soknad",
+    "homepage": "/forlenget-omstillingsstonad/soknad",
     "dependencies": {
         "@navikt/aksel-icons": "^8.16.1",
         "@navikt/ds-css": "^8.16.1",
@@ -52,9 +52,9 @@
     },
     "scripts": {
         "dev": "concurrently \"yarn start\" \"yarn start:node\"",
-        "start": "vite --base /utvidet-omstillingsstonad/soknad",
-        "start:node": "cd ../etterlatte-node-server && yarn start:utvidet-oms",
-        "build": "tsc && yarn biome lint --no-errors-on-unmatched && vite build --outDir build --base /utvidet-omstillingsstonad/soknad",
+        "start": "vite --base /forlenget-omstillingsstonad/soknad",
+        "start:node": "cd ../etterlatte-node-server && yarn start:forlenget-oms",
+        "build": "tsc && yarn biome lint --no-errors-on-unmatched && vite build --outDir build --base /forlenget-omstillingsstonad/soknad",
         "test": "vitest",
         "test:coverage": "vitest run --coverage",
         "cy:test": "TZ=Europe/Oslo cypress run",

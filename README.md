@@ -19,8 +19,8 @@ Baksystemapplikasjon for håndtering av søknader (lagring, uthenting, sending, 
 [omstillingsstoenad-ui](apps/omstillingsstoenad-ui) \
 Brukergrensesnittet for "Søknad om omstillingsstønad".
 
-[utvidet-omstillingsstoenad-ui](apps/utvidet-omstillingsstoenad-ui) \
-Brukergrensesnittet for "Søknad om utvidet omstillingsstønad".
+[forlenget-omstillingsstoenad-ui](apps/forlenget-omstillingsstoenad-ui) \
+Brukergrensesnittet for «Søknad om forlengelse av omstillingsstønad».
 
 Agenten `utvidet-oms` og [veikartet for utvidet omstillingsstønad](.github/utvidet-oms/veikart.md) ligger i dette repoet mens søknaden bygges. Start `copilot` fra reporoten, og velg agenten med `/agent`.
 
@@ -41,7 +41,7 @@ classDef text fill:none,color:#ddd
 
 barnepensjon-ui --> innsendt-soeknad
 omstillingsstonad-ui --> innsendt-soeknad
-utvidet-omstillingsstonad-ui --> innsendt-soeknad
+forlenget-omstillingsstoenad-ui --> innsendt-soeknad
 selvbetjening-ui --> selvbetjening-backend
 
 selvbetjening-backend --> pdl

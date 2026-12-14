@@ -1,4 +1,4 @@
-# utvidet-omstillingsstoenad-ui
+# forlenget-omstillingsstoenad-ui
 
 ## Status for søknaden
 
@@ -53,7 +53,7 @@ Kjøre opp både frontend og [etterlatte-node-server](../etterlatte-node-server)
 Kjøre prosjektet (mot lokalt kjørende [etterlatte-node-server](../etterlatte-node-server)):\
 `yarn start` 
 
-Åpne [http://localhost:3000/utvidet-omstillingsstonad/soknad](http://localhost:3000/utvidet-omstillingsstonad/soknad) i nettleseren.
+Åpne [http://localhost:3000/forlenget-omstillingsstonad/soknad](http://localhost:3000/forlenget-omstillingsstonad/soknad) i nettleseren.
 
 ### Testing
 
