@@ -1,7 +1,6 @@
 package no.nav.etterlatte
 
 import com.fasterxml.jackson.annotation.JsonInclude
-import tools.jackson.databind.DeserializationFeature
 import com.typesafe.config.Config
 import com.typesafe.config.ConfigFactory
 import io.ktor.client.HttpClient
@@ -29,7 +28,10 @@ import no.nav.etterlatte.person.krr.KrrKlient
 import no.nav.etterlatte.sak.SakKlient
 import no.nav.etterlatte.sak.SakService
 import no.nav.etterlatte.soeknad.SoeknadService
+import no.nav.etterlatte.vedlegg.VedleggKonfig
+import no.nav.etterlatte.vedlegg.VedleggKontekst
 import soeknad.PostgresSoeknadRepository
+import tools.jackson.databind.DeserializationFeature
 
 class ApplicationContext(
     env: Map<String, String>,
@@ -42,6 +44,9 @@ class ApplicationContext(
 
     val datasourceBuilder: DataSourceBuilder = DataSourceBuilder(System.getenv())
     val db: PostgresSoeknadRepository = PostgresSoeknadRepository.using(datasourceBuilder.dataSource)
+
+    /** Null uten `VEDLEGG_BUCKET`, som i prod. */
+    val vedlegg: VedleggKontekst? = VedleggKonfig.fraEnv(env)?.let { VedleggKontekst(it, db) }
 
     val utkastPubliserer: UtkastPubliserer
 

@@ -1,12 +1,10 @@
 package no.nav.etterlatte
 
-import tools.jackson.databind.DeserializationFeature
-import tools.jackson.databind.cfg.DateTimeFeature
-import tools.jackson.databind.cfg.EnumFeature
 import io.ktor.serialization.jackson3.jackson
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.auth.Authentication
+import io.ktor.server.auth.AuthenticationConfig
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.principal
 import io.ktor.server.plugins.calllogging.CallLogging
@@ -28,12 +26,16 @@ import no.nav.etterlatte.libs.utils.logging.X_CORRELATION_ID
 import no.nav.etterlatte.person.personApi
 import no.nav.etterlatte.sak.sak
 import no.nav.etterlatte.soeknad.soknadApi
+import no.nav.etterlatte.vedlegg.vedleggApi
 import no.nav.helse.rapids_rivers.RapidApplication
 import no.nav.security.token.support.v3.TokenValidationContextPrincipal
 import no.nav.security.token.support.v3.tokenValidationSupport
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.slf4j.event.Level
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.cfg.DateTimeFeature
+import tools.jackson.databind.cfg.EnumFeature
 import java.util.Timer
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -62,6 +64,7 @@ fun main() {
                                 kodeverkApi(kodeverkService)
                                 soknadApi(soeknadService)
                                 sak(sakService)
+                                vedlegg?.let { vedleggApi(it.service, it.grenser) }
                             }
                         }
                     }.build {
@@ -96,10 +99,17 @@ fun RoutingContext.fnrFromToken() =
 fun Application.apiModule(
     context: ApplicationContext,
     routes: Route.() -> Unit,
+) = apiModule(
+    autentisering = { tokenValidationSupport(config = context.hoconApplicationConfig) },
+    routes = routes,
+)
+
+/** Felles oppsett for appen. Autentiseringen er skilt ut, slik at lokal kjøring kan bruke falske tokens. */
+fun Application.apiModule(
+    autentisering: AuthenticationConfig.() -> Unit,
+    routes: Route.() -> Unit,
 ) {
-    install(Authentication) {
-        tokenValidationSupport(config = context.hoconApplicationConfig)
-    }
+    install(Authentication) { autentisering() }
 
     install(ContentNegotiation) {
         jackson {

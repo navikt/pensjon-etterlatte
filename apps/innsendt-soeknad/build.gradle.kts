@@ -5,6 +5,7 @@ plugins {
 dependencies {
     implementation(libs.etterlatte.common)
     implementation(project(":libs:utils"))
+    implementation(project(":libs:etterlatte-funksjonsbrytere"))
 
     implementation(libs.database.hikari.cp)
     implementation(libs.database.flyway.core)
@@ -25,6 +26,8 @@ dependencies {
 
     implementation(libs.micrometer.prometheus)
 
+    implementation(libs.pdfbox)
+
     implementation(libs.navfelles.token.client.core)
     implementation(libs.navfelles.token.validation.ktor)
 
@@ -38,4 +41,13 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.test.navfelles.rapidsandriversktor)
+}
+
+// Kjører innsendt-soeknad med vedleggsmodulen lokalt, med Postgres i Testcontainers og fakes for ClamAV,
+// bucket og Kafka. Se «Kjøre lokalt» i README.md. Krever Docker.
+tasks.register<JavaExec>("runLokalt") {
+    group = "application"
+    description = "Kjører innsendt-soeknad med vedlegg lokalt"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("no.nav.etterlatte.lokal.LokalVedleggKt")
 }

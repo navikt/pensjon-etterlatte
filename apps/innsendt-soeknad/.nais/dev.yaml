@@ -43,10 +43,21 @@ spec:
         databases:
           - name: innsendte-soeknader
             envVarPrefix: DB
+    # Vedlegg (fase 6). Appen sletter filene selv. Livssyklusregelen er et sikkerhetsnett.
+    # Ikke sett retentionPeriodDays: den hindrer at appen sletter før perioden er ute.
+    buckets:
+      - name: etterlatte-innsendt-soeknad-vedlegg-dev
+        cascadingDelete: false
+        publicAccessPrevention: true
+        lifecycleCondition:
+          age: 30
+          withState: ANY
   resources:
     requests:
-      cpu: 20m
-      memory: 320Mi
+      cpu: 50m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
   replicas:
     cpuThresholdPercentage: 90
     max: 1
@@ -80,6 +91,13 @@ spec:
       value: http://etterlatte-api
     - name: ETTERLATTE_API_AZURE_SCOPE
       value: api://dev-gcp.etterlatte.etterlatte-api/.default
+    # Vedlegg (fase 6). Opplasting styres i tillegg av Unleash-togglen forlenget-oms-vedlegg.
+    - name: VEDLEGG_BUCKET
+      value: etterlatte-innsendt-soeknad-vedlegg-dev
+    - name: CLAMAV_URL
+      value: http://clamav.nais-system/api/v2/scan
+  envFrom:
+    - secret: my-application-unleash-api-token
   accessPolicy:
     outbound:
       rules:
@@ -90,9 +108,12 @@ spec:
           namespace: team-rocket
         - application: logging
           namespace: nais-system
+        - application: clamav
+          namespace: nais-system
       external:
         - host: pdl-api.dev-fss-pub.nais.io
         - host: kodeverk-api.nav.no # må gå mot prod i dev se https://nav-it.slack.com/archives/C06FK6V74JE/p1723795352459339?thread_ts=1723788766.141209&cid=C06FK6V74JE
+        - host: etterlatte-unleash-api.nav.cloud.nais.io
     inbound:
       rules:
         - application: barnepensjon-ui
