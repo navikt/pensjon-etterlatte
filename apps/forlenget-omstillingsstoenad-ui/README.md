@@ -1,5 +1,7 @@
 # forlenget-omstillingsstoenad-ui
 
+Brukergrensesnittet for søknad om forlengelse av omstillingsstønad.
+
 ## Status for søknaden
 
 Skjemagrunnmuren har seks steg med egne ruter, fremdrift, Forrige/Neste/Avbryt og kladdlagring før navigasjon. Introsiden og kvitteringen telles ikke med. Stegene viser foreløpig at de er under arbeid, og det finnes ingen knapp for innsending. Feltene og innholdet kommer i egne arbeidspakker.
@@ -53,7 +55,7 @@ Kjøre opp både frontend og [etterlatte-node-server](../etterlatte-node-server)
 Kjøre prosjektet (mot lokalt kjørende [etterlatte-node-server](../etterlatte-node-server)):\
 `yarn start` 
 
-Åpne [http://localhost:3000/forlenget-omstillingsstonad/soknad](http://localhost:3000/forlenget-omstillingsstonad/soknad) i nettleseren.
+Åpne [http://localhost:5173/forlenget-omstillingsstonad/soknad](http://localhost:5173/forlenget-omstillingsstonad/soknad) i nettleseren.
 
 ### Testing
 
@@ -74,10 +76,10 @@ Dette er ikke en ideel løsning og burde på sikt forbedres.
 
 ## Testmiljøet
 
-Appen har bare ett deployment-oppsett: `.nais/dev.yaml` for `dev-gcp`. Intern og ekstern dev-adresse peker til samme Nais-app, `utvidet-omstillingsstoenad-ui`. Workflowen har produksjonsdeploy deaktivert. Appen er ikke klar for produksjon.
+Appen har bare ett deployment-oppsett: `.nais/dev.yaml` for `dev-gcp`. Intern dev-adresse og ansattadressen peker til samme Nais-app, `forlenget-omstillingsstoenad-ui`. Ekstern ingress er deaktivert. Workflowen har produksjonsdeploy deaktivert. Appen er ikke klar for produksjon.
 
 Applikasjonen kjører på `dev-gcp` og kan testes på følgende url:
-[https://etterlatte.intern.dev.nav.no/utvidet-omstillingsstonad/soknad](https://etterlatte.intern.dev.nav.no/utvidet-omstillingsstonad/soknad)
+[https://etterlatte.intern.dev.nav.no/forlenget-omstillingsstonad/soknad](https://etterlatte.intern.dev.nav.no/forlenget-omstillingsstonad/soknad)
 
 Må koble til [naisdevice](https://doc.nais.io/device/) eller åpne adressen via Citrix/Utviklerimage.
 
