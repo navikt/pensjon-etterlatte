@@ -1,6 +1,6 @@
 import { basePath, getById } from '../util/cy-functions'
 
-describe('Utvidet omstillingsstønad', () => {
+describe('Forlenget omstillingsstønad', () => {
     it('starter en tom søknad og lagrer samtykke som kladd', () => {
         cy.intercept('POST', `${basePath}/api/feature`, { fixture: 'featureToggles' }).as('hentFeatureToggles')
         cy.intercept('GET', `${basePath}/api/person/innlogget?soeknadType=OMSTILLINGSSTOENAD`, {
@@ -10,7 +10,7 @@ describe('Utvidet omstillingsstønad', () => {
         cy.intercept('POST', `${basePath}/api/api/kladd`, {}).as('lagreSoeknad')
         cy.intercept('GET', `${basePath}/api/api/sak/oms/har_sak`, { harOMSSak: true }).as('hentOmsSakStatus')
 
-        cy.visit('localhost:5173/utvidet-omstillingsstonad/soknad', {
+        cy.visit('localhost:5173/forlenget-omstillingsstonad/soknad', {
             onBeforeLoad: (obj) => {
                 Object.defineProperty(obj.navigator, 'language', { value: 'nb-NO' })
             },

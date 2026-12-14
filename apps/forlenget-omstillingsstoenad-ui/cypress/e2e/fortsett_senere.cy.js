@@ -7,7 +7,7 @@ describe('Fortsetter og sletter kladd', () => {
             fixture: 'testbruker',
         }).as('hentInnloggetPerson')
         cy.intercept('GET', `${basePath}/api/api/kladd`, { fixture: 'kladd' }).as('hentSoeknad')
-        cy.visit('localhost:5173/utvidet-omstillingsstonad/soknad', {
+        cy.visit('localhost:5173/forlenget-omstillingsstonad/soknad', {
             onBeforeLoad: (obj) => {
                 Object.defineProperty(obj.navigator, 'language', { value: 'nb-NO' })
             },

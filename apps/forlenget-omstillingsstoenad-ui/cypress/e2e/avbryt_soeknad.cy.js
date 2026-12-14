@@ -12,7 +12,7 @@ describe('Skal avbryte en soeknad', () => {
             'hentOmsSakStatus'
         )
 
-        cy.visit('localhost:5173/utvidet-omstillingsstonad/soknad', {
+        cy.visit('localhost:5173/forlenget-omstillingsstonad/soknad', {
             onBeforeLoad: (obj) => {
                 Object.defineProperty(obj.navigator, 'language', { value: 'nb-NO' })
             },
