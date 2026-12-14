@@ -3,7 +3,7 @@
 Fasit for hvordan søknaden skal oppføre seg (B6). Spesifikasjonen er skrevet ut fra Figma og notatene fra design.
 
 - **Figma:** [Utvidet omstillingsstønad (forlengelse)](https://www.figma.com/design/mnsytPN6FESmWDi2kP2CqI/Utvidet-omstillingst%C3%B8nad--forlengelse-?node-id=292-11804)
-- **Kontrakt:** `UtvidetOmstillingsstoenad` i `pensjon-etterlatte-felles/common/.../innsendtsoeknad/utvidetomstillingsstoenad/`
+- **Kontrakt:** `ForlengetOmstillingsstoenad` i `pensjon-etterlatte-felles/common/.../innsendtsoeknad/forlengetomstillingsstoenad/`
 - **Eksempler:** `common/src/test/resources/soeknad/utvidet_omstillingsstoenad*.json` i felles
 
 Når Figma endres, oppdateres denne filen først, deretter koden. Avvik og uavklarte punkter står i [beslutninger.md](beslutninger.md) og er merket med Å-nummer her.
@@ -56,7 +56,7 @@ Bare visning, ingen inndata. Hentes fra `BrukerContext` (`/api/person/innlogget`
 | Navn, Fødselsnummer, Bostedsadresse, Sivilstatus, Statsborgerskap, Telefonnummer | Innlogget person (PDL/KRR) |
 
 - **Info-alert:** «Er opplysningene feil?» – «Hvis opplysningene vi har om deg er feil, må du endre disse i Folkeregisteret.» Lenken «Endre opplysningene i Folkeregisteret» åpnes i ny fane.
-- **Kontrakt:** `innsender` og `soeker` (`GjenlevendeUtvidetOMS`: fornavn, etternavn, foedselsnummer)
+- **Kontrakt:** `innsender` og `soeker` (`GjenlevendeForlengetOMS`: fornavn, etternavn, foedselsnummer)
 
 ---
 
@@ -140,7 +140,7 @@ Frontendmappingen sender `inntektNesteAar` i oktober–desember og krever da all
 
 Kontrakten er publisert med taggen `common.2026.11.27-12.04.24b609e286d5`. Versjonskatalogene i `pensjon-etterlatte` og `pensjon-etterlatte-saksbehandling` er oppdatert lokalt til Maven-versjonen `2026.11.27-12.04.24b609e286d5`.
 
-Typst-malen `utvidet_omstillingsstoenad_v1` i `ey-pdfgenrs` viser en egen bolk for neste års inntekt når `inntektNesteAar` finnes i søknaden. Da heter bolkene «Forventet inntekt i år» og «Forventet inntekt neste år», med oversettelser på nn/en. Spørsmål og svar hentes fra kontrakten. Begge år følger de samme reglene for oppfølgingssvar. Uten neste års felt, eller med eksplisitt `null`, beholder PDF-en dagens inntektsbolk. PDF-en bruker søknadens innhold, ikke datoen dokumentet genereres.
+Typst-malen `forlenget_omstillingsstoenad_v1` i `ey-pdfgenrs` viser en egen bolk for neste års inntekt når `inntektNesteAar` finnes i søknaden. Da heter bolkene «Forventet inntekt i år» og «Forventet inntekt neste år», med oversettelser på nn/en. Spørsmål og svar hentes fra kontrakten. Begge år følger de samme reglene for oppfølgingssvar. Uten neste års felt, eller med eksplisitt `null`, beholder PDF-en dagens inntektsbolk. PDF-en bruker søknadens innhold, ikke datoen dokumentet genereres.
 
 Oppdatert `ey-pdfgenrs`, mottak og Gjenny må deployes før neste års inntekt tas i bruk gjennom hele løpet. Innsending til journalført PDF må fortsatt verifiseres i dev.
 
@@ -160,7 +160,7 @@ Dokumentasjon er ikke et eget steg i første versjon. Inntekt går direkte til o
 - **Visning:** Bare felt som er besvart vises. Spørsmålstekstene er de samme som i steget (Å6). Datoer vises som «Fra dd.mm.åååå / Til dd.mm.åååå», og beløp med tusenskille.
 - **Under seksjonene:** «Sist lagret: {dato} kl. {tid}»
 - **Knapper:** `Forrige steg`, `Send søknad`, `Fortsett senere` og `Slett søknaden`
-- **Send søknad:** Frontend-state mappes til `UtvidetOmstillingsstoenad` og sendes med `POST /api/api/soeknad`. Ved suksess navigeres bruker til kvitteringen. Feil håndteres som i `omstillingsstoenad-ui`: bruker blir værende på siden og får en feilmelding.
+- **Send søknad:** Frontend-state mappes til `ForlengetOmstillingsstoenad` og sendes med `POST /api/api/soeknad`. Ved suksess navigeres bruker til kvitteringen. Feil håndteres som i `omstillingsstoenad-ui`: bruker blir værende på siden og får en feilmelding.
 - Innsendingen bruker `{ soeknader: [søknaden] }`, som i de andre søknadene. Node-serveren setter `imageTag`. Knappen viser lasting mens kallet pågår, og nye klikk, Forrige steg og Avbryt blokkeres. Ved feil beholdes svarene, feilmeldingen får fokus, og bruker kan prøve igjen. Søknadsstate nullstilles først når kvitteringssiden er åpnet, slik at samtykkesjekken ikke sender bruker til forsiden.
 
 ---

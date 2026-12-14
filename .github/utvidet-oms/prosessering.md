@@ -28,7 +28,7 @@ Ekspertagenter: `../efterlatte-prosessering/.github/agents/efterlatte-prosesseri
 |---|---|---|
 | Mottak av utvidet OMS i Gjenny (B4) | Merget 2026-10-27 | sb [#8971](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/8971) |
 | innsendt-soeknad tar imot typen | Merget 2026-10-27 | pe [#2531](https://github.com/navikt/pensjon-etterlatte/pull/2531) |
-| PDF-mal `utvidet_omstillingsstoenad_v1` (1.4) | Merget i felles #640. Prod-manifest for ey-pdfgenrs er merget i #641. Gjenny velger pdfgenrs for utvidet OMS uten toggle, merget i sb #9045. PDF-klienten har allerede samme innhold i main som i det nye biblioteket. | felles `apps/ey-pdfgenrs/templates/eypdfgen/`, sb `PdfgenrsFeatureToggle` |
+| PDF-mal `forlenget_omstillingsstoenad_v1` (1.4) | Merget i felles #640. Prod-manifest for ey-pdfgenrs er merget i #641. Gjenny velger pdfgenrs for utvidet OMS uten toggle, merget i sb #9045. PDF-klienten har allerede samme innhold i main som i det nye biblioteket. | felles `apps/ey-pdfgenrs/templates/eypdfgen/`, sb `PdfgenrsFeatureToggle` |
 | Delt journalføring (5.11) | Nav-32022: sb `4fc07d911` og felles `ee186e90` er pushet og deployet til dev. Utvikleren melder at prøvesøknaden kl. 10.38 ser ut til å ha gått bra gjennom dagens mottak. Behandlingsklientene er lazy og ennå ikke brukt av task-kjeden; dokarkiv-tilgang fra behandling er fortsatt uavklart (Å11). | `libs/etterlatte-soeknad-journalfoering`, `config/modules/{KlientModule,ServiceModule}.kt` |
 | Prosessering i `etterlatte-behandling` | `installProsessering` med `SoeknadMottakSkygge` og `FeilbarDemo` (dev). Admin-API: list, finn, rekjor, avbryt, logg, kommentar og avvik. | `apps/etterlatte-behandling/src/main/kotlin/prosessering/ProsesseringModule.kt` |
 | Bibliotekversjon i Gjenny | `1.20260915130553_bb84d63` | `gradle/libs.versions.toml` |
@@ -46,7 +46,7 @@ Ekspertagenter: `../efterlatte-prosessering/.github/agents/efterlatte-prosesseri
 
 ```
 utvidet-omstillingsstoenad-ui → node-server → innsendt-soeknad
-   └─ rapid: soeknad_innsendt (type UTVIDET_OMSTILLINGSSTOENAD)
+   └─ rapid: soeknad_innsendt (type FORLENGET_OMSTILLINGSSTOENAD)
         └─ NySoeknadRiver (behandling-kafka)
              ├─ ugyldig fnr → som i dag (journalfør på ukjent)
              ├─ toggle «prosessering-utvidet-oms-mottak» av → som i dag (B4, fallback)
@@ -189,7 +189,7 @@ CREATE TABLE mottatt_soeknad (
 
 `POST /api/soeknad/mottak` i behandling, `kunSystembruker`. Kroppen er `{ soeknadId, fnrSoeker, soeknadType, template, hendelseGyldigTil, soeknad }`.
 
-- Svar `400` hvis `soeknadType` ikke er `UTVIDET_OMSTILLINGSSTOENAD` (B10).
+- Svar `400` hvis `soeknadType` ikke er `FORLENGET_OMSTILLINGSSTOENAD` (B10).
 - Lagre søknaden og opprett T1 i samme transaksjon:
 
   ```kotlin
@@ -229,7 +229,7 @@ Ny pakke `prosessering/soeknad/` i behandling. `data class SoeknadPayload(val so
 
 - **T1 `SoeknadKnyttTilSak`:** Hvis `sak_id` mangler, kall `sakService.finnEllerOpprettSakMedGrunnlag(fnr, OMSTILLINGSSTOENAD)` og `settSak`. Opprett T2 med metadata og `sakId`. Sjekk sideeffektene i `finnEllerOpprettSakMedGrunnlag` (PDL, skjerming, enhet, Kafka) og om de tåler å kjøre mer enn én gang.
 - **T2 `SoeknadJournalfoer`:** Hvis `journalpost` mangler, kall `journalfoerSoeknadService.opprettJournalpost(soeknadId, sak, soeknad)` og `settJournalpost`. Kast med en tydelig melding hvis svaret er `null`, så tasken prøves på nytt. Opprett T3 med `journalpostId`.
-- **T3 `SoeknadOpprettOppgave`:** `when (soeknadType)`. For `UTVIDET_OMSTILLINGSSTOENAD`: Hvis `oppgaveService.hentOppgaverForReferanse(journalpostId)` er tom, kall `opprettOppgave(referanse = journalpostId, sakId, kilde = BRUKERDIALOG, type = TILLEGGSINFORMASJON, merknad = "Søknad om utvidet omstillingsstønad mottatt. Søknaden må behandles manuelt.")`. Opprett T4. Når Å8 er avklart, kommer revurderingen som en ny task-type, så gamle tasks fortsatt kan kjøres.
+- **T3 `SoeknadOpprettOppgave`:** `when (soeknadType)`. For `FORLENGET_OMSTILLINGSSTOENAD`: Hvis `oppgaveService.hentOppgaverForReferanse(journalpostId)` er tom, kall `opprettOppgave(referanse = journalpostId, sakId, kilde = BRUKERDIALOG, type = TILLEGGSINFORMASJON, merknad = "Søknad om utvidet omstillingsstønad mottatt. Søknaden må behandles manuelt.")`. Opprett T4. Når Å8 er avklart, kommer revurderingen som en ny task-type, så gamle tasks fortsatt kan kjøres.
 - **T4 `SoeknadKvitter`:** Publiser på rapid med `key = "$soeknadId"`, `@event_name = "soeknad_journalfoert"`, `@lagret_soeknad_id`, `@dokarkivRetur`, `soeknadFordelt = false`, `sakId`, `@hendelse_gyldig_til` og `@correlation_id`. Et eget event-navn gjør at ingen søknadsriver plukker meldingen. `JournalpostSkrevet` tåler duplikater. Sjekk med grep i `sb` og `pe` at ingen andre rivers krever `@dokarkivRetur` uten event-filter.
 - Registrer stegene i `installProsessering` sammen med skygge og demo.
 - Tester: Én enhetstest per steg som viser at to kjøringer gir én effekt. Én DB-test for hele kjeden med stub for dokarkiv og pdfgen og en fake `KafkaProdusent`.
@@ -237,7 +237,7 @@ Ny pakke `prosessering/soeknad/` i behandling. `data class SoeknadPayload(val so
 ### 5.13 G8: Ruting i `NySoeknadRiver` (`sb`)
 
 - Ny toggle `prosessering-utvidet-oms-mottak` i samme stil som `ProsesseringSkyggeToggle`. Standard er av.
-- Etter fnr-sjekken: Er typen `UTVIDET_OMSTILLINGSSTOENAD` og togglen på, kall `behandlingKlient.mottaSoeknad(request)` og returner uten å publisere. T4 sender kvitteringen. Ved feil logger vi og returnerer, så innsendt-soeknad prøver igjen om 10 minutter.
+- Etter fnr-sjekken: Er typen `FORLENGET_OMSTILLINGSSTOENAD` og togglen på, kall `behandlingKlient.mottaSoeknad(request)` og returner uten å publisere. T4 sender kvitteringen. Ved feil logger vi og returnerer, så innsendt-soeknad prøver igjen om 10 minutter.
 - Med togglen av går B4-løpet som i dag.
 - `BehandlingClient.mottaSoeknad` kaller `/api/soeknad/mottak` med client credentials, som `opprettSoeknadSkyggeTask`.
 - `NySoeknadRiverTest`: Med togglen på kalles mottaket, og riveren verken journalfører, oppretter oppgave eller publiserer.

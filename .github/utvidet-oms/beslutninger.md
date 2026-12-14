@@ -23,7 +23,7 @@ Format:
 - **Avklart:** 2026-10, teamet
 
 ### B2 – Søknaden inneholder bare søker
-- **Beslutning:** Kontrakten har bare `soeker` (`GjenlevendeUtvidetOMS`) og innsender, ikke avdød eller barn.
+- **Beslutning:** Kontrakten har bare `soeker` (`GjenlevendeForlengetOMS`) og innsender, ikke avdød eller barn.
 - **Hvorfor:** Bruker har allerede en OMS-sak der persongalleriet er etablert.
 - **Konsekvens:** Gjenny kan ikke lage persongalleri eller opplysninger fra søknaden. Behandlingen må bygge på eksisterende sak og behandling.
 - **Avklart:** 2026-10, kontrakt i felles
@@ -73,7 +73,7 @@ Plasseringen er erstattet av B7 fra 2026-10-21. Favro er fortsatt fasit for stat
 - **Avklart:** 2026-11-10, utvikleren
 
 ### B10 – Generisk mottak, avgjørelse per søknadstype
-- **Beslutning:** Tabellen `mottatt_soeknad`, endepunktet `/api/soeknad/mottak` og task-typene `Soeknad*` er felles for alle søknadstyper. Bare steget som oppretter oppgave eller behandling (T3) skiller mellom typene. Foreløpig godtar endepunktet bare `UTVIDET_OMSTILLINGSSTOENAD`.
+- **Beslutning:** Tabellen `mottatt_soeknad`, endepunktet `/api/soeknad/mottak` og task-typene `Soeknad*` er felles for alle søknadstyper. Bare steget som oppretter oppgave eller behandling (T3) skiller mellom typene. Foreløpig godtar endepunktet bare `FORLENGET_OMSTILLINGSSTOENAD`.
 - **Hvorfor:** BP- og OMS-søknader kan flyttes over senere uten en ny kjede.
 - **Konsekvens:** Andre søknadstyper gir `400` til de tas inn med vilje.
 - **Avklart:** 2026-11-10, utvikleren
@@ -107,7 +107,7 @@ Dette er ikke med i Figma. Kontrakten har `utbetalingsInformasjon` som valgfri. 
 Oppsummeringen bruker «Hva stemmer med din situasjon i dag?», mens steg 3 bruker «Har du ny samboer eller giftet deg på nytt?». Oppsummeringen sier også «Hvor studerer du?», mens steget sier «Hvilken skole studerer du ved?». **Forslag:** Bruk samme tekst som i steget. Sjekk med innholdsdesigner.
 
 ### Å7 – `soeknadType` ved oppslag av innlogget person
-`hentInnloggetPerson` sender `soeknadType=OMSTILLINGSSTOENAD`. Sjekk om innsendt-soeknad trenger `UTVIDET_OMSTILLINGSSTOENAD` her, for eksempel for adressebeskyttelse eller aldersregler.
+`hentInnloggetPerson` sender `soeknadType=OMSTILLINGSSTOENAD`. Sjekk om innsendt-soeknad trenger `FORLENGET_OMSTILLINGSSTOENAD` her, for eksempel for adressebeskyttelse eller aldersregler.
 
 ### Å8 – Behandlingsløp i Gjenny
 Teamet heller mot at søknaden skal opprette en revurdering basert på forrige behandling, men det er ikke avklart. Det er også uavklart om dette skal skje automatisk eller via oppgaven (B4), og hvilken revurderingsårsak som skal brukes. I fase 5 er det steg T3 (`SoeknadOpprettOppgave`) som byttes ut når dette er avklart.

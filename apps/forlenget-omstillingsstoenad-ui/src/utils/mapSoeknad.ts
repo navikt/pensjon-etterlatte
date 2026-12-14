@@ -62,12 +62,12 @@ export const mapSoeknad = (soeknad: ISoeknad, soeker: Person, imageTag: string, 
     const endringNesteAar = inntekt.noeSomKanPaavirkeInntektenNesteAar
 
     return {
-        type: 'UTVIDET_OMSTILLINGSSTOENAD' as const,
+        type: 'FORLENGET_OMSTILLINGSSTOENAD' as const,
         imageTag,
         spraak: soeknad.spraak ?? Language.NORSK_BOKMAAL,
         harSamtykket: opplysning('samtykke', true),
         innsender: { type: 'INNSENDER' as const, ...person(soeker) },
-        soeker: { type: 'GJENLEVENDE_UTVIDET_OMS' as const, ...person(soeker) },
+        soeker: { type: 'GJENLEVENDE_FORLENGET_OMS' as const, ...person(soeker) },
         situasjonenDinIDag: {
             nySivilstand: {
                 ...valg('nySivilstand', nySivilstand),

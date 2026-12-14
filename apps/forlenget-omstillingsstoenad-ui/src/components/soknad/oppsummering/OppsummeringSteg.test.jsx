@@ -140,7 +140,7 @@ describe('Innsending fra oppsummering', () => {
         expect(Object.keys(request)).toEqual(['soeknader'])
         expect(request.soeknader).toHaveLength(1)
         expect(request.soeknader[0]).toMatchObject({
-            type: 'UTVIDET_OMSTILLINGSSTOENAD',
+            type: 'FORLENGET_OMSTILLINGSSTOENAD',
             spraak,
             soeker: { fornavn: { svar: 'KALD' }, foedselsnummer: { svar: '24876696580' } },
             inntekt: {
@@ -153,7 +153,7 @@ describe('Innsending fra oppsummering', () => {
 
         expect(request.soeknader[0]).not.toHaveProperty('skjema')
         await waitFor(() => expect(status().state).toEqual(tomSoeknad))
-        expect(mocks.logEvent).toHaveBeenCalledWith('send soknad', { type: 'UTVIDET_OMSTILLINGSSTOENAD' })
+        expect(mocks.logEvent).toHaveBeenCalledWith('send soknad', { type: 'FORLENGET_OMSTILLINGSSTOENAD' })
         expect(lagreKladd).not.toHaveBeenCalled()
         expect(status().search).toBe('')
         expect(dokumentasjon()).toBeNull()

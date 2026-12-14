@@ -39,7 +39,7 @@ utvidet-omstillingsstoenad-ui (pe)
                       ├─ finner/oppretter OMS-sak
                       ├─ journalfører (PDF fra ey-pdfgen i felles)
                       └─ oppretter oppgave (midlertidig, se B4)
-Kontrakt: UtvidetOmstillingsstoenad i pensjon-etterlatte-felles/common
+Kontrakt: ForlengetOmstillingsstoenad i pensjon-etterlatte-felles/common
 ```
 
 Målbildet i fase 5 er at `NySoeknadRiver` bare sender søknaden videre til `etterlatte-behandling`. Der lagres den og går gjennom fire tasks: knytt til sak, journalfør, opprett oppgave og kvitter til innsendt-soeknad. Se [`prosessering.md`](prosessering.md).
@@ -81,10 +81,10 @@ Status: ✅ ferdig · 🚧 pågår · ⏳ ikke startet · ⛔ blokkert (se beslu
 
 | # | Arbeidspakke | Repo | Favro | Status |
 |---|--------------|------|-------|--------|
-| 1.1 | Kontrakt v1 (`UtvidetOmstillingsstoenad`, `GjenlevendeUtvidetOMS`, `SoeknadType`) | felles | NAV-31301 | ✅ [#620](https://github.com/navikt/pensjon-etterlatte-felles/pull/620) |
+| 1.1 | Kontrakt v1 (`ForlengetOmstillingsstoenad`, `GjenlevendeForlengetOMS`, `SoeknadType`) | felles | NAV-31301 | ✅ [#620](https://github.com/navikt/pensjon-etterlatte-felles/pull/620) |
 | 1.2 | Avklare avvik mellom Figma og kontrakt (Å1, Å2, Å5). Justere kontrakt og eksempler ved behov, og publisere en ny versjon. | felles | | ⏳ |
 | 1.3 | Bumpe `common` til `2026.10.09-12.12.efc9bddf6546` i pe og sb | pe, sb | NAV-31200 | ✅ merget med 2.1 og 2.3 |
-| 1.4 | PDF-mal `utvidet_omstillingsstoenad_v1` (mal og testdata) | felles | | ✅ [#640](https://github.com/navikt/pensjon-etterlatte-felles/pull/640). Prod-manifest for ey-pdfgenrs er merget i [#641](https://github.com/navikt/pensjon-etterlatte-felles/pull/641). Gjenny bruker pdfgenrs for utvidet OMS uten toggle, merget i sb [#9045](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/9045). |
+| 1.4 | PDF-mal `forlenget_omstillingsstoenad_v1` (mal og testdata) | felles | | ✅ [#640](https://github.com/navikt/pensjon-etterlatte-felles/pull/640). Prod-manifest for ey-pdfgenrs er merget i [#641](https://github.com/navikt/pensjon-etterlatte-felles/pull/641). Gjenny bruker pdfgenrs for utvidet OMS uten toggle, merget i sb [#9045](https://github.com/navikt/pensjon-etterlatte-saksbehandling/pull/9045). |
 
 ### Fase 2 – Backend
 

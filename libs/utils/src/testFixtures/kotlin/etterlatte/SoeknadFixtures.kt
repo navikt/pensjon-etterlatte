@@ -27,20 +27,20 @@ import no.nav.etterlatte.libs.common.innsendtsoeknad.common.DatoSvar
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.EnumSvar
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.Forelder
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.FritekstSvar
+import no.nav.etterlatte.libs.common.innsendtsoeknad.common.GjenlevendeForlengetOMS
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.GjenlevendeOMS
-import no.nav.etterlatte.libs.common.innsendtsoeknad.common.GjenlevendeUtvidetOMS
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.Innsender
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.JaNeiVetIkke.JA
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.JaNeiVetIkke.NEI
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.Opplysning
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.Verge
+import no.nav.etterlatte.libs.common.innsendtsoeknad.forlengetomstillingsstoenad.ForlengetOmstillingsstoenad
+import no.nav.etterlatte.libs.common.innsendtsoeknad.forlengetomstillingsstoenad.NySivilstandValg
+import no.nav.etterlatte.libs.common.innsendtsoeknad.forlengetomstillingsstoenad.SituasjonenDinIDag
+import no.nav.etterlatte.libs.common.innsendtsoeknad.forlengetomstillingsstoenad.UtdanningForlengetOMS
+import no.nav.etterlatte.libs.common.innsendtsoeknad.forlengetomstillingsstoenad.UtdanningOgTiltak
+import no.nav.etterlatte.libs.common.innsendtsoeknad.forlengetomstillingsstoenad.UtdanningOgTiltakValg
 import no.nav.etterlatte.libs.common.innsendtsoeknad.omstillingsstoenad.Omstillingsstoenad
-import no.nav.etterlatte.libs.common.innsendtsoeknad.utvidetomstillingsstoenad.NySivilstandValg
-import no.nav.etterlatte.libs.common.innsendtsoeknad.utvidetomstillingsstoenad.SituasjonenDinIDag
-import no.nav.etterlatte.libs.common.innsendtsoeknad.utvidetomstillingsstoenad.UtdanningOgTiltak
-import no.nav.etterlatte.libs.common.innsendtsoeknad.utvidetomstillingsstoenad.UtdanningOgTiltakValg
-import no.nav.etterlatte.libs.common.innsendtsoeknad.utvidetomstillingsstoenad.UtdanningUtvidetOMS
-import no.nav.etterlatte.libs.common.innsendtsoeknad.utvidetomstillingsstoenad.UtvidetOmstillingsstoenad
 import no.nav.etterlatte.libs.common.person.Foedselsnummer
 import java.time.LocalDate
 import java.util.UUID
@@ -354,7 +354,7 @@ object InnsendtSoeknadFixtures {
     fun utvidetOmstillingsstoenad(
         innsenderFnr: Foedselsnummer = Foedselsnummer.of("01810112332"),
         soekerFnr: Foedselsnummer = innsenderFnr,
-    ) = UtvidetOmstillingsstoenad(
+    ) = ForlengetOmstillingsstoenad(
         imageTag = "b4a8a6e7773d4d1d8f7f1e920fbc4e10",
         spraak = Spraak.NB,
         innsender =
@@ -365,7 +365,7 @@ object InnsendtSoeknadFixtures {
             ),
         harSamtykket = Opplysning(svar = true),
         soeker =
-            GjenlevendeUtvidetOMS(
+            GjenlevendeForlengetOMS(
                 fornavn = Opplysning("Kirsten"),
                 etternavn = Opplysning("Jakobsen"),
                 foedselsnummer = Opplysning(soekerFnr),
@@ -383,7 +383,7 @@ object InnsendtSoeknadFixtures {
             UtdanningOgTiltak(
                 aktivitet = Opplysning(EnumSvar(UtdanningOgTiltakValg.UTDANNING, "Utdanning")),
                 utdanning =
-                    UtdanningUtvidetOMS(
+                    UtdanningForlengetOMS(
                         studiested = Opplysning(FritekstSvar("Universitetet i Oslo")),
                         studie = Opplysning(FritekstSvar("Sosialt arbeid")),
                         startDato = Opplysning(DatoSvar(LocalDate.parse("2026-08-15"))),

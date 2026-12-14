@@ -1,5 +1,5 @@
 {
-    "type": "UTVIDET_OMSTILLINGSSTOENAD",
+    "type": "FORLENGET_OMSTILLINGSSTOENAD",
     "imageTag": "abc123",
     "spraak": "nb",
     "mottattDato": "2026-10-08T12:00:00",
@@ -11,7 +11,7 @@
         "foedselsnummer": { "spoersmaal": "Fødselsnummer", "svar": "24876696580" }
     },
     "soeker": {
-        "type": "GJENLEVENDE_UTVIDET_OMS",
+        "type": "GJENLEVENDE_FORLENGET_OMS",
         "fornavn": { "spoersmaal": "Fornavn", "svar": "KALD" },
         "etternavn": { "spoersmaal": "Etternavn", "svar": "FOLK" },
         "foedselsnummer": { "spoersmaal": "Fødselsnummer", "svar": "24876696580" }
