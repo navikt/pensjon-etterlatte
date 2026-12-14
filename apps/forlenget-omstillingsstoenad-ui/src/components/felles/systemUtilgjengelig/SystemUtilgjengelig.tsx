@@ -7,7 +7,7 @@ export default function SystemUtilgjengelig() {
     const { t } = useTranslation()
 
     const omstart = () => {
-        window.location.href = '/utvidet-omstillingsstonad/soknad'
+        window.location.href = '/forlenget-omstillingsstonad/soknad'
     }
 
     return (
@@ -58,7 +58,7 @@ export default function SystemUtilgjengelig() {
                 </Heading>
                 <BodyShort>
                     {t('systemUtilgjengelig.beskrivelse.engelsk.del1')}{' '}
-                    <Link href={'/utvidet-omstillingsstonad/soknad'} inlineText>
+                    <Link href={'/forlenget-omstillingsstonad/soknad'} inlineText>
                         {t('systemUtilgjengelig.beskrivelse.engelsk.tryAgain')}
                     </Link>{' '}
                     {t('systemUtilgjengelig.beskrivelse.engelsk.del2')}
