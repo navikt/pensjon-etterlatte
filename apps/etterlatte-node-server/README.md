@@ -39,8 +39,8 @@ Kjøre prosjektet (BASE_PATH=/barnepensjon/soknad):\
 Kjøre prosjektet (BASE_PATH=/omstillingsstonad/soknad):\
 `yarn start:oms`
 
-Kjøre prosjektet (BASE_PATH=/utvidet-omstillingsstonad/soknad):\
-`yarn start:utvidet-oms`
+Kjøre prosjektet (BASE_PATH=/forlenget-omstillingsstonad/soknad):\
+`yarn start:forlenget-oms`
 
 ### Kjøre selvbetjening lokalt
 
