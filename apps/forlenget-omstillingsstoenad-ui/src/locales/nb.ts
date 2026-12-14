@@ -232,7 +232,7 @@ export default {
     'forside.omYtelsene.innhold.del2.del2': '.',
     'forside.harIkkeOms.tittel': 'Du har ikke omstillingsstønad',
     'forside.harIkkeOms.beskrivelse':
-        'Du må ha omstillingsstønad fra før av for å kunne søke om utvidet omstillingsstønad.',
+        'Du må ha omstillingsstønad fra før av for å kunne søke om forlengelse av omstillingsstønad.',
     'forside.harIkkeOms.omOmstillingsstoenad.tittel': 'Om omstillingsstønad',
     'forside.harIkkeOms.omOmstillingsstoenad.beskrivelse':
         'Omstillingsstønad sikrer deg inntekt hvis du mister ektefelle, partner eller samboer med felles barn. I noen tilfeller kan du få støtte hvis dere tidligere har vært gift.',
@@ -345,7 +345,7 @@ export default {
     'soeknadKvittering.tittel': 'Kvittering',
     'soeknadKvittering.bekreftelse.tittel': 'Søknaden er sendt inn!',
     'soeknadKvittering.mottatt':
-        'Vi har mottatt søknaden din om utvidet omstillingsstønad. Saken er til behandling hos Nav. Vi tar kontakt med deg hvis vi trenger mer informasjon eller dokumentasjon fra deg.',
+        'Vi har mottatt søknaden din om forlengelse av omstillingsstønad. Saken er til behandling hos Nav. Vi tar kontakt med deg hvis vi trenger mer informasjon eller dokumentasjon fra deg.',
     'soeknadKvittering.dokumentasjon.tittel': 'Du må sende inn dokumentasjon på utdanning',
     'soeknadKvittering.dokumentasjon.ingress': 'Du må dokumentere utdanningen. Dokumentasjonen må inneholde:',
     'soeknadKvittering.dokumentasjon.ettersending.foer': 'Gå til',
