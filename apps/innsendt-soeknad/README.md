@@ -50,7 +50,7 @@ Se [pensjon-etterlatte-libs](https://github.com/navikt/pensjon-etterlatte-libs).
 Endepunkter tilknyttet henting og lagring av kladd. \
 En søknad regnes som kladd når den har status `LAGRETKLADD`.
 
-Node-serveren sender appnavnet som `kilde`. Kladden slås opp med fødselsnummer og kilde.
+Node-serveren sender appnavnet som `kilde`, som kan være opptil 40 tegn. Kladden slås opp med fødselsnummer og kilde.
 Kladder lagret under et tidligere appnavn blir derfor ikke automatisk tilgjengelige etter en navneendring.
 
 #### Lagre kladd

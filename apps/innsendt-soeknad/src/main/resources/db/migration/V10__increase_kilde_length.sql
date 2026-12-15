@@ -1,0 +1,2 @@
+ALTER TABLE soeknad
+    ALTER COLUMN kilde TYPE VARCHAR(40);
