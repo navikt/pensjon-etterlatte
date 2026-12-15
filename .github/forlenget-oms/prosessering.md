@@ -309,5 +309,5 @@ Beskriv kjeden T1–T4 i verktøyets dokumentasjon: hva `STOPPET` betyr per steg
 
 1. Start `copilot` fra `pensjon-etterlatte` og velg agenten `forlenget-oms` med `/agent`.
 2. Legg til repoene med `/add-dir ../efterlatte-prosessering`, `/add-dir ../pensjon-etterlatte-saksbehandling` og `/add-dir ../efterlatte-verktoy`.
-3. Be for eksempel om «Les .github/utvidet-oms/prosessering.md og ta 5.1». Ta én arbeidspakke per økt og per PR.
+3. Be for eksempel om «Les .github/forlenget-oms/prosessering.md og ta 5.1». Ta én arbeidspakke per økt og per PR.
 4. Når en pakke er ferdig, oppdaterer agenten status i fase 5 i veikartet og legger til en linje i loggen.

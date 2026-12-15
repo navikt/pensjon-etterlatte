@@ -13,10 +13,10 @@ Alle stier er relative til `pensjon-etterlatte`:
 
 | Fil | Bruk |
 |-----|------|
-| `.github/utvidet-oms/veikart.md` | Arbeidspakker, rekkefølge, aktive brancher og logg |
-| `.github/utvidet-oms/beslutninger.md` | Besluttede (B) og åpne (Å) spørsmål med begrunnelse |
-| `.github/utvidet-oms/spesifikasjon.md` | Fasit for felt, tekster, når felt vises, validering og kontraktfelt per steg |
-| `.github/utvidet-oms/prosessering.md` | Teknisk plan for fase 5: mottaket som tasks i `efterlatte-prosessering`, styrt fra `efterlatte-verktoy` |
+| `.github/forlenget-oms/veikart.md` | Arbeidspakker, rekkefølge, aktive brancher og logg |
+| `.github/forlenget-oms/beslutninger.md` | Besluttede (B) og åpne (Å) spørsmål med begrunnelse |
+| `.github/forlenget-oms/spesifikasjon.md` | Fasit for felt, tekster, når felt vises, validering og kontraktfelt per steg |
+| `.github/forlenget-oms/prosessering.md` | Teknisk plan for fase 5: mottaket som tasks i `efterlatte-prosessering`, styrt fra `efterlatte-verktoy` |
 | `../pensjon-etterlatte-saksbehandling/.github/domenekontekst/` | Domenet i Gjenny, særlig `eksterne-repos.md` og `saksgangen.md` |
 | `../pensjon-etterlatte-saksbehandling/.github/agents/gjenny-ekspert.md` | Arbeidsmåte og domeneekspertise for Gjenny. Følg den når arbeidet gjelder saksbehandling. |
 | `../efterlatte-prosessering/.github/agents/efterlatte-prosessering-ekspert.md` | Låste beslutninger og arbeidsmåte for biblioteket. Følg den når arbeidet gjelder 5.1–5.5. |

@@ -22,7 +22,7 @@ Brukergrensesnittet for "Søknad om omstillingsstønad".
 [forlenget-omstillingsstoenad-ui](apps/forlenget-omstillingsstoenad-ui) \
 Brukergrensesnittet for «Søknad om forlengelse av omstillingsstønad».
 
-Agenten `forlenget-oms` og [veikartet for forlengelse av omstillingsstønad](.github/utvidet-oms/veikart.md) ligger i dette repoet mens søknaden bygges. Start `copilot` fra reporoten, og velg agenten med `/agent`.
+Agenten `forlenget-oms` og [veikartet for forlengelse av omstillingsstønad](.github/forlenget-oms/veikart.md) ligger i dette repoet mens søknaden bygges. Start `copilot` fra reporoten, og velg agenten med `/agent`.
 
 [selvbetjening-ui](apps/selvbetjening-ui) \
 Brukergrenesnitt for selvbetjeningsløsningene til etterlatteytelsen
