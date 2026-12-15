@@ -11,11 +11,9 @@ const useInnloggetBruker = () => {
     const navigate = useNavigate()
 
     const { dispatch } = useBrukerContext()
-    const [loading, setLoading] = useState(false)
+    const [loading, setLoading] = useState(true)
 
     useEffect(() => {
-        setLoading(true)
-
         hentInnloggetPerson()
             .then((person: IBruker) => {
                 const alder = hentAlder(person.foedselsdato!)

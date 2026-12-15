@@ -160,7 +160,7 @@ Dokumentasjon er ikke et eget steg i første versjon. Inntekt går direkte til o
 - **Visning:** Bare felt som er besvart vises. Spørsmålstekstene er de samme som i steget (Å6). Datoer vises som «Fra dd.mm.åååå / Til dd.mm.åååå», og beløp med tusenskille.
 - **Under seksjonene:** «Sist lagret: {dato} kl. {tid}»
 - **Knapper:** `Forrige steg`, `Send søknad`, `Fortsett senere` og `Slett søknaden`
-- **Send søknad:** Frontend-state mappes til `ForlengetOmstillingsstoenad` og sendes med `POST /api/api/soeknad`. Ved suksess navigeres bruker til kvitteringen. Feil håndteres som i `omstillingsstoenad-ui`: bruker blir værende på siden og får en feilmelding.
+- **Send søknad:** Frontend-state mappes til `ForlengetOmstillingsstoenad` og sendes med `POST /api/api/soeknad`. Kvitteringen vises etter vellykket innsending. En tidligere innsendt søknad sender ikke brukeren til kvitteringen når de åpner søknadsforsiden. Feil håndteres som i `omstillingsstoenad-ui`: bruker blir værende på siden og får en feilmelding.
 - Innsendingen bruker `{ soeknader: [søknaden] }`, som i de andre søknadene. Node-serveren setter `imageTag`. Knappen viser lasting mens kallet pågår, og nye klikk, Forrige steg og Avbryt blokkeres. Ved feil beholdes svarene, feilmeldingen får fokus, og bruker kan prøve igjen. Søknadsstate nullstilles først når kvitteringssiden er åpnet, slik at samtykkesjekken ikke sender bruker til forsiden.
 
 ---

@@ -23,17 +23,17 @@ import { useLanguage } from './hooks/useLanguage'
 import useSoeknad from './hooks/useSoeknad'
 
 const App = () => {
-    useInnloggetBruker()
+    const lasterBruker = useInnloggetBruker()
     useAnalytics()
     useLanguage()
     const { state } = useSoknadContext()
-    const lasterSoeknad = useSoeknad()
+    const lasterSoeknad = useSoeknad(lasterBruker)
 
     return (
         <>
             <SkjemaTittel />
 
-            {lasterSoeknad ? (
+            {lasterBruker || lasterSoeknad ? (
                 <SideLaster />
             ) : (
                 <>

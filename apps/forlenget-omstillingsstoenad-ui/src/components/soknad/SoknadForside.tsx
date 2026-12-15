@@ -30,8 +30,7 @@ const SoknadForside = () => {
     const { t } = useTranslation()
     const { state: soknadState, dispatch: soknadDispatch } = useSoknadContext()
     const { state: brukerState } = useBrukerContext()
-    const [harOmsSak, setHarOmsSak] = useState<boolean>(true)
-    const [henterOmsSakstatus, setHenterOmsSakstatus] = useState<boolean>(false)
+    const [harOmsSak, setHarOmsSak] = useState<boolean>()
     const [lagrer, settLagrer] = useState(false)
     const [samtykkeFeil, setSamtykkeFeil] = useState<string | undefined>()
     const errorRef = useRef<HTMLDivElement>(null)
@@ -64,13 +63,11 @@ const SoknadForside = () => {
 
     useEffect(() => {
         if (brukerState.foedselsnummer) {
-            setHenterOmsSakstatus(true)
             hentHarOmsSak()
                 .then((result: { harOMSSak: boolean }) => {
                     setHarOmsSak(result.harOMSSak)
                 })
                 .catch(() => navigate('/system-utilgjengelig'))
-                .finally(() => setHenterOmsSakstatus(false))
         }
     }, [brukerState.foedselsnummer, navigate])
 
@@ -78,7 +75,7 @@ const SoknadForside = () => {
         if (samtykkeFeil) errorRef.current?.focus()
     }, [samtykkeFeil])
 
-    if (henterOmsSakstatus) return null
+    if (harOmsSak === undefined) return null
 
     if (!harOmsSak) {
         return (
