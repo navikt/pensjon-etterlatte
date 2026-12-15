@@ -72,7 +72,7 @@ internal class SoeknadRouteKtTest {
         fun soeknader(): Stream<Arguments> =
             Stream.of(
                 Arguments.of(InnsendtSoeknadFixtures.omstillingsSoeknad()),
-                Arguments.of(InnsendtSoeknadFixtures.utvidetOmstillingsstoenad()),
+                Arguments.of(InnsendtSoeknadFixtures.forlengetOmstillingsstoenad()),
                 Arguments.of(InnsendtSoeknadFixtures.barnepensjon()),
             )
     }
@@ -108,7 +108,9 @@ internal class SoeknadRouteKtTest {
         val ugyldigFoedselsnummer = "00000000000"
         val payload =
             soeknad.toJson().replace(
-                soeknad.soeknader.first().innsender.foedselsnummer.svar.value,
+                soeknad.soeknader
+                    .first()
+                    .innsender.foedselsnummer.svar.value,
                 ugyldigFoedselsnummer,
             )
 
@@ -174,9 +176,7 @@ internal class SoeknadRouteKtTest {
         }
     }
 
-    private fun medLoggfangst(
-        test: (Logger, List<ILoggingEvent>, List<ILoggingEvent>) -> Unit,
-    ) {
+    private fun medLoggfangst(test: (Logger, List<ILoggingEvent>, List<ILoggingEvent>) -> Unit) {
         val vanligLogger = LoggerFactory.getLogger("${javaClass.name}.loggfangst") as Logger
         val sikkerLogger = sikkerLogg as Logger
         val vanligAppender = ListAppender<ILoggingEvent>().apply { start() }
