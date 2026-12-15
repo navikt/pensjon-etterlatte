@@ -10,14 +10,14 @@ Agenten, dokumentasjonen og statusskriptet ligger i `pensjon-etterlatte` mens vi
 | [`beslutninger.md`](beslutninger.md) | Hvorfor ting er løst som de er, og hva som ikke er avklart ennå |
 | [`spesifikasjon.md`](spesifikasjon.md) | Hvordan søknaden skal oppføre seg: felt, tekster, validering og kontrakt |
 | [`prosessering.md`](prosessering.md) | Teknisk plan for fase 5: mottaket i Gjenny som tasks i `efterlatte-prosessering`, styrt fra `efterlatte-verktoy` |
-| [`../agents/utvidet-oms.md`](../agents/utvidet-oms.md) | Agent som jobber ut fra disse filene og holder dem oppdatert |
+| [`../agents/forlenget-oms.md`](../agents/forlenget-oms.md) | Agent som jobber ut fra disse filene og holder dem oppdatert |
 
 **Status ligger i Favro.** Veikartet lenker til kortene og viser milepæler. Status per kort skal ikke vedlikeholdes to steder.
 
 Statusoversikt over branchene: `.github/scripts/utvidet-oms-status.sh [--fetch]`
 
 ### Komme i gang
-- **I pensjon-etterlatte:** Start `copilot` og velg agenten `utvidet-oms` med `/agent`.
+- **I pensjon-etterlatte:** Start `copilot` og velg agenten `forlenget-oms` med `/agent`.
 - **Arbeid i felles eller saksbehandling:** Start agenten fra `pensjon-etterlatte`, og kjør `/add-dir ../pensjon-etterlatte-felles` eller `/add-dir ../pensjon-etterlatte-saksbehandling` etter behov.
 - **Fase 5 (prosessering):** Legg i tillegg til `/add-dir ../efterlatte-prosessering` og `/add-dir ../efterlatte-verktoy`, og be agenten lese `prosessering.md`.
 - Si for eksempel «Hvor står vi?» eller «Ta neste arbeidspakke».

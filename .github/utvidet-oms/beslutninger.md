@@ -55,7 +55,7 @@ Plasseringen er erstattet av B7 fra 2026-10-21. Favro er fortsatt fasit for stat
 - **Avklart:** 2026-10-20
 
 ### B7 – Agent og dokumentasjon følger repoet vi jobber i
-- **Beslutning:** Agenten `utvidet-oms`, veikartet, beslutningene, spesifikasjonen og statusskriptet ligger i `pensjon-etterlatte/.github/` mens vi bygger søknaden. Når arbeidet går over til behandlingsløpet i Gjenny, flyttes de samlet tilbake til `pensjon-etterlatte-saksbehandling`.
+- **Beslutning:** Agenten `forlenget-oms`, veikartet, beslutningene, spesifikasjonen og statusskriptet ligger i `pensjon-etterlatte/.github/` mens vi bygger søknaden. Når arbeidet går over til behandlingsløpet i Gjenny, flyttes de samlet tilbake til `pensjon-etterlatte-saksbehandling`.
 - **Hvorfor:** Agenten og dokumentasjonen skal ligge i repoet der det aktive arbeidet skjer, ikke kreve at vi starter i saksbehandling for å jobbe med søknaden.
 - **Konsekvens:** Dokumentasjonsendringer går til main i `pensjon-etterlatte` via PR. Gjennys domenekontekst og agenten `gjenny-ekspert` blir i saksbehandling. Ved tilbakeflytting oppdateres hjemrepo, stier, lenker og statusskript. Status vedlikeholdes fortsatt i Favro.
 - **Avklart:** 2026-10-21, etter ønske fra utvikleren

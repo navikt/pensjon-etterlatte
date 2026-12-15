@@ -1,5 +1,5 @@
 ---
-name: utvidet-oms
+name: forlenget-oms
 description: "Leder arbeidet med søknad om forlengelse av omstillingsstønad på tvers av pensjon-etterlatte, pensjon-etterlatte-felles og Gjenny, og mottaket via efterlatte-prosessering og efterlatte-verktoy. Holder veikart, beslutninger og spesifikasjon oppdatert."
 ---
 
