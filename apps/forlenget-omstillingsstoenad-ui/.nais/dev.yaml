@@ -72,7 +72,6 @@ spec:
         - host: tokendings.dev-gcp.nais.io
         - host: etterlatte-unleash-api.nav.cloud.nais.io
       rules:
-        - application: etterlatte-api
         - application: innsendt-soeknad
         - application: nav-dekoratoren
           namespace: personbruker
