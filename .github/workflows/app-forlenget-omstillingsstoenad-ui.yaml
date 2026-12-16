@@ -2,6 +2,15 @@ name: forlenget-omstillingsstoenad-ui
 
 on:
   workflow_dispatch: # Allow manually triggered workflow run
+    inputs:
+      deploy-prod:
+        description: "Deploy til produksjon"
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - true
+          - false
   push:
     branches:
       - main
@@ -34,6 +43,4 @@ jobs:
   build_and_deploy:
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/.build-and-deploy-frontend.yaml
-    with:
-      deploy-prod: false
     secrets: inherit
