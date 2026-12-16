@@ -1,5 +1,5 @@
 import { ErrorSummary, InfoCard, VStack } from '@navikt/ds-react'
-import { ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { ReactNode, useEffect, useRef, useState } from 'react'
 import { DefaultValues, FieldErrors, FieldPath, FieldValues, FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useOutletContext } from 'react-router'
@@ -69,7 +69,6 @@ export const SoeknadSteg = <T extends FieldValues>({
     const [feilforsok, settFeilforsok] = useState(0)
     const errorRef = useRef<HTMLDivElement>(null)
     const sendingsfeilRef = useRef<HTMLDivElement>(null)
-    const sendingsfeilId = useId()
     const opptatt = useRef(false)
     const feil = finnFeil(methods.formState.errors)
 
@@ -168,11 +167,11 @@ export const SoeknadSteg = <T extends FieldValues>({
                             tabIndex={-1}
                         >
                             <InfoCard.Header>
-                                <InfoCard.Title id={sendingsfeilId}>
+                                <InfoCard.Title>
                                     {t('oppsummering.feilVedSending.tittel')}
                                 </InfoCard.Title>
                             </InfoCard.Header>
-                            <InfoCard.Content id={`${sendingsfeilId}-beskrivelse`}>
+                            <InfoCard.Content>
                                 {t('oppsummering.feilVedSending')}
                             </InfoCard.Content>
                         </InfoCard>
