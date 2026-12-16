@@ -387,19 +387,24 @@ describe('Innsending fra oppsummering', () => {
         await kvittering()
     })
 
-    it('beholder søknaden ved feil, fokuserer feilmeldingen og tillater nytt forsøk', async () => {
+    it('viser feilmeldingen over sendeknappen, beholder søknaden og tillater nytt forsøk', async () => {
         sendSoeknad.mockRejectedValueOnce(new Error('nettverksfeil'))
         setup()
-        fireEvent.click(screen.getByRole('button', { name: 'Send søknad' }))
-        const feil = await screen.findByRole('link', { name: nb['oppsummering.feilVedSending'] })
-        expect(feil.getAttribute('href')).toBe('#navigasjon-send')
-        await waitFor(() =>
-            expect(document.activeElement).toBe(screen.getByRole('heading', { name: nb['skjema.feil'] }))
-        )
+        const sendeknapp = screen.getByRole('button', { name: nb['knapp.sendSoeknad'] })
+        fireEvent.click(sendeknapp)
+        const feiltittel = await screen.findByRole('heading', { name: nb['oppsummering.feilVedSending.tittel'] })
+        const feilbeskrivelse = screen.getByText(nb['oppsummering.feilVedSending'])
+        await waitFor(() => {
+            const feilkort = document.activeElement
+            expect(feilkort?.contains(feiltittel)).toBe(true)
+            expect(feilkort?.contains(feilbeskrivelse)).toBe(true)
+            expect(feilkort?.nextElementSibling?.contains(sendeknapp)).toBe(true)
+        })
+        expect(screen.queryByRole('heading', { name: nb['skjema.feil'] })).toBeNull()
         expect(status().path).toBe('/skjema/steg/oppsummering')
         expect(status().state).toEqual(kladd)
         expect(mocks.logEvent).not.toHaveBeenCalled()
-        fireEvent.click(screen.getByRole('button', { name: 'Send søknad' }))
+        fireEvent.click(sendeknapp)
         await kvittering()
         expect(sendSoeknad).toHaveBeenCalledTimes(2)
     })
