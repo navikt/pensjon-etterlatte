@@ -50,13 +50,16 @@ Se [pensjon-etterlatte-libs](https://github.com/navikt/pensjon-etterlatte-libs).
 Endepunkter tilknyttet henting og lagring av kladd. \
 En søknad regnes som kladd når den har status `LAGRETKLADD`.
 
+Node-serveren sender appnavnet som `kilde`, som kan være opptil 40 tegn. Kladden slås opp med fødselsnummer og kilde.
+Kladder lagret under et tidligere appnavn blir derfor ikke automatisk tilgjengelige etter en navneendring.
+
 #### Lagre kladd
 
 ```http
 POST /api/kladd
 ```
 
-Uthenting av kladd krever `body` og query param `kilde` (`barnepensjon-ui`, `omstillingsstoenad-ui` eller `utvidet-omstillingsstoenad-ui`). \
+Lagring av kladd krever `body` og query param `kilde` (`barnepensjon-ui`, `omstillingsstoenad-ui` eller `forlenget-omstillingsstoenad-ui`). \
 Kreves kun at body er i form av JSON.
 
 #### Hent kladd
@@ -65,7 +68,7 @@ Kreves kun at body er i form av JSON.
 GET /api/kladd
 ```
 
-Uthenting av kladd krever query param `kilde` (`barnepensjon-ui`, `omstillingsstoenad-ui` eller `utvidet-omstillingsstoenad-ui`).
+Uthenting av kladd krever query param `kilde` (`barnepensjon-ui`, `omstillingsstoenad-ui` eller `forlenget-omstillingsstoenad-ui`).
 Sjekker om det finnes søknad lagret på innlogget fnr og kilde. Returnerer kladd hvis funnet,
 og 404 hvis ikke.
 
@@ -75,7 +78,7 @@ og 404 hvis ikke.
 DELETE /api/kladd
 ```
 
-Sletting av kladd krever query param `kilde` (`barnepensjon-ui`, `omstillingsstoenad-ui` eller `utvidet-omstillingsstoenad-ui`).
+Sletting av kladd krever query param `kilde` (`barnepensjon-ui`, `omstillingsstoenad-ui` eller `forlenget-omstillingsstoenad-ui`).
 Søknaden blir så slettet (hvis den finnes) basert på innlogget fnr og kilde.
 
 ## Databasetilgang

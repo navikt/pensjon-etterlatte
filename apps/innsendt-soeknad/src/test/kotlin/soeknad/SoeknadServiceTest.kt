@@ -146,9 +146,9 @@ internal class SoeknadServiceTest {
     }
 
     @Test
-    fun `Neste aars inntekt bevares ved mottak og lagring av utvidet OMS`() {
+    fun `Neste aars inntekt bevares ved mottak og lagring av forlenget OMS`() {
         val soeknad =
-            InnsendtSoeknadFixtures.utvidetOmstillingsstoenad().copy(
+            InnsendtSoeknadFixtures.forlengetOmstillingsstoenad().copy(
                 inntektNesteAar =
                     ForventetInntektTilNesteAar(
                         arbeidsinntekt = Opplysning(FritekstSvar("345000")),
@@ -170,7 +170,7 @@ internal class SoeknadServiceTest {
         }
 
         runBlocking {
-            service.sendSoeknad(soeknad.innsender.foedselsnummer.svar, request, "utvidet-omstillingsstoenad-ui")
+            service.sendSoeknad(soeknad.innsender.foedselsnummer.svar, request, "forlenget-omstillingsstoenad-ui")
         } shouldBe true
         verify(exactly = 1) { mockRepository.ferdigstillSoeknad(any()) }
     }

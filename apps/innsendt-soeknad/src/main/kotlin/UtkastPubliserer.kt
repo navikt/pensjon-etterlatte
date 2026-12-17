@@ -41,11 +41,11 @@ class UtkastPubliserer(
                     )
                 }
 
-                "utvidet-omstillingsstoenad-ui" -> {
+                "forlenget-omstillingsstoenad-ui" -> {
                     SoeknadData(
-                        "$url/utvidet-omstillingsstonad/soknad",
-                        "Søknad om utvidet omstillingsstønad",
-                        "Søknad om utvida omstillingsstønad",
+                        "$url/forlenget-omstillingsstonad/soknad",
+                        "Søknad om forlengelse av omstillingsstønad",
+                        "Søknad om forlenging av omstillingsstønad",
                         "Application for extended adjustment allowance",
                     )
                 }
