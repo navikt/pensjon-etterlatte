@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios'
-import { FeatureToggleNavn } from '~context/featureToggle/FeatureToggleContext'
+import { type FeatureToggle, FeatureToggleNavn } from '~context/featureToggle/FeatureToggleContext'
 import { ISoeknad } from '~context/soknad/soknad'
 import { axiosInstance as api, isDev } from './axios'
 
@@ -90,7 +90,9 @@ export const sendSoeknad = async <T>(request: T) => {
 
 export const hentFeatureToggles = async () => {
     try {
-        const response = await api.post('/api/feature', Object.values(FeatureToggleNavn))
+        const response = await api.post<FeatureToggle[]>('/api/feature', Object.values(FeatureToggleNavn), {
+            timeout: 5000,
+        })
         return response.data
     } catch (e) {
         throw new Error(`${GENERELL_FEIL}: ${getErrorMessage(e)}`)

@@ -2,8 +2,15 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { lagreKladd } from '../../api/api'
+import { hentFeatureToggles, lagreKladd } from '../../api/api'
+import {
+    FeatureToggleNavn,
+    FeatureToggleStatus,
+    ProvideFeatureToggleContext,
+} from '../../context/featureToggle/FeatureToggleContext'
 import { tomSoeknad } from '../../context/soknad/soknad'
+import useInnloggetBruker from '../../hooks/useInnloggetBruker'
+import useSoeknad from '../../hooks/useSoeknad'
 import { steg } from '../../typer/steg'
 
 const stegMock = vi.hoisted(() => ({ steg: undefined }))
@@ -19,14 +26,16 @@ vi.mock('../../typer/steg', async (importOriginal) => {
 
 let state = { ...tomSoeknad, harSamtykket: true }
 vi.mock('../../api/api', () => ({
+    hentFeatureToggles: vi.fn(),
     lagreKladd: vi.fn(async (soeknad) => soeknad),
+    loggFunc: vi.fn(async () => 200),
     sendSoeknad: vi.fn(),
 }))
 vi.mock('../../context/soknad/SoknadContext', () => ({
     useSoknadContext: () => ({ state, dispatch: vi.fn() }),
 }))
 vi.mock('../../hooks/useInnloggetBruker', () => ({ default: vi.fn() }))
-vi.mock('../../hooks/useSoeknad', () => ({ default: () => false }))
+vi.mock('../../hooks/useSoeknad', () => ({ default: vi.fn(() => false) }))
 vi.mock('../../hooks/useLanguage', () => ({ useLanguage: vi.fn() }))
 vi.mock('../../hooks/useAnalytics', () => ({
     LogEvents: {},
@@ -41,10 +50,16 @@ vi.mock('react-i18next', async () => ({
 }))
 
 const Location = () => <output data-testid="path">{useLocation().pathname}</output>
-const setup = (path) =>
+const setup = (path, medFeatureToggles = false) =>
     render(
         <MemoryRouter initialEntries={[path]}>
-            <App />
+            {medFeatureToggles ? (
+                <ProvideFeatureToggleContext>
+                    <App />
+                </ProvideFeatureToggleContext>
+            ) : (
+                <App />
+            )}
             <Location />
         </MemoryRouter>
     )
@@ -60,6 +75,42 @@ afterEach(() => {
     vi.clearAllMocks()
     stegMock.steg = undefined
     state = { ...tomSoeknad, harSamtykket: true }
+})
+
+describe('Midlertidig stenging', () => {
+    it.each(['/', '/skjema/steg/oppsummering'])('viser feilsiden på %s når bryteren er på', async (path) => {
+        hentFeatureToggles.mockResolvedValueOnce([
+            { name: FeatureToggleNavn.STENG_FORLENGET_OMS_SOEKNAD, status: FeatureToggleStatus.PAA },
+        ])
+        setup(path, true)
+
+        expect(screen.queryByRole('button', { name: 'knapp.sendSoeknad' })).toBeNull()
+        await screen.findByRole('heading', { name: 'systemUtilgjengelig.veileder.tittel' })
+        expect(useInnloggetBruker).not.toHaveBeenCalled()
+        expect(useSoeknad).not.toHaveBeenCalled()
+        expect(screen.queryByRole('button', { name: 'knapp.sendSoeknad' })).toBeNull()
+    })
+
+    it('viser oppsummeringen når bryteren er av', async () => {
+        hentFeatureToggles.mockResolvedValueOnce([
+            { name: FeatureToggleNavn.STENG_FORLENGET_OMS_SOEKNAD, status: FeatureToggleStatus.AV },
+        ])
+        setup('/skjema/steg/oppsummering', true)
+
+        expect(screen.queryByRole('button', { name: 'knapp.sendSoeknad' })).toBeNull()
+        expect(useInnloggetBruker).not.toHaveBeenCalled()
+        expect(useSoeknad).not.toHaveBeenCalled()
+        await screen.findByRole('button', { name: 'knapp.sendSoeknad' })
+        expect(useInnloggetBruker).toHaveBeenCalled()
+        expect(useSoeknad).toHaveBeenCalled()
+    })
+
+    it('lar søknaden være åpen hvis bryteren ikke kan hentes', async () => {
+        hentFeatureToggles.mockRejectedValueOnce(new Error('Nettverksfeil'))
+        setup('/skjema/steg/oppsummering', true)
+
+        await screen.findByRole('button', { name: 'knapp.sendSoeknad' })
+    })
 })
 
 describe('Stegruter', () => {

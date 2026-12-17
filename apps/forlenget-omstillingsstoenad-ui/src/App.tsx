@@ -1,4 +1,5 @@
 import { Page } from '@navikt/ds-react'
+import type { ReactNode } from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { GlobalErrorAlert } from '~components/felles/globalErrorAlert/GlobalErrorAlert'
 import { SideLaster } from '~components/felles/SideLaster'
@@ -16,68 +17,86 @@ import SoknadKvittering from './components/soknad/SoknadKvittering'
 import { SituasjonenDinSteg } from './components/soknad/situasjonenDin/SituasjonenDin'
 import { UtdanningOgTiltakSteg } from './components/soknad/utdanningOgTiltak/UtdanningOgTiltak'
 import UgyldigSoeker from './components/UgyldigSoeker'
+import { FeatureToggleNavn, FeatureToggleStatus, useFeatureToggle } from './context/featureToggle/FeatureToggleContext'
 import { useSoknadContext } from './context/soknad/SoknadContext'
 import { useAnalytics } from './hooks/useAnalytics'
 import useInnloggetBruker from './hooks/useInnloggetBruker'
 import { useLanguage } from './hooks/useLanguage'
 import useSoeknad from './hooks/useSoeknad'
 
-const App = () => {
+const SoeknadSide = ({ children }: { children: ReactNode }) => (
+    <Page>
+        <Page.Block className="soeknad-page-block" role="main" width="xl">
+            {children}
+        </Page.Block>
+    </Page>
+)
+
+const Soeknad = () => {
     useInnloggetBruker()
     useAnalytics()
     useLanguage()
     const { state } = useSoknadContext()
     const lasterSoeknad = useSoeknad()
 
+    if (lasterSoeknad) return <SideLaster />
+
     return (
         <>
             <SkjemaTittel />
+            <FortsettSoeknadModal />
 
-            {lasterSoeknad ? (
-                <SideLaster />
-            ) : (
-                <>
-                    <FortsettSoeknadModal />
+            <SoeknadSide>
+                <Routes>
+                    <Route index path={'/'} element={<SoknadForside />} />
 
-                    <Page>
-                        <Page.Block className="soeknad-page-block" role="main" width="xl">
-                            <Routes>
-                                <Route index path={'/'} element={<SoknadForside />} />
+                    <Route path={'skjema'} element={<Outlet />}>
+                        <Route path={'steg'} element={<SoknadDialog />}>
+                            <Route
+                                path={'personopplysninger'}
+                                element={
+                                    <SoeknadStegRute>
+                                        <Personopplysninger />
+                                    </SoeknadStegRute>
+                                }
+                            />
+                            <Route path={'situasjonen-din'} element={<SituasjonenDinSteg />} />
+                            <Route path={'utdanning-og-tiltak'} element={<UtdanningOgTiltakSteg />} />
+                            <Route path={'inntekt'} element={<InntektSteg />} />
+                            <Route path={'oppsummering'} element={<OppsummeringSteg />} />
+                        </Route>
+                    </Route>
 
-                                <Route path={'skjema'} element={<Outlet />}>
-                                    <Route path={'steg'} element={<SoknadDialog />}>
-                                        <Route
-                                            path={'personopplysninger'}
-                                            element={
-                                                <SoeknadStegRute>
-                                                    <Personopplysninger />
-                                                </SoeknadStegRute>
-                                            }
-                                        />
-                                        <Route path={'situasjonen-din'} element={<SituasjonenDinSteg />} />
-                                        <Route path={'utdanning-og-tiltak'} element={<UtdanningOgTiltakSteg />} />
-                                        <Route path={'inntekt'} element={<InntektSteg />} />
-                                        <Route path={'oppsummering'} element={<OppsummeringSteg />} />
-                                    </Route>
-                                </Route>
+                    <Route path={'/skjema/sendt'} element={<SoknadKvittering />} />
 
-                                <Route path={'/skjema/sendt'} element={<SoknadKvittering />} />
+                    <Route path={'/ugyldig-alder'} element={<UgyldigSoeker />} />
 
-                                <Route path={'/ugyldig-alder'} element={<UgyldigSoeker />} />
+                    <Route path={'/system-utilgjengelig'} element={<SystemUtilgjengelig />} />
 
-                                <Route path={'/system-utilgjengelig'} element={<SystemUtilgjengelig />} />
+                    <Route path={'/labs'} element={<Navigate replace to="/skjema/admin" />} />
 
-                                <Route path={'/labs'} element={<Navigate replace to="/skjema/admin" />} />
-
-                                <Route path={'*'} element={<SideIkkeFunnet />} />
-                            </Routes>
-                            {state.error && <GlobalErrorAlert message={state.error} />}
-                        </Page.Block>
-                    </Page>
-                </>
-            )}
+                    <Route path={'*'} element={<SideIkkeFunnet />} />
+                </Routes>
+                {state.error && <GlobalErrorAlert message={state.error} />}
+            </SoeknadSide>
         </>
     )
+}
+
+const App = () => {
+    const stengSoeknad = useFeatureToggle(FeatureToggleNavn.STENG_FORLENGET_OMS_SOEKNAD)
+
+    if (!stengSoeknad) return <SideLaster />
+
+    if (stengSoeknad.status === FeatureToggleStatus.PAA) {
+        return (
+            <SoeknadSide>
+                <SystemUtilgjengelig />
+            </SoeknadSide>
+        )
+    }
+
+    return <Soeknad />
 }
 
 export default App
