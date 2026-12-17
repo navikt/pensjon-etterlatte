@@ -141,6 +141,13 @@ class PostgresSoeknadRepository private constructor(
     }
 
     private fun lagreSoeknad(soeknad: UlagretSoeknad): LagretSoeknad {
+        if (soeknad.erPaaVegneAvAndre()) {
+            // Søknad sendt inn på vegne av en annen person. Søkerens egen kladd skal aldri røres,
+            // så vi oppretter alltid en ny rad i stedet for å slå opp og oppdatere.
+            logger.info("Søknad er sendt inn på vegne av andre. Oppretter ny søknad.")
+            return opprettNySoeknad(soeknad)
+        }
+
         val lagretSoeknad = finnKladd(soeknad.fnr, soeknad.kilde)
 
         return if (lagretSoeknad == null) {
@@ -163,6 +170,7 @@ class PostgresSoeknadRepository private constructor(
                         setString(1, soeknad.kilde)
                         setString(2, soeknad.fnr)
                         setString(3, soeknad.payload)
+                        setString(4, soeknad.innsender)
                     }.executeQuery()
                     .singleOrNull { getLong(1) }!!
             }
@@ -380,31 +388,27 @@ class PostgresSoeknadRepository private constructor(
                 .toMap()
         }
 
-    override fun soeknaderMedHendelseStatus(status: Status): Long? {
-        return connection.use {
-            it.prepareStatement(
-                Queries.SELECT_COUNT_PER_HENDELSE_STATUS_LIST
-            )
-                .apply {
+    override fun soeknaderMedHendelseStatus(status: Status): Long? =
+        connection.use {
+            it
+                .prepareStatement(
+                    Queries.SELECT_COUNT_PER_HENDELSE_STATUS_LIST,
+                ).apply {
                     setString(1, status.name)
-                }
-                .executeQuery()
+                }.executeQuery()
                 .singleOrNull { getLong(1) }
         }
-    }
 
-    override fun ferdigstillelsesgradSiste30dagerProsent(): Double {
-        return requireNotNull(
+    override fun ferdigstillelsesgradSiste30dagerProsent(): Double =
+        requireNotNull(
             connection.use {
                 it
                     .prepareStatement(
-                        Queries.FERDIGSTILLELSESGRAD_SISTE_30_DAGER
-                    )
-                    .executeQuery()
+                        Queries.FERDIGSTILLELSESGRAD_SISTE_30_DAGER,
+                    ).executeQuery()
                     .singleOrNull { getDouble(1) }
-            }
+            },
         )
-    }
 
     private fun asLocalDateTime(timestamp: Timestamp): LocalDateTime =
         timestamp
@@ -419,8 +423,8 @@ private object Queries {
         """
         WITH ny_soeknad AS (
             INSERT INTO soeknad (kilde) VALUES (?) RETURNING id
-        ) INSERT INTO innhold(soeknad_id, fnr, payload) 
-            VALUES((SELECT id FROM ny_soeknad), ?, ?) RETURNING soeknad_id
+        ) INSERT INTO innhold(soeknad_id, fnr, payload, innsender)
+            VALUES((SELECT id FROM ny_soeknad), ?, ?, ?) RETURNING soeknad_id
         """.trimIndent()
 
     const val CREATE_HENDELSE = "INSERT INTO hendelse(soeknad_id, status_id, payload) VALUES(?, ?, ?) RETURNING id"
@@ -502,12 +506,16 @@ private object Queries {
         WHERE EXISTS (SELECT 1 FROM hendelse h WHERE h.soeknad_id = i.soeknad_id AND h.status_id in ('$ARKIVERT', '$BEHANDLINGLAGRET')) 
         """.trimIndent()
 
+    // Foretrekker raden personen selv eier (egen kladd eller egen søknad) fremfor rader andre har
+    // sendt inn på vegne av personen. NULL i innsender er rader fra før kolonnen fantes, og regnes som egne.
     val FINN_KLADD =
         """
         SELECT i.soeknad_id, i.fnr, i.payload, s.kilde
         FROM innhold i
         INNER JOIN soeknad s on s.id = i.soeknad_id
         WHERE i.fnr = ? AND s.kilde = ?
+        ORDER BY (i.innsender IS NULL OR i.innsender = i.fnr) DESC, i.soeknad_id DESC
+        LIMIT 1
         """.trimIndent()
 
     val FINN_SISTE_STATUS =

@@ -1,6 +1,5 @@
 package no.nav.etterlatte.soeknad
 
-import tools.jackson.databind.JsonNode
 import io.micrometer.core.instrument.Counter
 import no.nav.etterlatte.UtkastPubliserer
 import no.nav.etterlatte.adressebeskyttelse.AdressebeskyttelseService
@@ -18,6 +17,7 @@ import soeknad.SoeknadID
 import soeknad.SoeknadRepository
 import soeknad.Status
 import soeknad.UlagretSoeknad
+import tools.jackson.databind.JsonNode
 import java.util.UUID
 
 class SoeknadService(
@@ -49,7 +49,7 @@ class SoeknadService(
 
         validerInnsender(innloggetBrukerFnr, sikretRequest)
 
-        val ider = validerOgFerdigstillSoeknader(sikretRequest, kilde)
+        val ider = validerOgFerdigstillSoeknader(innloggetBrukerFnr, sikretRequest, kilde)
 
         return if (ider.size == sikretRequest.soeknader.size) {
             logger.info("Lagret alle (${ider.size}) innsendte søknader.")
@@ -109,6 +109,7 @@ class SoeknadService(
     }
 
     private fun validerOgFerdigstillSoeknader(
+        innloggetBrukerFnr: Foedselsnummer,
         request: SoeknadRequest,
         kilde: String,
     ): List<SoeknadID> {
@@ -119,7 +120,7 @@ class SoeknadService(
                         it.soeker.foedselsnummer
                             ?.svar
                             ?.value ?: UUID.randomUUID().toString()
-                    UlagretSoeknad(fnr, it.toJson(), kilde, it.type)
+                    UlagretSoeknad(fnr, it.toJson(), kilde, it.type, innsender = innloggetBrukerFnr.value)
                 }
 
         val finnesKonflikter =
@@ -129,11 +130,16 @@ class SoeknadService(
 
         if (finnesKonflikter) throw SoeknadConflictException()
 
-        soeknader.forEach {
-            db.finnKladd(it.fnr, it.kilde)?.also { soeknad ->
-                publiserUtkast.publiserSlettUtkastFraMinSide(soeknad.fnr, soeknad.id)
+        // Bare innlogget brukers egen kladd konverteres til søknad. Når det søkes på vegne av andre,
+        // tilhører en eventuell kladd på søkerens fødselsnummer søkeren selv, og den skal verken
+        // overskrives eller slettes fra Min side. Lagringen oppretter da en ny rad (se SoeknadDao).
+        soeknader
+            .filterNot { it.erPaaVegneAvAndre() }
+            .forEach {
+                db.finnKladd(it.fnr, it.kilde)?.also { soeknad ->
+                    publiserUtkast.publiserSlettUtkastFraMinSide(soeknad.fnr, soeknad.id)
+                }
             }
-        }
 
         return soeknader.map {
             db.ferdigstillSoeknad(it).also { ferdigstiltID ->

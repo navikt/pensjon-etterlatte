@@ -697,11 +697,12 @@ internal class SoeknadDaoIntegrationTest {
         val soeknad = LagretSoeknad(2004, "Ukategorisert", "{}")
         val soeknad2 = LagretSoeknad(2005, "Ukategorisert", "{}")
         lagreSoeknaderMedOpprettetTidspunkt(
-            soeknader = listOf(
-                SoeknadTest(soeknad.id, soeknad.fnr, soeknad.payload, ZonedDateTime.now(), kildeBarnepensjon),
-                SoeknadTest(soeknad2.id, soeknad2.fnr, soeknad2.payload, ZonedDateTime.now(), kildeBarnepensjon),
-            ),
-            opprettKladdHendelse = true
+            soeknader =
+                listOf(
+                    SoeknadTest(soeknad.id, soeknad.fnr, soeknad.payload, ZonedDateTime.now(), kildeBarnepensjon),
+                    SoeknadTest(soeknad2.id, soeknad2.fnr, soeknad2.payload, ZonedDateTime.now(), kildeBarnepensjon),
+                ),
+            opprettKladdHendelse = true,
         )
         db.soeknadSendt(soeknad2.id)
 
@@ -711,26 +712,99 @@ internal class SoeknadDaoIntegrationTest {
 
     @Test
     fun `ferdigstillelsesgrad skal telle med de som er opprettet siste 30 dager`() {
-        var teller : SoeknadID = 2000
+        var teller: SoeknadID = 2000
         val lagretSoeknad1 = LagretSoeknad(++teller, "05059054321", "{}")
         val lagretSoeknad2 = LagretSoeknad(++teller, "01017012345", "{}")
         val lagretSoeknad3 = LagretSoeknad(++teller, "31128054321", "{}")
         val trettiEnDagerSiden = ZonedDateTime.now().minusDays(31)
-        val (soeknad1, _, _) = listOf(
-            SoeknadTest(lagretSoeknad1.id, lagretSoeknad1.fnr, lagretSoeknad1.payload, ZonedDateTime.now(), kildeBarnepensjon),
-            SoeknadTest(lagretSoeknad2.id, lagretSoeknad2.fnr, lagretSoeknad2.payload, ZonedDateTime.now(), kildeBarnepensjon),
-            SoeknadTest(lagretSoeknad3.id, lagretSoeknad3.fnr, lagretSoeknad3.payload, trettiEnDagerSiden, kildeBarnepensjon),
-        )
-        .also { soeknadList ->
-            lagreSoeknaderMedOpprettetTidspunkt(
-                soeknader = soeknadList,
-                opprettKladdHendelse = true)}
+        val (soeknad1, _, _) =
+            listOf(
+                SoeknadTest(
+                    lagretSoeknad1.id,
+                    lagretSoeknad1.fnr,
+                    lagretSoeknad1.payload,
+                    ZonedDateTime.now(),
+                    kildeBarnepensjon,
+                ),
+                SoeknadTest(
+                    lagretSoeknad2.id,
+                    lagretSoeknad2.fnr,
+                    lagretSoeknad2.payload,
+                    ZonedDateTime.now(),
+                    kildeBarnepensjon,
+                ),
+                SoeknadTest(
+                    lagretSoeknad3.id,
+                    lagretSoeknad3.fnr,
+                    lagretSoeknad3.payload,
+                    trettiEnDagerSiden,
+                    kildeBarnepensjon,
+                ),
+            ).also { soeknadList ->
+                lagreSoeknaderMedOpprettetTidspunkt(
+                    soeknader = soeknadList,
+                    opprettKladdHendelse = true,
+                )
+            }
 
         db.ferdigstillSoeknad(soeknad1.toUlagret())
 
         db.ferdigstillelsesgradSiste30dagerProsent() shouldBe (50.0 plusOrMinus 0.1.percent)
     }
 
+    @Test
+    fun `Søknad på vegne av andre skal lagres som ny rad og ikke røre søkerens kladd`() {
+        val innsender = randomFakeFnr()
+        val soeker = randomFakeFnr()
+        val soekerensKladdJson = """{"harSamtykket":true,"eier":"soeker"}"""
+
+        val soekerensKladd = db.lagreKladd(UlagretSoeknad(soeker, soekerensKladdJson, kildeBarnepensjon))
+
+        val innsendtId =
+            db.ferdigstillSoeknad(
+                UlagretSoeknad(
+                    fnr = soeker,
+                    payload = """{"eier":"innsender"}""",
+                    kilde = kildeBarnepensjon,
+                    type = SoeknadType.BARNEPENSJON,
+                    innsender = innsender,
+                ),
+            )
+
+        assertNotEquals(soekerensKladd.id, innsendtId, "Innsending på vegne av andre skal gi ny rad")
+        assertEquals(Status.FERDIGSTILT, finnSisteStatus(innsendtId))
+        assertEquals(innsender, finnInnsender(innsendtId))
+
+        val kladdEtterpaa = db.finnKladd(soeker, kildeBarnepensjon)!!
+        assertEquals(soekerensKladd.id, kladdEtterpaa.id, "finnKladd skal gi søkerens egen rad")
+        assertEquals(soekerensKladdJson, kladdEtterpaa.payload, "Søkerens kladd skal være urørt")
+        assertEquals(Status.LAGRETKLADD, kladdEtterpaa.status)
+
+        assertEquals(2, finnAlleSoeknader(soeker).size)
+    }
+
+    @Test
+    fun `Søknad på vegne av andre uten egen kladd skal gi konflikt ved ny innsending som i dag`() {
+        val innsender = randomFakeFnr()
+        val soeker = randomFakeFnr()
+
+        db.ferdigstillSoeknad(UlagretSoeknad(soeker, "{}", kildeBarnepensjon, innsender = innsender))
+
+        // Ingen egen rad finnes, så raden andre har sendt inn returneres og gir 409 i tjenesten.
+        assertEquals(Status.FERDIGSTILT, db.finnKladd(soeker, kildeBarnepensjon)!!.status)
+    }
+
+    @Test
+    fun `Egen kladd og egen søknad skal lagres med innsender lik fnr`() {
+        val fnr = randomFakeFnr()
+
+        val kladd = db.lagreKladd(UlagretSoeknad(fnr, "{}", kildeOMS))
+        assertEquals(fnr, finnInnsender(kladd.id))
+
+        val id = db.ferdigstillSoeknad(UlagretSoeknad(fnr, "{}", kildeOMS))
+        assertEquals(kladd.id, id, "Egen innsending skal fortsatt konvertere egen kladd")
+        assertEquals(fnr, finnInnsender(id))
+    }
 
     private fun finnSoeknad(id: SoeknadID): FerdigstiltSoeknad? =
         dataSource.connection.use { conn ->
@@ -891,21 +965,30 @@ internal class SoeknadDaoIntegrationTest {
             }.toList()
         }
 
+    private fun finnInnsender(id: SoeknadID): String? =
+        dataSource.connection.use {
+            val rs =
+                it
+                    .prepareStatement("SELECT innsender FROM innhold WHERE soeknad_id = ?")
+                    .apply { setLong(1, id) }
+                    .executeQuery()
+
+            if (rs.next()) rs.getString("innsender") else null
+        }
+
     private data class SoeknadTest(
         val id: SoeknadID,
         val fnr: String,
         val data: String,
         val opprettet: ZonedDateTime,
         val kilde: String,
-    )
-    {
-        fun toUlagret() : UlagretSoeknad =
+    ) {
+        fun toUlagret(): UlagretSoeknad =
             UlagretSoeknad(
                 fnr = fnr,
                 payload = data,
                 kilde = kilde,
-                type = null
+                type = null,
             )
     }
-
 }

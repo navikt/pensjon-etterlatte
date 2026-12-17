@@ -1,6 +1,7 @@
 package no.nav.etterlatte.soeknad
 
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -12,18 +13,20 @@ import io.ktor.server.routing.route
 import no.nav.etterlatte.fnrFromToken
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.SoeknadRequest
 import no.nav.etterlatte.sikkerLogg
+import soeknad.Kilder
 import soeknad.Status
 import tools.jackson.databind.JsonNode
 
 fun Route.soknadApi(service: SoeknadService) {
-    route("/api/soeknad") { // Lagrer og ferdigstiller søknad
+    route("/api/soeknad") {
+        // Lagrer og ferdigstiller søknad
         post {
             try {
                 call.application.environment.log
                     .info("SoeknadRequest mottatt!")
 
                 val request = call.receive<SoeknadRequest>()
-                val kilde = call.request.queryParameters["kilde"]!!
+                val kilde = call.gyldigKilde() ?: return@post
 
                 val ferdigstiltOK = service.sendSoeknad(fnrFromToken(), request, kilde)
 
@@ -50,7 +53,7 @@ fun Route.soknadApi(service: SoeknadService) {
 
     route("/api/kladd") {
         post {
-            val kilde = call.request.queryParameters["kilde"]!!
+            val kilde = call.gyldigKilde() ?: return@post
             val soeknadJson = call.receive<JsonNode>()
             try {
                 val response = service.lagreKladd(fnrFromToken(), soeknadJson, kilde)
@@ -65,7 +68,7 @@ fun Route.soknadApi(service: SoeknadService) {
         }
 
         get {
-            val kilde = call.request.queryParameters["kilde"]!!
+            val kilde = call.gyldigKilde() ?: return@get
 
             try {
                 val soeknad = service.hentKladd(fnrFromToken(), kilde)
@@ -90,7 +93,7 @@ fun Route.soknadApi(service: SoeknadService) {
         }
 
         delete {
-            val kilde = call.request.queryParameters["kilde"]!!
+            val kilde = call.gyldigKilde() ?: return@delete
             try {
                 service.slettKladd(fnrFromToken(), kilde)
                 call.application.environment.log
@@ -103,4 +106,20 @@ fun Route.soknadApi(service: SoeknadService) {
             }
         }
     }
+}
+
+/**
+ * Leser og validerer query-parameteren kilde. Bare søknadsdialogene i [Kilder.gyldige] har lov til å
+ * kalle oss, og kilde brukes som nøkkel i databasen og mot Min side. Ved manglende eller ukjent kilde
+ * svares 400 og null returneres, slik at kalleren kan avbryte.
+ */
+private suspend fun ApplicationCall.gyldigKilde(): String? {
+    val kilde = request.queryParameters["kilde"]
+    if (kilde == null || kilde !in Kilder.gyldige) {
+        application.environment.log.warn("Forespørsel med manglende eller ukjent kilde avvist")
+        sikkerLogg.warn("Forespørsel avvist, kilde=$kilde")
+        respond(HttpStatusCode.BadRequest)
+        return null
+    }
+    return kilde
 }

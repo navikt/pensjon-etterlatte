@@ -53,6 +53,12 @@ En søknad regnes som kladd når den har status `LAGRETKLADD`.
 Node-serveren sender appnavnet som `kilde`, som kan være opptil 40 tegn. Kladden slås opp med fødselsnummer og kilde.
 Kladder lagret under et tidligere appnavn blir derfor ikke automatisk tilgjengelige etter en navneendring.
 
+Gyldige kilder er `barnepensjon-ui`, `omstillingsstoenad-ui` og `forlenget-omstillingsstoenad-ui`
+(se `Kilder` i `SoeknadModel.kt`). Andre verdier gir 400.
+
+Kolonnen `innhold.innsender` er innlogget bruker som lagret raden. Når noen søker på vegne av en annen
+person, er `innsender` ulik `fnr`, raden opprettes alltid som ny, og søkerens egen kladd røres ikke.
+
 #### Lagre kladd
 
 ```http

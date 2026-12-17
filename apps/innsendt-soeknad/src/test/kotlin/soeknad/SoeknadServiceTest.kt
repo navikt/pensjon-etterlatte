@@ -87,11 +87,11 @@ internal class SoeknadServiceTest {
 
         lagretOK shouldBe true
 
-        verify(exactly = 2) {
-            mockRepository.finnKladd("11057523044", any())
-            mockRepository.ferdigstillSoeknad(any())
-            mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any())
-        }
+        // OMS er egen søknad: konfliktsjekk + utkast-sletting. BP for barnet: bare konfliktsjekk.
+        verify(exactly = 2) { mockRepository.finnKladd("11057523044", any()) }
+        verify(exactly = 1) { mockRepository.finnKladd("05111850870", any()) }
+        verify(exactly = 2) { mockRepository.ferdigstillSoeknad(any()) }
+        verify(exactly = 1) { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any()) }
     }
 
     @Test
@@ -147,12 +147,10 @@ internal class SoeknadServiceTest {
                 service.sendSoeknad(gjenlevFnr, request, kilde)
             }
 
-        verify(exactly = 2) {
-            mockRepository.finnKladd("24014021406", any())
-            mockRepository.finnKladd("05111850870", any())
-            mockRepository.ferdigstillSoeknad(any())
-            mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any())
-        }
+        verify(exactly = 2) { mockRepository.finnKladd("24014021406", any()) }
+        verify(exactly = 1) { mockRepository.finnKladd("05111850870", any()) }
+        verify(exactly = 2) { mockRepository.ferdigstillSoeknad(any()) }
+        verify(exactly = 1) { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any()) }
         verify(exactly = 0) { mockRepository.slettOgKonverterKladd(any(), any()) }
 
         isSuccess shouldBe true
@@ -181,13 +179,18 @@ internal class SoeknadServiceTest {
                 service.sendSoeknad(fnr, request, kilde)
             }
 
-        verify(exactly = 2) { mockRepository.finnKladd("11057523044", any()) }
-        verify(exactly = 2) { mockRepository.finnKladd("05111850870", any()) }
+        verify(exactly = 1) { mockRepository.finnKladd("11057523044", any()) }
+        verify(exactly = 1) { mockRepository.finnKladd("05111850870", any()) }
         verify(exactly = 2) {
-            mockRepository.ferdigstillSoeknad(any())
+            mockRepository.ferdigstillSoeknad(
+                match { it.innsender == fnr.value && it.erPaaVegneAvAndre() },
+            )
         }
         verify(exactly = 1) { mockRepository.slettOgKonverterKladd(fnr.value, kilde) }
-        verify(exactly = 3) { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any()) }
+        // Bare innsenderens eget utkast slettes. Barnas eventuelle utkast skal ikke røres.
+        verify(exactly = 1) { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(fnr.value, any()) }
+        verify(exactly = 0) { mockUtkastPubliserer.publiserSlettUtkastFraMinSide("11057523044", any()) }
+        verify(exactly = 0) { mockUtkastPubliserer.publiserSlettUtkastFraMinSide("05111850870", any()) }
 
         isSuccess shouldBe true
     }
@@ -221,5 +224,34 @@ internal class SoeknadServiceTest {
         verify(exactly = 1) { mockRepository.finnKladd("05111850870", any()) }
         verify(exactly = 0) { mockRepository.ferdigstillSoeknad(any()) }
         verify(exactly = 0) { mockRepository.slettOgKonverterKladd(any(), any()) }
+    }
+
+    @Test
+    fun `Søknad på vegne av andre skal ikke slette søkerens utkast eller røre søkerens kladd`() {
+        val innsender = Foedselsnummer.of("24014021406")
+        val soeker = "05111850870"
+
+        every { mockRepository.finnKladd(innsender.value, any()) } returns null
+        every { mockRepository.finnKladd(soeker, any()) } returns
+            LagretSoeknad(7, soeker, """{"soekerens":"kladd"}""").apply { status = Status.LAGRETKLADD }
+        every { mockRepository.ferdigstillSoeknad(any()) } returns 8
+        every { mockRepository.slettOgKonverterKladd(any(), any()) } returns null
+
+        val request =
+            SoeknadRequest(
+                listOf(InnsendtSoeknadFixtures.barnepensjon(innsender, Foedselsnummer.of(soeker))),
+            )
+
+        runBlocking {
+            service.sendSoeknad(innsender, request, kilde)
+        } shouldBe true
+
+        verify(exactly = 1) {
+            mockRepository.ferdigstillSoeknad(
+                match { it.fnr == soeker && it.innsender == innsender.value && it.erPaaVegneAvAndre() },
+            )
+        }
+        verify(exactly = 1) { mockRepository.slettOgKonverterKladd(innsender.value, kilde) }
+        verify(exactly = 0) { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(any(), any()) }
     }
 }

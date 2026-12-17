@@ -25,7 +25,11 @@ data class UlagretSoeknad(
     val payload: String,
     val kilde: String,
     val type: SoeknadType? = null,
-)
+    // Innlogget bruker som sendte inn. Lik fnr når bruker søker for seg selv eller lagrer egen kladd.
+    val innsender: String = fnr,
+) {
+    fun erPaaVegneAvAndre(): Boolean = innsender != fnr
+}
 
 data class RapportLinje(
     val status: Status,
@@ -60,3 +64,15 @@ enum class Status {
 }
 
 fun List<Status>.toSqlString() = joinToString { "'$it'" }
+
+/**
+ * Kildene som har lov til å kalle innsendt-soeknad. Verdien er NAIS_APP_NAME til søknadsdialogen,
+ * satt av etterlatte-node-server, og må stemme med inbound-reglene i .nais/dev.yaml og prod.yaml.
+ */
+object Kilder {
+    const val BARNEPENSJON_UI = "barnepensjon-ui"
+    const val OMSTILLINGSSTOENAD_UI = "omstillingsstoenad-ui"
+    const val FORLENGET_OMSTILLINGSSTOENAD_UI = "forlenget-omstillingsstoenad-ui"
+
+    val gyldige: Set<String> = setOf(BARNEPENSJON_UI, OMSTILLINGSSTOENAD_UI, FORLENGET_OMSTILLINGSSTOENAD_UI)
+}

@@ -275,6 +275,50 @@ internal class SoeknadRouteKtTest {
             coVerify(exactly = 1) { service.slettKladd(any(), kilde) }
         }
     }
+
+    @Test
+    fun `Ukjent kilde skal gi 400 uten å kalle tjenesten`() {
+        testApplication {
+            application {
+                testModule { soknadApi(service) }
+            }
+
+            val response =
+                client.post("/api/soeknad") {
+                    parameter("kilde", "ukjent-app")
+                    header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    addToken(STOR_SNERK)
+                    setBody(SoeknadRequest(listOf(InnsendtSoeknadFixtures.omstillingsSoeknad())).toJson())
+                }
+
+            assertEquals(HttpStatusCode.BadRequest, response.status)
+            coVerify(exactly = 0) { service.sendSoeknad(any(), any(), any()) }
+        }
+    }
+
+    @Test
+    fun `Manglende kilde skal gi 400 på kladd-endepunktene`() {
+        testApplication {
+            application {
+                testModule { soknadApi(service) }
+            }
+
+            assertEquals(HttpStatusCode.BadRequest, client.get("api/kladd") { addToken(STOR_SNERK) }.status)
+            assertEquals(HttpStatusCode.BadRequest, client.delete("api/kladd") { addToken(STOR_SNERK) }.status)
+            assertEquals(
+                HttpStatusCode.BadRequest,
+                client
+                    .post("api/kladd") {
+                        header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                        addToken(STOR_SNERK)
+                        setBody(dummyJson)
+                    }.status,
+            )
+            coVerify(exactly = 0) { service.hentKladd(any(), any()) }
+            coVerify(exactly = 0) { service.slettKladd(any(), any()) }
+            coVerify(exactly = 0) { service.lagreKladd(any(), any(), any()) }
+        }
+    }
 }
 
 fun Application.testModule(routes: Route.() -> Unit) {
