@@ -124,24 +124,27 @@ internal class SoeknadServiceTest {
     }
 
     @Test
-    fun `Publiseringsfeil returneres til kalleren etter at søknaden er lagret`() {
-        val soeknad = InnsendtSoeknadFixtures.omstillingsSoeknad()
+    fun `En publiseringsfeil stopper verken innsendingen eller publisering av de andre søknadene`() {
+        val omstillingssoeknad = InnsendtSoeknadFixtures.omstillingsSoeknad()
+        val barnepensjon = InnsendtSoeknadFixtures.barnepensjon()
         every { mockRepository.finnKladd(any(), any()) } returns null
-        every { mockRepository.ferdigstillSoeknad(any()) } returns 42L
-        val feil = IllegalStateException("Kunne ikke publisere søknaden")
-        every { mockSoeknadPubliserer.publiser(any()) } throws feil
+        every { mockRepository.ferdigstillSoeknad(any()) } returnsMany listOf(42L, 43L)
+        every { mockSoeknadPubliserer.publiser(match { it.id == 42L }) } throws
+            IllegalStateException("Kunne ikke publisere søknaden")
 
-        val exception =
-            assertThrows<IllegalStateException> {
-                runBlocking {
-                    service.sendSoeknad(soeknad.innsender.foedselsnummer.svar, SoeknadRequest(listOf(soeknad)), kilde)
-                }
-            }
+        runBlocking {
+            service.sendSoeknad(
+                omstillingssoeknad.innsender.foedselsnummer.svar,
+                SoeknadRequest(listOf(omstillingssoeknad, barnepensjon)),
+                kilde,
+            )
+        } shouldBe true
 
-        exception shouldBe feil
         verifyOrder {
             mockRepository.ferdigstillSoeknad(any())
+            mockRepository.ferdigstillSoeknad(any())
             mockSoeknadPubliserer.publiser(match { it.id == 42L })
+            mockSoeknadPubliserer.publiser(match { it.id == 43L })
         }
     }
 

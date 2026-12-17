@@ -1,6 +1,7 @@
 package no.nav.etterlatte.soeknad
 
 import io.micrometer.core.instrument.Counter
+import kotlinx.coroutines.CancellationException
 import no.nav.etterlatte.SoeknadPubliserer
 import no.nav.etterlatte.UtkastPubliserer
 import no.nav.etterlatte.adressebeskyttelse.AdressebeskyttelseService
@@ -66,7 +67,16 @@ class SoeknadService(
             }
         }
 
-        soeknader.forEach(publiserSoeknad::publiser)
+        soeknader.forEach { soeknad ->
+            try {
+                publiserSoeknad.publiser(soeknad)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.warn("Kunne ikke publisere søknad ${soeknad.id}. Jobben prøver igjen senere.")
+                sikkerLogg.warn("Kunne ikke publisere søknad ${soeknad.id}", e)
+            }
+        }
         return true
     }
 

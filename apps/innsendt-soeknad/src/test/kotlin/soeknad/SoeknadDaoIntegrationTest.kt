@@ -461,35 +461,18 @@ internal class SoeknadDaoIntegrationTest {
     }
 
     @Test
-    fun `Usendte søknader skal plukkes opp`() {
-        val soeknad1 = LagretSoeknad(2001, "Usendt-1", "{}")
-        val soeknad2 = LagretSoeknad(2002, "Usendt-2", "{}")
-        val soeknad3 = LagretSoeknad(2003, "Usendt-3", "{}")
+    fun `Jobben venter til søknaden har vært ferdigstilt i minst to minutter`() {
+        val gammelKladd = ZonedDateTime.now().minusHours(6)
+        val soeknad = SoeknadTest(2001, "Usendt-1", "{}", gammelKladd, kildeBarnepensjon)
+        val kladd = SoeknadTest(2002, "Usendt-2", "{}", gammelKladd, kildeBarnepensjon)
+        lagreSoeknaderMedOpprettetTidspunkt(listOf(soeknad, kladd), opprettKladdHendelse = true)
+        db.ferdigstillSoeknad(soeknad.toUlagret())
 
-        lagreSoeknaderMedOpprettetTidspunkt(
-            listOf(
-                SoeknadTest(
-                    soeknad1.id,
-                    soeknad1.fnr,
-                    soeknad1.payload,
-                    ZonedDateTime.now().minusHours(6),
-                    kildeBarnepensjon,
-                ),
-                SoeknadTest(soeknad2.id, soeknad2.fnr, soeknad2.payload, ZonedDateTime.now(), kildeBarnepensjon),
-                SoeknadTest(
-                    soeknad3.id,
-                    soeknad3.fnr,
-                    soeknad3.payload,
-                    ZonedDateTime.now().minusHours(12),
-                    kildeBarnepensjon,
-                ),
-            ),
-        )
-        db.ferdigstillSoeknad(UlagretSoeknad(soeknad1.fnr, soeknad1.payload, kildeBarnepensjon))
-        db.ferdigstillSoeknad(UlagretSoeknad(soeknad2.fnr, soeknad2.payload, kildeBarnepensjon))
-        db.ferdigstillSoeknad(UlagretSoeknad(soeknad3.fnr, soeknad3.payload, kildeBarnepensjon))
+        settHendelsesalder(soeknad.id, Status.FERDIGSTILT, minutter = 1)
+        db.usendteSoeknader() shouldBe emptyList()
 
-        db.usendteSoeknader() shouldContainExactly listOf(soeknad1, soeknad3)
+        settHendelsesalder(soeknad.id, Status.FERDIGSTILT, minutter = 3)
+        db.usendteSoeknader() shouldContainExactly listOf(LagretSoeknad(soeknad.id, soeknad.fnr, soeknad.data))
     }
 
     @ParameterizedTest
@@ -498,25 +481,14 @@ internal class SoeknadDaoIntegrationTest {
         val soeknad = SoeknadTest(2006, "SendPaaNytt", "{}", ZonedDateTime.now().minusHours(2), kildeBarnepensjon)
         lagreSoeknaderMedOpprettetTidspunkt(listOf(soeknad))
         db.ferdigstillSoeknad(soeknad.toUlagret())
+        settHendelsesalder(soeknad.id, Status.FERDIGSTILT, minutter = 3)
         if (status == Status.VENTERBEHANDLING) db.soeknadTilDoffenArkivert(soeknad.id)
         db.soeknadSendt(soeknad.id)
         val hentSoeknader =
             if (status == Status.VENTERBEHANDLING) db::arkiverteUtenBehandlingIDoffen else db::usendteSoeknader
 
         listOf(44, 46).forEach { minutterSidenPublisering ->
-            dataSource.connection.use { connection ->
-                connection
-                    .prepareStatement(
-                        """
-                        UPDATE hendelse SET opprettet = (now() AT TIME ZONE 'utc') - (? * interval '1 minute')
-                        WHERE soeknad_id = ? AND status_id = 'SENDT'
-                        """.trimIndent(),
-                    ).use {
-                        it.setInt(1, minutterSidenPublisering)
-                        it.setLong(2, soeknad.id)
-                        it.executeUpdate() shouldBe 1
-                    }
-            }
+            settHendelsesalder(soeknad.id, Status.SENDT, minutterSidenPublisering)
 
             val forventet =
                 if (minutterSidenPublisering > 45) {
@@ -874,6 +846,27 @@ internal class SoeknadDaoIntegrationTest {
                 .prepareStatement("DELETE FROM hendelse WHERE soeknad_id = ?")
                 .apply { setLong(1, soeknadId) }
                 .execute()
+        }
+    }
+
+    private fun settHendelsesalder(
+        soeknadId: SoeknadID,
+        status: Status,
+        minutter: Int,
+    ) {
+        dataSource.connection.use { connection ->
+            connection
+                .prepareStatement(
+                    """
+                    UPDATE hendelse SET opprettet = (now() AT TIME ZONE 'utc') - (? * interval '1 minute')
+                    WHERE soeknad_id = ? AND status_id = ?
+                    """.trimIndent(),
+                ).use {
+                    it.setInt(1, minutter)
+                    it.setLong(2, soeknadId)
+                    it.setString(3, status.name)
+                    it.executeUpdate() shouldBe 1
+                }
         }
     }
 

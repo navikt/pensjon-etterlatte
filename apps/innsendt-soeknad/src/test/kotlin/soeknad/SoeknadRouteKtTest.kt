@@ -36,6 +36,9 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.verifyOrder
+import no.nav.etterlatte.SoeknadPubliserer
+import no.nav.etterlatte.adressebeskyttelse.AdressebeskyttelseService
 import no.nav.etterlatte.common.toJson
 import no.nav.etterlatte.deserialize
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.InnsendtSoeknad
@@ -99,6 +102,43 @@ internal class SoeknadRouteKtTest {
 
             assertEquals(HttpStatusCode.OK, response.status)
             coVerify(exactly = 1) { service.sendSoeknad(any(), any(), kilde) }
+        }
+    }
+
+    @Test
+    fun `Innsending gir 200 når søknaden er lagret selv om Kafka-publiseringen feiler`() {
+        val soeknad = InnsendtSoeknadFixtures.omstillingsSoeknad()
+        val repository =
+            mockk<SoeknadRepository> {
+                every { finnKladd(any(), kilde) } returns null
+                every { ferdigstillSoeknad(any()) } returns 42L
+            }
+        val adressebeskyttelse =
+            mockk<AdressebeskyttelseService> {
+                coEvery { hentGradering(any(), any()) } returns emptyMap()
+            }
+        val publiserer =
+            mockk<SoeknadPubliserer> {
+                every { publiser(any()) } throws IllegalStateException("Kafka er ikke tilgjengelig")
+            }
+        val soeknadService = SoeknadService(repository, mockk(), adressebeskyttelse, publiserer)
+
+        testApplication {
+            application { testModule { soknadApi(soeknadService) } }
+
+            val response =
+                client.post("/api/soeknad") {
+                    parameter("kilde", kilde)
+                    header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    addToken(soeknad.innsender.foedselsnummer.svar.value)
+                    setBody(SoeknadRequest(listOf(soeknad)).toJson())
+                }
+
+            assertEquals(HttpStatusCode.OK, response.status)
+            verifyOrder {
+                repository.ferdigstillSoeknad(any())
+                publiserer.publiser(match { it.id == 42L })
+            }
         }
     }
 
