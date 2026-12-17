@@ -85,7 +85,7 @@ describe('Midlertidig stenging', () => {
         setup(path, true)
 
         expect(screen.queryByRole('button', { name: 'knapp.sendSoeknad' })).toBeNull()
-        await screen.findByRole('heading', { name: 'systemUtilgjengelig.veileder.tittel' })
+        await screen.findByRole('heading', { name: 'Søknaden er midlertidig utilgjengelig', level: 1 })
         expect(useInnloggetBruker).not.toHaveBeenCalled()
         expect(useSoeknad).not.toHaveBeenCalled()
         expect(screen.queryByRole('button', { name: 'knapp.sendSoeknad' })).toBeNull()
@@ -110,6 +110,20 @@ describe('Midlertidig stenging', () => {
         setup('/skjema/steg/oppsummering', true)
 
         await screen.findByRole('button', { name: 'knapp.sendSoeknad' })
+    })
+
+    it('viser feilsiden på egen rute uten å laste søknaden', () => {
+        setup('/system-utilgjengelig')
+
+        const side = within(screen.getByRole('main'))
+        expect(side.getByRole('heading', { name: 'Søknaden er midlertidig utilgjengelig', level: 1 })).toBeDefined()
+        expect(
+            side.getByRole('heading', { name: 'The application is temporarily unavailable', level: 2 })
+        ).toBeDefined()
+        expect(side.getByRole('link', { name: 'åpne søknaden på nytt' }).getAttribute('href')).toBe(
+            import.meta.env.BASE_URL
+        )
+        expect(useSoeknad).not.toHaveBeenCalled()
     })
 })
 

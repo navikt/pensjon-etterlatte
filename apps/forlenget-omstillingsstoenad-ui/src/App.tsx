@@ -1,6 +1,6 @@
 import { Page } from '@navikt/ds-react'
 import type { ReactNode } from 'react'
-import { Outlet, Route, Routes } from 'react-router'
+import { Outlet, Route, Routes, useMatch } from 'react-router'
 import { GlobalErrorAlert } from '~components/felles/globalErrorAlert/GlobalErrorAlert'
 import { SideLaster } from '~components/felles/SideLaster'
 import { SkjemaTittel } from '~components/felles/SkjemaTittel'
@@ -71,8 +71,6 @@ const Soeknad = () => {
 
                     <Route path={'/ugyldig-alder'} element={<UgyldigSoeker />} />
 
-                    <Route path={'/system-utilgjengelig'} element={<SystemUtilgjengelig />} />
-
                     <Route path={'*'} element={<SideIkkeFunnet />} />
                 </Routes>
                 {state.error && <GlobalErrorAlert message={state.error} />}
@@ -83,16 +81,11 @@ const Soeknad = () => {
 
 const App = () => {
     const stengSoeknad = useFeatureToggle(FeatureToggleNavn.STENG_FORLENGET_OMS_SOEKNAD)
+    const viserFeilside = useMatch('/system-utilgjengelig')
+
+    if (viserFeilside || stengSoeknad?.status === FeatureToggleStatus.PAA) return <SystemUtilgjengelig />
 
     if (!stengSoeknad) return <SideLaster />
-
-    if (stengSoeknad.status === FeatureToggleStatus.PAA) {
-        return (
-            <SoeknadSide>
-                <SystemUtilgjengelig />
-            </SoeknadSide>
-        )
-    }
 
     return <Soeknad />
 }
