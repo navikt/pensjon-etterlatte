@@ -18,7 +18,7 @@ const useSoeknad = () => {
     const [lasterSoeknad, settLasterSoeknad] = useState(true)
 
     useEffect(() => {
-        if (!bruker.kanSoeke || location.pathname === '/skjema/admin') {
+        if (!bruker.kanSoeke) {
             settLasterSoeknad(false)
             return
         }

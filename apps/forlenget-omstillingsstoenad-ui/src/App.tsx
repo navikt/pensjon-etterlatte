@@ -1,6 +1,6 @@
 import { Page } from '@navikt/ds-react'
 import type { ReactNode } from 'react'
-import { Navigate, Outlet, Route, Routes } from 'react-router'
+import { Outlet, Route, Routes } from 'react-router'
 import { GlobalErrorAlert } from '~components/felles/globalErrorAlert/GlobalErrorAlert'
 import { SideLaster } from '~components/felles/SideLaster'
 import { SkjemaTittel } from '~components/felles/SkjemaTittel'
@@ -72,8 +72,6 @@ const Soeknad = () => {
                     <Route path={'/ugyldig-alder'} element={<UgyldigSoeker />} />
 
                     <Route path={'/system-utilgjengelig'} element={<SystemUtilgjengelig />} />
-
-                    <Route path={'/labs'} element={<Navigate replace to="/skjema/admin" />} />
 
                     <Route path={'*'} element={<SideIkkeFunnet />} />
                 </Routes>
