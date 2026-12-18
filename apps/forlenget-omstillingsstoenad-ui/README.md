@@ -2,6 +2,14 @@
 
 Brukergrensesnittet for søknad om forlengelse av omstillingsstønad.
 
+## Steng søknaden midlertidig
+
+Slå på `steng-forlenget-oms-soeknad` i Unleash for alle brukere i det aktuelle miljøet. Neste gang siden lastes, vises siden for midlertidig utilgjengelighet i stedet for søknaden. Dette gjelder også direkte lenker til skjemasteg. Slå av bryteren for å åpne søknaden igjen.
+
+Appen venter på svaret om bryteren før den henter personopplysninger og kladd. Hvis kallet feiler, åpner appen søknaden. Bryteren gjelder bare i nettleseren. Faner som allerede er åpne, må laste siden på nytt, og API-et påvirkes ikke.
+
+Feilsiden følger [Aksels 5XX-mal](https://aksel.nav.no/monster-maler/stotte/5xx-side?demo=500demo-komplett). Teksten ligger direkte i komponenten på bokmål og engelsk, slik at siden ikke trenger å laste oversettelser.
+
 ## Status for søknaden
 
 Skjemagrunnmuren har seks steg med egne ruter, fremdrift, Forrige/Neste/Avbryt og kladdlagring før navigasjon. Introsiden og kvitteringen telles ikke med. Stegene viser foreløpig at de er under arbeid, og det finnes ingen knapp for innsending. Feltene og innholdet kommer i egne arbeidspakker.

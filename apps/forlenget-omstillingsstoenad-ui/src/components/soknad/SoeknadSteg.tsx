@@ -1,4 +1,4 @@
-import { ErrorSummary, VStack } from '@navikt/ds-react'
+import { ErrorSummary, InfoCard, VStack } from '@navikt/ds-react'
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { DefaultValues, FieldErrors, FieldPath, FieldValues, FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -68,11 +68,13 @@ export const SoeknadSteg = <T extends FieldValues>({
     const [sendingsfeil, settSendingsfeil] = useState(false)
     const [feilforsok, settFeilforsok] = useState(0)
     const errorRef = useRef<HTMLDivElement>(null)
+    const sendingsfeilRef = useRef<HTMLDivElement>(null)
     const opptatt = useRef(false)
     const feil = finnFeil(methods.formState.errors)
 
     useEffect(() => {
-        if (feilforsok > 0 || lagringsfeil || sendingsfeil) errorRef.current?.focus()
+        if (sendingsfeil && !lagringsfeil) sendingsfeilRef.current?.focus()
+        else if (feilforsok > 0 || lagringsfeil) errorRef.current?.focus()
     }, [feilforsok, lagringsfeil, sendingsfeil])
 
     const sendSoeknad = async () => {
@@ -143,7 +145,7 @@ export const SoeknadSteg = <T extends FieldValues>({
                 noValidate
             >
                 <VStack gap="space-32">
-                    {(feil.length > 0 || lagringsfeil || sendingsfeil) && (
+                    {(feil.length > 0 || lagringsfeil) && (
                         <ErrorSummary ref={errorRef} heading={t('skjema.feil')}>
                             {feil.map(({ id, melding }) => (
                                 <ErrorSummary.Item key={id} href={`#${id}`}>
@@ -155,14 +157,25 @@ export const SoeknadSteg = <T extends FieldValues>({
                                     {t('skjema.lagringFeilet')}
                                 </ErrorSummary.Item>
                             )}
-                            {sendingsfeil && (
-                                <ErrorSummary.Item href="#navigasjon-send">
-                                    {t('oppsummering.feilVedSending')}
-                                </ErrorSummary.Item>
-                            )}
                         </ErrorSummary>
                     )}
                     {children}
+                    {sendingsfeil && (
+                        <InfoCard
+                            data-color="danger"
+                            ref={sendingsfeilRef}
+                            tabIndex={-1}
+                        >
+                            <InfoCard.Header>
+                                <InfoCard.Title>
+                                    {t('oppsummering.feilVedSending.tittel')}
+                                </InfoCard.Title>
+                            </InfoCard.Header>
+                            <InfoCard.Content>
+                                {t('oppsummering.feilVedSending')}
+                            </InfoCard.Content>
+                        </InfoCard>
+                    )}
                     <Navigasjon
                         neste={neste ? () => void nesteSteg() : undefined}
                         send={send ? () => void sendSoeknad() : undefined}

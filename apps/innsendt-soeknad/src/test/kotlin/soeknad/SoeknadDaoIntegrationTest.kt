@@ -461,35 +461,50 @@ internal class SoeknadDaoIntegrationTest {
     }
 
     @Test
-    fun `Usendte søknader skal plukkes opp`() {
-        val soeknad1 = LagretSoeknad(2001, "Usendt-1", "{}")
-        val soeknad2 = LagretSoeknad(2002, "Usendt-2", "{}")
-        val soeknad3 = LagretSoeknad(2003, "Usendt-3", "{}")
+    fun `Jobben venter til søknaden har vært ferdigstilt i minst to minutter`() {
+        val gammelKladd = ZonedDateTime.now().minusHours(6)
+        val soeknad = SoeknadTest(2001, "Usendt-1", "{}", gammelKladd, kildeBarnepensjon)
+        val kladd = SoeknadTest(2002, "Usendt-2", "{}", gammelKladd, kildeBarnepensjon)
+        lagreSoeknaderMedOpprettetTidspunkt(listOf(soeknad, kladd), opprettKladdHendelse = true)
+        db.ferdigstillSoeknad(soeknad.toUlagret())
 
-        lagreSoeknaderMedOpprettetTidspunkt(
-            listOf(
-                SoeknadTest(
-                    soeknad1.id,
-                    soeknad1.fnr,
-                    soeknad1.payload,
-                    ZonedDateTime.now().minusHours(6),
-                    kildeBarnepensjon,
-                ),
-                SoeknadTest(soeknad2.id, soeknad2.fnr, soeknad2.payload, ZonedDateTime.now(), kildeBarnepensjon),
-                SoeknadTest(
-                    soeknad3.id,
-                    soeknad3.fnr,
-                    soeknad3.payload,
-                    ZonedDateTime.now().minusHours(12),
-                    kildeBarnepensjon,
-                ),
-            ),
-        )
-        db.ferdigstillSoeknad(UlagretSoeknad(soeknad1.fnr, soeknad1.payload, kildeBarnepensjon))
-        db.ferdigstillSoeknad(UlagretSoeknad(soeknad2.fnr, soeknad2.payload, kildeBarnepensjon))
-        db.ferdigstillSoeknad(UlagretSoeknad(soeknad3.fnr, soeknad3.payload, kildeBarnepensjon))
+        settHendelsesalder(soeknad.id, Status.FERDIGSTILT, minutter = 1)
+        db.usendteSoeknader() shouldBe emptyList()
 
-        db.usendteSoeknader() shouldContainExactly listOf(soeknad1, soeknad3)
+        settHendelsesalder(soeknad.id, Status.FERDIGSTILT, minutter = 3)
+        db.usendteSoeknader() shouldContainExactly listOf(LagretSoeknad(soeknad.id, soeknad.fnr, soeknad.data))
+    }
+
+    @ParameterizedTest
+    @EnumSource(Status::class, names = ["FERDIGSTILT", "VENTERBEHANDLING"])
+    fun `Publiserte søknader forsøkes på nytt etter 45 minutter`(status: Status) {
+        val soeknad = SoeknadTest(2006, "SendPaaNytt", "{}", ZonedDateTime.now().minusHours(2), kildeBarnepensjon)
+        lagreSoeknaderMedOpprettetTidspunkt(listOf(soeknad))
+        db.ferdigstillSoeknad(soeknad.toUlagret())
+        settHendelsesalder(soeknad.id, Status.FERDIGSTILT, minutter = 3)
+        if (status == Status.VENTERBEHANDLING) db.soeknadTilDoffenArkivert(soeknad.id)
+        db.soeknadSendt(soeknad.id)
+        val hentSoeknader =
+            if (status == Status.VENTERBEHANDLING) db::arkiverteUtenBehandlingIDoffen else db::usendteSoeknader
+
+        listOf(44, 46).forEach { minutterSidenPublisering ->
+            settHendelsesalder(soeknad.id, Status.SENDT, minutterSidenPublisering)
+
+            val forventet =
+                if (minutterSidenPublisering > 45) {
+                    listOf(LagretSoeknad(soeknad.id, soeknad.fnr, soeknad.data))
+                } else {
+                    emptyList()
+                }
+            hentSoeknader() shouldContainExactly forventet
+        }
+
+        if (status == Status.VENTERBEHANDLING) {
+            db.soeknadHarBehandling(soeknad.id, 1337L, UUID.randomUUID())
+        } else {
+            db.soeknadArkivert(soeknad.id)
+        }
+        hentSoeknader() shouldBe emptyList()
     }
 
     @Test
@@ -520,29 +535,39 @@ internal class SoeknadDaoIntegrationTest {
     }
 
     @Test
-    fun `Arkiverte søknader skal slettes`() {
+    fun `Jobben sletter arkivert innhold og beholder hendelser og andre kladder`() {
         val soeknad = UlagretSoeknad("SlettArkivert", """{"harSamtykket":"true"}""", kildeBarnepensjon)
         val lagretSoeknad = db.lagreKladd(soeknad)
+        val annenKladd = db.lagreKladd(UlagretSoeknad(soeknad.fnr, "{}", kildeOMS))
+        finnSoeknad(lagretSoeknad.fnr, kildeBarnepensjon) shouldBe lagretSoeknad
+
         db.soeknadArkivert(lagretSoeknad.id)
 
         finnSoeknad(lagretSoeknad.fnr, kildeBarnepensjon) shouldBe lagretSoeknad
-
-        db.slettArkiverteSoeknader()
+        db.slettArkiverteSoeknader() shouldBe 1
 
         finnSoeknad(lagretSoeknad.fnr, kildeBarnepensjon) shouldBe null
+        finnSoeknad(annenKladd.fnr, kildeOMS) shouldBe annenKladd
+        assertNotNull(finnSoeknad(lagretSoeknad.id))
+        finnHendelser(lagretSoeknad.id) shouldContainExactly listOf(Status.LAGRETKLADD, Status.ARKIVERT)
+
+        db.slettArkiverteSoeknader() shouldBe 0
     }
 
     @Test
     fun `Søknader som har behandling i Doffen skal slettes`() {
         val soeknad = UlagretSoeknad("SlettBehandling", """{"harSamtykket":"true"}""", kildeBarnepensjon)
         val lagretSoeknad = db.lagreKladd(soeknad)
+        finnSoeknad(lagretSoeknad.fnr, kildeBarnepensjon) shouldBe lagretSoeknad
+
         db.soeknadHarBehandling(lagretSoeknad.id, 1337L, UUID.randomUUID())
 
         finnSoeknad(lagretSoeknad.fnr, kildeBarnepensjon) shouldBe lagretSoeknad
-
-        db.slettArkiverteSoeknader()
+        db.slettArkiverteSoeknader() shouldBe 1
 
         finnSoeknad(lagretSoeknad.fnr, kildeBarnepensjon) shouldBe null
+        assertNotNull(finnSoeknad(lagretSoeknad.id))
+        finnHendelser(lagretSoeknad.id) shouldContainExactly listOf(Status.LAGRETKLADD, Status.BEHANDLINGLAGRET)
     }
 
     @Test
@@ -552,8 +577,9 @@ internal class SoeknadDaoIntegrationTest {
         db.soeknadTilDoffenArkivert(lagretSoeknad.id)
 
         finnSoeknad(lagretSoeknad.fnr, kildeBarnepensjon) shouldBe lagretSoeknad
-        db.slettArkiverteSoeknader()
+        db.slettArkiverteSoeknader() shouldBe 0
         finnSoeknad(lagretSoeknad.fnr, kildeBarnepensjon) shouldBe lagretSoeknad
+        finnHendelser(lagretSoeknad.id) shouldContainExactly listOf(Status.LAGRETKLADD, Status.VENTERBEHANDLING)
     }
 
     @Test
@@ -697,11 +723,12 @@ internal class SoeknadDaoIntegrationTest {
         val soeknad = LagretSoeknad(2004, "Ukategorisert", "{}")
         val soeknad2 = LagretSoeknad(2005, "Ukategorisert", "{}")
         lagreSoeknaderMedOpprettetTidspunkt(
-            soeknader = listOf(
-                SoeknadTest(soeknad.id, soeknad.fnr, soeknad.payload, ZonedDateTime.now(), kildeBarnepensjon),
-                SoeknadTest(soeknad2.id, soeknad2.fnr, soeknad2.payload, ZonedDateTime.now(), kildeBarnepensjon),
-            ),
-            opprettKladdHendelse = true
+            soeknader =
+                listOf(
+                    SoeknadTest(soeknad.id, soeknad.fnr, soeknad.payload, ZonedDateTime.now(), kildeBarnepensjon),
+                    SoeknadTest(soeknad2.id, soeknad2.fnr, soeknad2.payload, ZonedDateTime.now(), kildeBarnepensjon),
+                ),
+            opprettKladdHendelse = true,
         )
         db.soeknadSendt(soeknad2.id)
 
@@ -711,26 +738,45 @@ internal class SoeknadDaoIntegrationTest {
 
     @Test
     fun `ferdigstillelsesgrad skal telle med de som er opprettet siste 30 dager`() {
-        var teller : SoeknadID = 2000
+        var teller: SoeknadID = 2000
         val lagretSoeknad1 = LagretSoeknad(++teller, "05059054321", "{}")
         val lagretSoeknad2 = LagretSoeknad(++teller, "01017012345", "{}")
         val lagretSoeknad3 = LagretSoeknad(++teller, "31128054321", "{}")
         val trettiEnDagerSiden = ZonedDateTime.now().minusDays(31)
-        val (soeknad1, _, _) = listOf(
-            SoeknadTest(lagretSoeknad1.id, lagretSoeknad1.fnr, lagretSoeknad1.payload, ZonedDateTime.now(), kildeBarnepensjon),
-            SoeknadTest(lagretSoeknad2.id, lagretSoeknad2.fnr, lagretSoeknad2.payload, ZonedDateTime.now(), kildeBarnepensjon),
-            SoeknadTest(lagretSoeknad3.id, lagretSoeknad3.fnr, lagretSoeknad3.payload, trettiEnDagerSiden, kildeBarnepensjon),
-        )
-        .also { soeknadList ->
-            lagreSoeknaderMedOpprettetTidspunkt(
-                soeknader = soeknadList,
-                opprettKladdHendelse = true)}
+        val (soeknad1, _, _) =
+            listOf(
+                SoeknadTest(
+                    lagretSoeknad1.id,
+                    lagretSoeknad1.fnr,
+                    lagretSoeknad1.payload,
+                    ZonedDateTime.now(),
+                    kildeBarnepensjon,
+                ),
+                SoeknadTest(
+                    lagretSoeknad2.id,
+                    lagretSoeknad2.fnr,
+                    lagretSoeknad2.payload,
+                    ZonedDateTime.now(),
+                    kildeBarnepensjon,
+                ),
+                SoeknadTest(
+                    lagretSoeknad3.id,
+                    lagretSoeknad3.fnr,
+                    lagretSoeknad3.payload,
+                    trettiEnDagerSiden,
+                    kildeBarnepensjon,
+                ),
+            ).also { soeknadList ->
+                lagreSoeknaderMedOpprettetTidspunkt(
+                    soeknader = soeknadList,
+                    opprettKladdHendelse = true,
+                )
+            }
 
         db.ferdigstillSoeknad(soeknad1.toUlagret())
 
         db.ferdigstillelsesgradSiste30dagerProsent() shouldBe (50.0 plusOrMinus 0.1.percent)
     }
-
 
     private fun finnSoeknad(id: SoeknadID): FerdigstiltSoeknad? =
         dataSource.connection.use { conn ->
@@ -800,6 +846,27 @@ internal class SoeknadDaoIntegrationTest {
                 .prepareStatement("DELETE FROM hendelse WHERE soeknad_id = ?")
                 .apply { setLong(1, soeknadId) }
                 .execute()
+        }
+    }
+
+    private fun settHendelsesalder(
+        soeknadId: SoeknadID,
+        status: Status,
+        minutter: Int,
+    ) {
+        dataSource.connection.use { connection ->
+            connection
+                .prepareStatement(
+                    """
+                    UPDATE hendelse SET opprettet = (now() AT TIME ZONE 'utc') - (? * interval '1 minute')
+                    WHERE soeknad_id = ? AND status_id = ?
+                    """.trimIndent(),
+                ).use {
+                    it.setInt(1, minutter)
+                    it.setLong(2, soeknadId)
+                    it.setString(3, status.name)
+                    it.executeUpdate() shouldBe 1
+                }
         }
     }
 
@@ -897,15 +964,13 @@ internal class SoeknadDaoIntegrationTest {
         val data: String,
         val opprettet: ZonedDateTime,
         val kilde: String,
-    )
-    {
-        fun toUlagret() : UlagretSoeknad =
+    ) {
+        fun toUlagret(): UlagretSoeknad =
             UlagretSoeknad(
                 fnr = fnr,
                 payload = data,
                 kilde = kilde,
-                type = null
+                type = null,
             )
     }
-
 }

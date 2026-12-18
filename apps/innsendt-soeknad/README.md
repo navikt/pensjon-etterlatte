@@ -45,6 +45,9 @@ POST /api/soeknad
 Endepunktet forventer **body** i form av objektet `InnsendtSoeknad`.
 Se [pensjon-etterlatte-libs](https://github.com/navikt/pensjon-etterlatte-libs).
 
+Endepunktet svarer `200 OK` når søknaden er lagret og ferdigstilt, også hvis publiseringen til Kafka feiler.
+Jobben kjører hvert tiende minutt og kan tidligst prøve igjen to minutter etter at søknaden ble ferdigstilt.
+
 ### Kladd
 
 Endepunkter tilknyttet henting og lagring av kladd. \

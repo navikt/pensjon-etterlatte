@@ -1,4 +1,3 @@
-import tools.jackson.module.kotlin.jacksonMapperBuilder
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.FailedMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageContext
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.OutgoingMessage
@@ -8,11 +7,13 @@ import no.nav.etterlatte.SoeknadPubliserer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import soeknad.LagretSoeknad
 import soeknad.SlettetSoeknad
 import soeknad.SoeknadID
 import soeknad.SoeknadRepository
 import soeknad.UlagretSoeknad
+import tools.jackson.module.kotlin.jacksonMapperBuilder
 import java.time.Clock
 import java.time.LocalDateTime
 import java.time.Month
@@ -22,6 +23,27 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 class SoeknadPublisererTest {
+    @Test
+    fun `Søknaden markeres ikke som sendt når publisering feiler`() {
+        val feil = IllegalStateException("Kunne ikke publisere søknaden")
+        val rapid =
+            object : MessageContext by MessageContextStub() {
+                override fun publish(
+                    key: String,
+                    message: String,
+                ): Unit = throw feil
+            }
+        val db = SoeknadRepositoryNoOp { fail("Søknaden skal ikke markeres som sendt") }
+        val publiserer = SoeknadPubliserer(rapid, db)
+
+        val exception =
+            assertThrows<IllegalStateException> {
+                publiserer.publiser(LagretSoeknad(42L, "fnr", "{}"))
+            }
+
+        assertEquals(feil, exception)
+    }
+
     @Test
     fun `soeknad skal sendes på rapid og det skal lagres hendelse om at den er sendt`() {
         val rapidStub = MessageContextStub()

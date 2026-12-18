@@ -16,7 +16,8 @@ import soeknad.Status
 import tools.jackson.databind.JsonNode
 
 fun Route.soknadApi(service: SoeknadService) {
-    route("/api/soeknad") { // Lagrer og ferdigstiller søknad
+    route("/api/soeknad") {
+        // Lagrer og ferdigstiller søknad
         post {
             try {
                 call.application.environment.log
@@ -25,10 +26,10 @@ fun Route.soknadApi(service: SoeknadService) {
                 val request = call.receive<SoeknadRequest>()
                 val kilde = call.request.queryParameters["kilde"]!!
 
-                val ferdigstiltOK = service.sendSoeknad(fnrFromToken(), request, kilde)
+                val sendtSoeknad = service.sendSoeknad(fnrFromToken(), request, kilde)
 
                 call.application.environment.log
-                    .info("SoeknadRequest ferdigstilt ok: $ferdigstiltOK")
+                    .info("SoeknadRequest sendt ok: $sendtSoeknad")
                 call.respond(HttpStatusCode.OK)
             } catch (e: BadRequestException) {
                 call.application.environment.log

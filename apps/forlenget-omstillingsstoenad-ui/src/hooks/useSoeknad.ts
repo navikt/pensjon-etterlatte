@@ -20,7 +20,7 @@ const useSoeknad = (lasterBruker: boolean) => {
     useEffect(() => {
         if (lasterBruker) return
 
-        if (!bruker.kanSoeke || location.pathname === '/skjema/admin') {
+        if (!bruker.kanSoeke) {
             settLasterSoeknad(false)
             return
         }
