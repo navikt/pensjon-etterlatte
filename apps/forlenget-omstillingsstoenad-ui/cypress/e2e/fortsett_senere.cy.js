@@ -31,12 +31,17 @@ describe('Fortsetter og sletter kladd', () => {
             fixture: 'testbruker',
         }).as('hentInnloggetPerson')
         cy.intercept('GET', `${basePath}/api/api/kladd`, { fixture: 'kladd' }).as('hentSoeknad')
-        cy.intercept('DELETE', `${basePath}/api/api/kladd`, {}).as('slettSoeknad')
+        cy.intercept('GET', `${basePath}/api/api/sak/oms/har_sak`, { body: { harOMSSak: true } })
+        cy.intercept('DELETE', `${basePath}/api/api/kladd`, { statusCode: 200 }).as('slettSoeknad')
 
-        cy.reload()
+        const skjemasti = `${basePath}/skjema/steg/personopplysninger`
+        cy.visit(`http://localhost:5173${skjemasti}`)
         cy.wait(['@hentFeatureToggles', '@hentInnloggetPerson', '@hentSoeknad'])
+        cy.location('pathname').should('eq', skjemasti)
 
         getById('start_paa_nytt').click()
-        cy.get(':checkbox').should('not.be.checked')
+        cy.wait('@slettSoeknad')
+        cy.location('pathname').should('match', new RegExp(`^${basePath}/?$`))
+        getById('samtykke').should('not.be.checked')
     })
 })

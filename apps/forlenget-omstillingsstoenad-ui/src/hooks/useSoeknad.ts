@@ -6,7 +6,7 @@ import { useSoknadContext } from '../context/soknad/SoknadContext'
 import { ActionTypes, ISoeknad } from '../context/soknad/soknad'
 import { useError } from './useError'
 
-const useSoeknad = () => {
+const useSoeknad = (lasterBruker: boolean) => {
     const navigate = useNavigate()
     const location = useLocation()
 
@@ -18,6 +18,8 @@ const useSoeknad = () => {
     const [lasterSoeknad, settLasterSoeknad] = useState(true)
 
     useEffect(() => {
+        if (lasterBruker) return
+
         if (!bruker.kanSoeke) {
             settLasterSoeknad(false)
             return
@@ -40,7 +42,7 @@ const useSoeknad = () => {
                 }
             })
             .finally(() => settLasterSoeknad(false))
-    }, [bruker])
+    }, [bruker, lasterBruker])
 
     return lasterSoeknad
 }

@@ -26,10 +26,14 @@ vi.mock('../../typer/steg', async (importOriginal) => {
 
 let state = { ...tomSoeknad, harSamtykket: true }
 vi.mock('../../api/api', () => ({
+    hentHarOmsSak: vi.fn().mockResolvedValue({ harOMSSak: true }),
     hentFeatureToggles: vi.fn(),
     lagreKladd: vi.fn(async (soeknad) => soeknad),
     loggFunc: vi.fn(async () => 200),
     sendSoeknad: vi.fn(),
+}))
+vi.mock('../../context/bruker/BrukerContext', () => ({
+    useBrukerContext: () => ({ state: { foedselsnummer: '12345678910' } }),
 }))
 vi.mock('../../context/soknad/SoknadContext', () => ({
     useSoknadContext: () => ({ state, dispatch: vi.fn() }),
@@ -186,10 +190,12 @@ describe('Stegruter', () => {
         expect(lagreKladd).toHaveBeenLastCalledWith(expect.objectContaining({ aktivtSteg: maal }))
     })
 
-    it('Direktelenke uten samtykke sender brukeren til forsiden', () => {
+    it('Direktelenke uten samtykke sender brukeren til forsiden', async () => {
         state = { ...state, harSamtykket: false }
         setup('/skjema/steg/inntekt')
-        expect(screen.getByRole('heading', { name: 'forside.tittel' })).toBeDefined()
+
+        await screen.findByRole('heading', { name: 'forside.tittel' })
+        expect(screen.getByTestId('path').textContent).toBe('/')
     })
 
     it('viser inntektsskjemaet', () => {

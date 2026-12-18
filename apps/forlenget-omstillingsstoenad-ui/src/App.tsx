@@ -33,19 +33,18 @@ const SoeknadSide = ({ children }: { children: ReactNode }) => (
 )
 
 const Soeknad = () => {
-    useInnloggetBruker()
+    const lasterBruker = useInnloggetBruker()
     useAnalytics()
     useLanguage()
     const { state } = useSoknadContext()
-    const lasterSoeknad = useSoeknad()
+    const lasterSoeknad = useSoeknad(lasterBruker)
 
-    if (lasterSoeknad) return <SideLaster />
+    if (lasterBruker || lasterSoeknad) return <SideLaster />
 
     return (
         <>
             <SkjemaTittel />
             <FortsettSoeknadModal />
-
             <SoeknadSide>
                 <Routes>
                     <Route index path={'/'} element={<SoknadForside />} />
