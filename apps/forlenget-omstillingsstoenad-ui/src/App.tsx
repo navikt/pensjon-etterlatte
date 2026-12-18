@@ -80,12 +80,12 @@ const Soeknad = () => {
 }
 
 const App = () => {
-    const stengSoeknad = useFeatureToggle(FeatureToggleNavn.STENG_FORLENGET_OMS_SOEKNAD)
+    const erSoeknadStengtToggle = useFeatureToggle(FeatureToggleNavn.STENG_FORLENGET_OMS_SOEKNAD)
     const viserFeilside = useMatch('/system-utilgjengelig')
 
-    if (viserFeilside || stengSoeknad?.status === FeatureToggleStatus.PAA) return <SystemUtilgjengelig />
+    if (viserFeilside || erSoeknadStengtToggle?.status === FeatureToggleStatus.PAA) return <SystemUtilgjengelig />
 
-    if (!stengSoeknad) return <SideLaster />
+    if (!erSoeknadStengtToggle) return <SideLaster />
 
     return <Soeknad />
 }
