@@ -437,8 +437,13 @@ private object Queries {
         where not exists ( select 1 from hendelse h where h.soeknad_id = s.id 
         and ((h.status_id = '$SENDT' and h.opprettet > (now() at time zone 'utc' - interval '45 minutes')) 
         OR (h.status_id in ('$ARKIVERT', '$ARKIVERINGSFEIL', '$VENTERBEHANDLING', '$BEHANDLINGLAGRET'))))
-        and exists(select 1 from hendelse h where h.soeknad_id = s.id and h.status_id = '$FERDIGSTILT')
-        and s.opprettet < (now() at time zone 'utc' - interval '1 minutes')
+        and s.id in (
+            select h.soeknad_id
+            from hendelse h
+            where h.status_id = '$FERDIGSTILT'
+            group by h.soeknad_id
+            having max(h.opprettet) <= (now() at time zone 'utc' - interval '2 minutes')
+        )
         fetch first 10 rows only
         """.trimIndent()
 
