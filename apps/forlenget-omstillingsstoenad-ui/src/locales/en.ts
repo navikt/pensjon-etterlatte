@@ -413,20 +413,4 @@ export default {
     'fortsettSoeknad.beskrivelse': 'Do you want to continue filling in the application you started earlier?',
     'fortsettSoeknad.fortsettSoeknad': 'Yes, I want to carry on from where I left off',
     'fortsettSoeknad.startPaaNytt': 'No, I want to start a new application',
-    'systemUtilgjengelig.veileder.tittel': 'Å nei, søknaden fungerer ikke...',
-    'systemUtilgjengelig.veileder.beskrivelse':
-        'Vi beklager dette og jobber med å finne ut av feilen så fort som mulig. Ta en liten pause og prøv igjen senere.',
-    'systemUtilgjengelig.tilbakemelding.tittel': 'Opplever du fortsatt feil?',
-    'systemUtilgjengelig.tilbakemelding.meldFra': 'Meld fra om feil og mangler',
-    'systemUtilgjengelig.tilbakemelding.href':
-        'https://www.nav.no/person/kontakt-oss/nb/tilbakemeldinger/feil-og-mangler',
-    'systemUtilgjengelig.merOmYtelsene': 'Les mer om rettighetene dine',
-    'systemUtilgjengelig.merOmYtelseneLenke': 'Har mistet noen i nær familie',
-    'systemUtilgjengelig.merOmYtelseneHref': 'https://www.nav.no/mistet-noen',
-    'systemUtilgjengelig.knappProevIgjen': 'Prøv igjen',
-    'systemUtilgjengelig.tittel.engelsk': 'The application form is not currently working',
-    'systemUtilgjengelig.beskrivelse.engelsk.del1':
-        'We are investigating and hope to resolve the issue as quickly as possible. We kindly ask you to take a short break and',
-    'systemUtilgjengelig.beskrivelse.engelsk.tryAgain': 'try again',
-    'systemUtilgjengelig.beskrivelse.engelsk.del2': 'later.',
 }

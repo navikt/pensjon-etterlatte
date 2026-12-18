@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react'
 import { hentFeatureToggles } from '~api/api'
+import { logger } from '~utils/logger'
 
 export enum FeatureToggleStatus {
     PAA = 'PAA',
@@ -10,6 +11,7 @@ export enum FeatureToggleStatus {
 
 export enum FeatureToggleNavn {
     OMS_SOEKNAD_NYTT_INNTEKT_STEG = 'oms-soeknad-nytt-inntekt-steg',
+    STENG_FORLENGET_OMS_SOEKNAD = 'steng-forlenget-oms-soeknad',
 }
 
 export interface FeatureToggle {
@@ -17,22 +19,36 @@ export interface FeatureToggle {
     status: FeatureToggleStatus
 }
 
-const initialFeatureTogglesState: Array<FeatureToggle> = []
-
-const featureTogglesContext = createContext<Array<FeatureToggle>>(initialFeatureTogglesState)
+const featureTogglesContext = createContext<FeatureToggle[] | undefined>([])
 
 export const ProvideFeatureToggleContext = ({ children }: { children: ReactNode | Array<ReactNode> }) => {
-    const [featureToggles, setFeatureToggles] = useState<Array<FeatureToggle>>(initialFeatureTogglesState)
+    const [featureToggles, setFeatureToggles] = useState<FeatureToggle[]>()
 
     useEffect(() => {
-        hentFeatureToggles().then(setFeatureToggles)
+        hentFeatureToggles()
+            .then(setFeatureToggles)
+            .catch((error: unknown) => {
+                logger.generalError({ message: 'Kunne ikke hente feature-toggles', error: String(error) })
+                setFeatureToggles(
+                    Object.values(FeatureToggleNavn).map((name) => ({
+                        name,
+                        status: FeatureToggleStatus.HENTING_FEILET,
+                    }))
+                )
+            })
     }, [])
 
     return <featureTogglesContext.Provider value={featureToggles}>{children}</featureTogglesContext.Provider>
 }
 
-export const useFeatureToggle = (featureToggleNavn: FeatureToggleNavn): FeatureToggle => {
-    const funnetFeatureToggle = useContext(featureTogglesContext).find((toggle) => toggle.name === featureToggleNavn)
+export const useFeatureToggle = (featureToggleNavn: FeatureToggleNavn): FeatureToggle | undefined => {
+    const featureToggles = useContext(featureTogglesContext)
+    if (!featureToggles) return undefined
 
-    return funnetFeatureToggle ?? { name: featureToggleNavn, status: FeatureToggleStatus.UDEFINERT }
+    return (
+        featureToggles.find((toggle) => toggle.name === featureToggleNavn) ?? {
+            name: featureToggleNavn,
+            status: FeatureToggleStatus.UDEFINERT,
+        }
+    )
 }
