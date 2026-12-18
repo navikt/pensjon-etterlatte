@@ -17,6 +17,11 @@ describe('Forlenget omstillingsstønad', () => {
         })
 
         cy.wait(['@hentFeatureToggles', '@hentInnloggetPerson', '@hentSoeknad', '@hentOmsSakStatus'])
+        cy.contains('h3', 'Hvis du tar eller skal ta utdanning').should('be.visible')
+        cy.contains('a', 'ettersending av dokumentasjon')
+            .should('be.visible')
+            .and('have.attr', 'href', 'https://www.nav.no/start/ettersend-soknad-omstillingstonad')
+
         cy.get('[type="checkbox"]').check({ force: true })
         getById('start-soeknad').click()
         cy.wait('@lagreSoeknad').its('request.body.harSamtykket').should('eq', true)
