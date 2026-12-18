@@ -173,11 +173,15 @@ const SoknadForside = () => {
                 </BodyLong>
             </Box>
             <Box marginBlock="space-0 space-48">
-                <Heading level="2" size={'medium'} spacing>
+                <Heading level="2" size="medium" spacing>
                     {t('forside.foerDuSoeker.tittel')}
                 </Heading>
+                <Heading level="3" size="small" spacing>
+                    {t('forside.foerDuSoeker.utdanning.tittel')}
+                </Heading>
                 <BodyLong spacing>{t('forside.foerDuSoeker.innhold.del1')}</BodyLong>
-                <Box marginInline="space-16 space-0">
+                <BodyLong spacing>{t('forside.foerDuSoeker.innhold.dokumentasjonskrav')}</BodyLong>
+                <Box marginBlock="space-0 space-16">
                     <List>
                         <List.Item>{t('forside.foerDuSoeker.innhold.li1')}</List.Item>
                         <List.Item>{t('forside.foerDuSoeker.innhold.li2')}</List.Item>
@@ -186,6 +190,13 @@ const SoknadForside = () => {
                     </List>
                 </Box>
                 <BodyLong spacing>{t('forside.foerDuSoeker.innhold.del2')}</BodyLong>
+                <BodyLong>
+                    {t('forside.foerDuSoeker.ettersending.foer')}{' '}
+                    <Link href={t('forside.harSoektOms.innhold.li2.lenke.href')} inlineText>
+                        {t('forside.foerDuSoeker.ettersending.lenke')}
+                    </Link>{' '}
+                    {t('forside.foerDuSoeker.ettersending.etter')}
+                </BodyLong>
             </Box>
             <Box marginBlock="space-0 space-48">
                 <Box marginBlock="space-16">
