@@ -43,6 +43,13 @@ spec:
         databases:
           - name: innsendte-soeknader
             envVarPrefix: DB
+    buckets:
+      - name: etterlatte-innsendt-soeknad-vedlegg-dev
+        cascadingDelete: false
+        publicAccessPrevention: true
+        lifecycleCondition:
+          age: 30
+          withState: ANY
   resources:
     requests:
       cpu: 20m
