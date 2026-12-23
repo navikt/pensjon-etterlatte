@@ -46,15 +46,26 @@ Valgene er samlet i `VedleggGrenser` og `Dokumenttype` i innsendt-soeknad, så d
 
 ### Implementasjonsstatus 6.3 og 6.4, PR F (2026-12-10)
 
-På pe `forlenget-oms-vedlegg-modul` fra `main` (`5020338d`). Lokale endringer, uten commit, PR eller deploy.
+På pe `forlenget-oms-vedlegg-modul` fra `main` (`5020338d`). Pushet 2026-12-10 og åpnet som draft-PR (Nav-32647). Ikke deployet.
+
+**Oppdelt 2026-12-15:** PR F er delt i fire PR-er fra `main` (`e6a9ffce`), så hver blir lettere å lese gjennom. F4 merger `main` når F1–F3 er merget.
+
+| PR | Branch | Innhold | Tester lokalt |
+|----|--------|---------|---------------|
+| F1 | `forlenget-oms-vedlegg-bucket` | Tom bucket i `dev.yaml`. Appen bruker den ikke. | Bare YAML, ikke bygget |
+| F2 | `forlenget-oms-vedlegg-clamav` | `ClamAvKlient` med tester og outbound til `clamav.nais-system`. Ingen kode kaller klienten. | 125, 5 for vedlegg |
+| F3 | `forlenget-oms-vedlegg-filkontroll` | `Filkontroll.kt` (`VedleggGrenser`, `Avvisning`, `VedleggAvvist`), `PdfKonverterer`, `VedleggLager` og PDFBox. Ingen kode kaller dette. | 133, 13 for vedlegg |
+| F4 | `forlenget-oms-vedlegg-modul` | Resten: tabell, `VedleggDao`, `VedleggService`, endpoints, Unleash, `SoeknadDao`, `Application`, `dev.yaml` og lokal kjøring. | 147, 27 for vedlegg |
+
+Filene i F2 og F3 er like som i F4. Review-endringene i `ClamAvKlient`, `PdfKonverterer` og `VedleggService` er tatt med, og filnavntesten ligger i `VedleggServiceTest`.
 
 - **6.3:** `.nais/dev.yaml` har bucket `etterlatte-innsendt-soeknad-vedlegg-dev` (`publicAccessPrevention`, `cascadingDelete: false`, livssyklus 30 dager, ingen `retentionPeriodDays`), `VEDLEGG_BUCKET`, `CLAMAV_URL`, secret `my-application-unleash-api-token`, outbound til `clamav.nais-system` og `etterlatte-unleash-api.nav.cloud.nais.io`, og minne 512Mi/1Gi. Ingenting fra fase 5. Prod er ikke endret.
 - **6.4:** Koden i `vedlegg/` er hentet uendret fra `e19e0a44`, bortsett fra `VedleggKonfig`. Migreringen heter `V10__vedlegg.sql` (V9 ligger i `db/gcp`). `VedleggKonfig.fraEnv` gir `null` uten `VEDLEGG_BUCKET`. Med bucket kreves `CLAMAV_URL` og Unleash-variablene. Togglen `pensjon-etterlatte.innsendt-soeknad.forlenget-oms-vedlegg` styrer bare opplastingen og er av som standard. `SoeknadDao` har fått `iTransaksjon` og `finnKladd(…, forOppdatering)`, og `apiModule` tar autentiseringen som parameter.
 - **Ikke med:** kobling til søknaden (6.5, PR G), M2M-endepunkt og sletting etter `ARKIVERT` (PR H), `VedleggOppryddingJobb` og EXIF-orientering. Vedleggene blir derfor ikke med søknaden, og `DELETE /api/vedlegg` markerer bare `SKAL_SLETTES`. Ingenting slettes fra bucketen av appen. Det gjør livssyklusregelen etter 30 dager.
 - **Lokalt:** `runLokalt` (`LokalVedlegg.kt`) har Postgres i Testcontainers, fake ClamAV som finner EICAR og kan feile med `/lokal/feil/clamav`, lager i minnet og usignerte innbyggertokens. Prøvd manuelt 2026-12-10 med PNG, EICAR forkledd som PDF, tekstfil, annen kilde, sletting, ClamAV nede og toggle av.
-- **Tester:** innsendt-soeknad 145, 25 av dem for vedlegg. `:apps:innsendt-soeknad:build` er grønn. `main` har ingen `ktlintCheck`- eller `checkLicense`-task, så ktlint ble kjørt med CLI-en på de endrede filene.
+- **Tester:** innsendt-soeknad 145, 25 av dem for vedlegg (2026-12-10, før oppdelingen). `:apps:innsendt-soeknad:build` er grønn. `main` har ingen `ktlintCheck`- eller `checkLicense`-task, så ktlint ble kjørt med CLI-en på de endrede filene.
 
-Det som gjenstår før 6.10, står under stabelstatusen nedenfor og gjelder fortsatt.
+Stabelstatusen nedenfor er historikk. Listen «Gjenstår før 6.10» der gjelder fortsatt.
 
 ### Implementasjonsstatus 6.3 og 6.4 på stabelen (2026-12-09, historikk)
 
