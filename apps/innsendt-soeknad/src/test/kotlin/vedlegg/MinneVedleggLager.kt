@@ -3,7 +3,6 @@ package no.nav.etterlatte.vedlegg
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** Bucket i minnet for tester og lokal kjøring. */
 class MinneVedleggLager : VedleggLager {
     val objekter = ConcurrentHashMap<UUID, ByteArray>()
 

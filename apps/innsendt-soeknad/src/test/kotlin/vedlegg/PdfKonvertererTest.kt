@@ -139,7 +139,6 @@ internal class PdfKonvertererTest {
             return ByteArrayOutputStream().also { ImageIO.write(bilde, format, it) }.toByteArray()
         }
 
-        /** Legger et APP1/Exif-segment rett etter SOI, slik mobilkameraer gjør. */
         fun medExif(
             jpeg: ByteArray,
             innhold: String,

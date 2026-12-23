@@ -31,14 +31,13 @@ enum class Filtype {
         private val JPEG_SIGNATUR = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
         private val PDF_SIGNATUR = "%PDF-".toByteArray(Charsets.US_ASCII)
 
-        /** Finner filtypen fra innholdet. Filendelse og `Content-Type` fra nettleseren brukes ikke. */
         fun fraInnhold(innhold: ByteArray): Filtype? =
             when {
                 innhold.starterMed(PNG_SIGNATUR) -> PNG
 
                 innhold.starterMed(JPEG_SIGNATUR) -> JPEG
 
-                // PDF-standarden tillater søppel før headeren, men bare i den første kilobyten.
+                // Godta PDF-headeren også når fila har et prefiks.
                 innhold.inneholderFoer(PDF_SIGNATUR, 1024) -> PDF
 
                 else -> null
@@ -65,10 +64,9 @@ data class KonvertertFil(
 )
 
 /**
- * Gjør opplastede filer om til PDF som kan journalføres. Bilder dekodes og legges på en A4-side, slik at
- * EXIF-data som GPS-posisjon forsvinner. PDF-er må kunne åpnes og ikke være krypterte, og aktivt innhold fjernes.
+ * Vi bygger PDF-er fra bildepikslene, så EXIF-data som GPS-posisjon ikke følger med.
  *
- * Unntak fra PDFBox og ImageIO kan inneholde biter av fila, så de blir aldri med videre. Bare koden i [VedleggAvvist].
+ * Når vi oversetter parserfeil til [VedleggAvvist], utelater vi årsaken fordi den kan røpe filinnhold.
  */
 class PdfKonverterer(
     private val grenser: VedleggGrenser,
@@ -107,7 +105,6 @@ class PdfKonverterer(
         }
     }
 
-    /** Fjerner JavaScript, automatiske handlinger, innebygde filer og XFA-skjema. */
     private fun fjernAktivtInnhold(pdf: PDDocument) {
         val katalog = pdf.documentCatalog
         katalog.cosObject.removeItem(COSName.OPEN_ACTION)
@@ -156,10 +153,6 @@ class PdfKonverterer(
         }
     }
 
-    /**
-     * Leser bredde og høyde fra headeren før dekoding, så et lite bilde med enorme dimensjoner ikke fyller minnet.
-     * Store bilder dekodes med subsampling ned mot A4 i 300 dpi.
-     */
     private fun lesBilde(innhold: ByteArray): BufferedImage {
         val input =
             ImageIO.createImageInputStream(ByteArrayInputStream(innhold)) ?: throw VedleggAvvist(Avvisning.UGYLDIG_FIL)
@@ -171,6 +164,7 @@ class PdfKonverterer(
                 val bredde = leser.getWidth(0)
                 val hoeyde = leser.getHeight(0)
                 if (bredde <= 0 || hoeyde <= 0) throw VedleggAvvist(Avvisning.UGYLDIG_FIL)
+                // En liten, komprimert fil kan kreve mye minne etter dekoding.
                 if (bredde.toLong() * hoeyde > grenser.maksPiksler) throw VedleggAvvist(Avvisning.FOR_STOR)
 
                 val faktor = max(1, ceil(max(bredde / MAKS_BREDDE_PX, hoeyde / MAKS_HOEYDE_PX)).toInt())
@@ -187,7 +181,6 @@ class PdfKonverterer(
         }
     }
 
-    /** Tegner bildet på hvit bakgrunn uten alfakanal. JPEG i PDF tåler ikke gjennomsiktighet. */
     private fun tilRgb(bilde: BufferedImage): BufferedImage {
         if (bilde.type == BufferedImage.TYPE_INT_RGB) return bilde
         return BufferedImage(bilde.width, bilde.height, BufferedImage.TYPE_INT_RGB).also { rgb ->
@@ -207,6 +200,7 @@ class PdfKonverterer(
     private companion object {
         const val MARG = 36f
         const val JPEG_KVALITET = 0.85f
+        // A4 ved 300 dpi.
         const val MAKS_BREDDE_PX = 2480.0
         const val MAKS_HOEYDE_PX = 3508.0
     }

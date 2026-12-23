@@ -3,7 +3,7 @@ package no.nav.etterlatte.vedlegg
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Midlertidige grenser til Å17 er avklart. Se vedlegg.md. */
+/** Midlertidige grenser til Å17 er avklart. */
 data class VedleggGrenser(
     val maksBytesPerFil: Long = 10 * MB,
     val maksAntallPerSoeknad: Int = 10,
@@ -20,7 +20,6 @@ data class VedleggGrenser(
     }
 }
 
-/** Koden bruker får tilbake når et vedlegg avvises. Alle gir 400. */
 enum class Avvisning {
     FILTYPE,
     FOR_STOR,
@@ -31,7 +30,6 @@ enum class Avvisning {
     VIRUS,
 }
 
-/** Meldingene inneholder aldri fnr, filnavn eller filinnhold. */
 class VedleggAvvist(
     val avvisning: Avvisning,
 ) : RuntimeException("Vedlegget ble avvist ($avvisning)")

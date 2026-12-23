@@ -23,7 +23,7 @@ import no.nav.etterlatte.mapper
 import java.time.Instant
 import java.util.UUID
 
-/** Lagrer vedleggsfiler. Objektnavnet inneholder bare vedleggets id, aldri fnr, søknads-id eller filnavn. */
+/** Bruk bare vedleggets ID i objektnavnet, aldri fødselsnummer, søknads-ID eller filnavn. */
 interface VedleggLager {
     suspend fun lagre(
         id: UUID,
@@ -32,19 +32,15 @@ interface VedleggLager {
 
     suspend fun hent(id: UUID): ByteArray?
 
-    /** Kan gjentas. Det er ikke en feil at objektet allerede er borte. */
+    /** Det er ikke en feil at objektet allerede er borte. */
     suspend fun slett(id: UUID)
 }
 
-/** Meldingen inneholder bare statuskoden, aldri svaret fra GCS. */
 class VedleggLagerFeil(
     melding: String,
 ) : RuntimeException(melding)
 
-/**
- * Lagring i GCS via JSON-API-et. Vi bruker ikke google-cloud-storage, fordi den drar inn mange transitive
- * avhengigheter som stopper `checkLicense`. Appen får tilgang til bucketen via workload identity i Nais.
- */
+/** Vi bruker JSON-API-et fordi transitive avhengigheter i `google-cloud-storage` stopper `checkLicense`. */
 class GcsVedleggLager(
     private val httpClient: HttpClient,
     private val bucket: String,
@@ -100,7 +96,6 @@ class GcsVedleggLager(
     }
 }
 
-/** Access token for podens tjenestekonto fra GKE-metadataserveren. Caches til litt før det utløper. */
 class MetadataserverToken(
     private val httpClient: HttpClient,
     private val url: String =
