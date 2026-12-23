@@ -3,7 +3,6 @@ package no.nav.etterlatte.vedlegg
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Midlertidige grenser til Å17 er avklart. */
 data class VedleggGrenser(
     val maksBytesPerFil: Long = 10 * MB,
     val maksAntallPerSoeknad: Int = 10,
