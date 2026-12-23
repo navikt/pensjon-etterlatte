@@ -17,7 +17,7 @@ import java.io.ByteArrayOutputStream
 import javax.imageio.ImageIO
 
 internal class PdfKonvertererTest {
-    private val konverterer = PdfKonverterer(VedleggGrenser(maksSider = 3, maksPiksler = 4_000_000))
+    private val konverterer = PdfKonverterer(VedleggConfig(maksSider = 3, maksPiksler = 4_000_000))
 
     @Test
     fun `filtype bestemmes av innholdet, ikke av endelsen`() {

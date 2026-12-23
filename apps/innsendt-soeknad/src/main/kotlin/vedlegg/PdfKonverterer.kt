@@ -69,7 +69,7 @@ data class KonvertertFil(
  * Når vi oversetter parserfeil til [VedleggAvvist], utelater vi årsaken fordi den kan røpe filinnhold.
  */
 class PdfKonverterer(
-    private val grenser: VedleggGrenser,
+    private val grenser: VedleggConfig,
 ) {
     fun konverter(
         innhold: ByteArray,

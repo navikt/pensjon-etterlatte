@@ -3,7 +3,7 @@ package no.nav.etterlatte.vedlegg
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-data class VedleggGrenser(
+data class VedleggConfig(
     val maksBytesPerFil: Long = 10 * MB,
     val maksAntallPerSoeknad: Int = 10,
     val maksBytesPerSoeknad: Long = 30 * MB,
@@ -12,7 +12,7 @@ data class VedleggGrenser(
     val maksOpplastingerPerKladd: Int = 30,
     val samtidigeFiler: Int = 2,
     val ventPaaLedigPlass: Duration = 10.seconds,
-    val skanneTimeout: Duration = 95.seconds,
+    val scanneTimeout: Duration = 95.seconds,
 ) {
     companion object {
         const val MB = 1024L * 1024L
