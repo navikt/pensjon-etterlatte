@@ -23,7 +23,7 @@ sealed interface scanResultat {
     ) : scanResultat
 }
 
-fun interface Virusskanner {
+fun interface VirusScanner {
     suspend fun scanFil(innhold: ByteArray): scanResultat
 }
 
@@ -34,7 +34,7 @@ fun interface Virusskanner {
 class ClamAvKlient(
     private val httpClient: HttpClient,
     private val url: String,
-) : Virusskanner {
+) : VirusScanner {
     override suspend fun scanFil(innhold: ByteArray): scanResultat =
         try {
             val svar =
