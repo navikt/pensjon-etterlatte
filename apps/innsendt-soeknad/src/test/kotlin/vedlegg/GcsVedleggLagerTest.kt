@@ -7,14 +7,17 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.io.IOException
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
@@ -81,6 +84,69 @@ internal class GcsVedleggLagerTest {
 
         feil.message!! shouldNotContain "hemmelig"
         feil.message!! shouldBe "Klarte ikke å lagre vedlegg i bucket: GCS svarte 403"
+    }
+
+    @Test
+    fun `nettverksfeil gir lagerfeil for alle operasjoner uten nytt forsøk`() {
+        val lager = lager { throw IOException("hemmelig detalj") }
+        val operasjoner: List<suspend () -> Unit> =
+            listOf(
+                { lager.lagre(id, byteArrayOf(1)) },
+                { lager.hent(id) },
+                { lager.slett(id) },
+            )
+
+        operasjoner.forEach { operasjon ->
+            val feil = assertThrows<VedleggLagerFeil> { runBlocking { operasjon() } }
+            feil.message!! shouldNotContain "hemmelig"
+            feil.cause shouldBe null
+        }
+        kall.map { it.method } shouldBe listOf(HttpMethod.Post, HttpMethod.Get, HttpMethod.Delete)
+    }
+
+    @Test
+    fun `kansellering blir ikke oversatt til lagerfeil`() {
+        val lager = lager { throw CancellationException("Avbrutt") }
+
+        assertThrows<CancellationException> { runBlocking { lager.slett(id) } }
+    }
+
+    @Test
+    fun `timeout ved tokenhenting gir lagerfeil`() {
+        val token =
+            MetadataserverToken(
+                HttpClient(MockEngine { throw HttpRequestTimeoutException(it) }),
+            )
+
+        val feil = assertThrows<VedleggLagerFeil> { runBlocking { token.hent() } }
+        feil.message shouldBe "Klarte ikke å hente token fra metadataserveren: nettverksfeil"
+    }
+
+    @Test
+    fun `ugyldige tokensvar gir lagerfeil og caches ikke`() {
+        val svar =
+            listOf(
+                """{"access_token":"test-verdi","expires_in":""",
+                """{"expires_in":3600}""",
+                """{"access_token":" ","expires_in":3600}""",
+                """{"access_token":42,"expires_in":3600}""",
+                """{"access_token":"test-verdi"}""",
+                """{"access_token":"test-verdi","expires_in":0}""",
+                """{"access_token":"test-verdi","expires_in":"3600"}""",
+            )
+
+        var antallKall = 0
+        val token =
+            MetadataserverToken(
+                HttpClient(MockEngine { respond(svar[antallKall++]) }),
+            )
+
+        repeat(svar.size) {
+            val feil = assertThrows<VedleggLagerFeil> { runBlocking { token.hent() } }
+            feil.message shouldBe "Metadataserveren ga et ugyldig tokensvar"
+            feil.cause shouldBe null
+        }
+        antallKall shouldBe svar.size
     }
 
     @Test
