@@ -26,17 +26,17 @@ internal class ClamAvKlientTest {
         "http://clamav.nais-system/api/v2/scan",
     )
 
-    private fun skann(klient: ClamAvKlient) = runBlocking { klient.skann("innhold".toByteArray()) }
+    private fun skann(klient: ClamAvKlient) = runBlocking { klient.scanFil("innhold".toByteArray()) }
 
     @Test
     fun `ren fil godtas`() {
-        skann(klient(body = """[{"filename":"fil","result":"OK","virus":""}]""")) shouldBe Skanneresultat.Ren
+        skann(klient(body = """[{"filename":"fil","result":"OK","virus":""}]""")) shouldBe scanResultat.CleanFil
     }
 
     @Test
     fun `virus gir funn med navn`() {
         skann(klient(body = """[{"filename":"fil","result":"FOUND","virus":"Eicar-Signature"}]""")) shouldBe
-            Skanneresultat.Virus("Eicar-Signature")
+            scanResultat.Virus("Eicar-Signature")
     }
 
     @Test
@@ -50,18 +50,18 @@ internal class ClamAvKlientTest {
             ]
             """.trimIndent()
 
-        skann(klient(body = body)) shouldBe Skanneresultat.Virus("første funn")
+        skann(klient(body = body)) shouldBe scanResultat.Virus("første funn")
     }
 
     @Test
     fun `alt annet enn OK fra ClamAV gir feil`() {
         skann(klient(HttpStatusCode.ServiceUnavailable, """[{"result":"ERROR","error":"Scan failure"}]"""))
-            .shouldBeInstanceOf<Skanneresultat.Feil>()
+            .shouldBeInstanceOf<scanResultat.Feil>()
         skann(
             klient(body = """[{"result":"ERROR","error":"Invalid response"}]"""),
-        ).shouldBeInstanceOf<Skanneresultat.Feil>()
-        skann(klient(body = "[]")).shouldBeInstanceOf<Skanneresultat.Feil>()
-        skann(klient(body = "ikke json")).shouldBeInstanceOf<Skanneresultat.Feil>()
+        ).shouldBeInstanceOf<scanResultat.Feil>()
+        skann(klient(body = "[]")).shouldBeInstanceOf<scanResultat.Feil>()
+        skann(klient(body = "ikke json")).shouldBeInstanceOf<scanResultat.Feil>()
     }
 
     @Test
@@ -77,6 +77,6 @@ internal class ClamAvKlientTest {
                 "http://clamav",
             )
 
-        skann(treg).shouldBeInstanceOf<Skanneresultat.Feil>()
+        skann(treg).shouldBeInstanceOf<scanResultat.Feil>()
     }
 }
