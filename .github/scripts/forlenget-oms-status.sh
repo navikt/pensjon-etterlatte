@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Viser status for de aktive branchene til utvidet omstillingsstønad på tvers av repoene.
+# Viser branchstatus for forlenget omstillingsstønad på tvers av repoene.
 # Branchene vedlikeholdes i .github/forlenget-oms/veikart.md og i lista under.
-# Bruk: .github/scripts/utvidet-oms-status.sh [--fetch]
+# Bruk: .github/scripts/forlenget-oms-status.sh [--fetch]
 
 set -uo pipefail
 

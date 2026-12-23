@@ -1,4 +1,4 @@
-# Vedlegg i søknaden om utvidet omstillingsstønad
+# Vedlegg i søknaden om forlenget omstillingsstønad
 
 Teknisk vurdering og plan for Å4 og fase 6 i [veikartet](veikart.md). Planen er et forslag fra 2026-12-09 og er ikke besluttet. Når teamet har valgt løsning, flyttes valgene til [`beslutninger.md`](beslutninger.md) som B-punkter.
 
@@ -21,7 +21,7 @@ Planen ble gjennomgått mot koden på `utvidet-oms-mottak-prosessering` før 6.3
 
 1. **Av i prod uten konfigurasjon.** En merge i pe deployer til prod. Vedleggsmodulen starter bare når `VEDLEGG_BUCKET` er satt og søknadsmottaket med prosessering er aktivert. Unleash alene er ikke nok.
 2. **Bygger på fase 5.** Unleash og V10–V12 i innsendt-soeknad finnes bare på `utvidet-oms-mottak-prosessering`. Fase 6 bygger videre på den branchen.
-3. **Vedlegg hører til kladden.** For utvidet OMS er kladden og søknaden samme rad. BP lager én søknad per barn av kladden (`slettOgKonverterKladd`). Der må vedleggene flyttes til riktig søknad ved innsending. Det løses når BP tar i bruk vedlegg.
+3. **Vedlegg hører til kladden.** For forlenget OMS er kladden og søknaden samme rad. BP lager én søknad per barn av kladden (`slettOgKonverterKladd`). Der må vedleggene flyttes til riktig søknad ved innsending. Det løses når BP tar i bruk vedlegg.
 4. **Grense for bildestørrelse.** Et lite PNG- eller JPEG-bilde kan bli flere hundre MB når det dekodes. Bredde og høyde leses fra headeren, og bildet avvises før dekoding hvis det er for stort.
 5. **Søknad med vedlegg går alltid til prosessering.** Når motoren er aktivert, får en søknad med vedlegg mottaksflyt `PROSESSERING` uavhengig av mottakstogglen. Den avvises bare hvis motoren er av. Bruker skal ikke bli stående fast på siste steg.
 6. **Tabellen er fasit.** Alle `LAGRET`-vedlegg på kladden blir med ved innsending. Referansene i søknaden kontrolleres mot tabellen. 6.5 venter derfor ikke på kontrakten (6.1).
@@ -111,7 +111,7 @@ På pe `utvidet-oms-vedlegg-node-server`, som bygger på `utvidet-oms-vedlegg-ko
 - **To feller som er løst:** Bodyen går gjennom en `PassThrough`, så en feil mot innsendt-soeknad ikke river ned forbindelsen til klienten. Svarer innsendt-soeknad før hele fila er lest, leser og kaster vi resten. Ellers blir keep-alive-forbindelsen fra Wonderwall hengende i 5 sekunder. innsendt-soeknad leser hele fila før den svarer 404 eller 409, så bare 400, 401, 413 og 415 kan komme tidlig. Node-serveren fanger de fleste av dem selv.
 - **Logging:** Bare status, tid og byte. Aldri fnr, filnavn, filinnhold eller feilmeldinger fra token-validering. Testene kontrollerer dette.
 - **Proxy:** `GET /api/vedlegg`, `DELETE /api/vedlegg/{id}` og 422 fra `POST /api/soeknad` går gjennom `proxy.ts` som før. 201 og 204 logges ikke lenger som feil. Token-tjenestene kan byttes ut i tester (`auth/tokentjenester.ts`).
-- **Mock:** `yarn start:utvidet-oms` har vedlegg i minnet: POST med ett sekunds forsinkelse, GET og DELETE. Filnavn med «virus» gir `VIRUS`, med «kryptert» gir det `KRYPTERT_PDF`, og over 10 filer gir `FOR_MANGE`. Sletting av kladden tømmer vedleggene. Resten av 2.2 (person, `har_sak` og kladd) fantes fra før.
+- **Mock:** `yarn start:forlenget-oms` har vedlegg i minnet: POST med ett sekunds forsinkelse, GET og DELETE. Filnavn med «virus» gir `VIRUS`, med «kryptert» gir det `KRYPTERT_PDF`, og over 10 filer gir `FOR_MANGE`. Sletting av kladden tømmer vedleggene. Resten av 2.2 (person, `har_sak` og kladd) fantes fra før.
 - **Ingress:** Nais byttet fra nginx til HAProxy i mai 2026 (nais/doc `1d70aea7`). Bare `haproxy.org/`-annotasjoner kopieres, så `nginx.ingress.kubernetes.io/proxy-body-size` har ingen effekt. UI-appen har fått `haproxy.org/timeout-server: "120s"` i `dev.yaml` (standard er 60 s). Nais dokumenterer ingen grense for body-størrelse. Wonderwall har heller ingen grense, og ingen lese- eller skrivetimeout (`nais/wonderwall` `60b9957`, `pkg/server/server.go`). Begge deler må bekreftes med en fil på nær 10 MB i dev.
 - **Nettverk:** `metadata.google.internal:80` og `private.googleapis.com:443` er åpne som standard i Nais. innsendt-soeknad trenger derfor ingen `external`-regel for GCS. Det må bekreftes i dev.
 - **Tester:** Node-serveren har fått sitt første testoppsett: `node:test` med ts-node, som allerede fulgte med ts-node-dev. `yarn test` kjører `tsc` og deretter `src/**/*.test.ts`, og CI kjører `yarn test` fra før. 23 tester: strømming uendret på og under grensen, bare nødvendige headere, videreformidling av 201, 400, 404, 409, 413, 422 og 503, 401, 411, 413, 415, 502 og 504, klient som forsvinner, tidlig svar fra innsendt-soeknad med keep-alive, logger uten fnr og filnavn, og GET og DELETE gjennom proxyen. En mutasjonssjekk viser at keep-alive-testen feiler uten uttømmingen. Bygg er grønt. Biome har ingen feil i nye filer.
@@ -198,7 +198,7 @@ Virusprogrammet på Mac-en kan sette `eicar.pdf` i karantene. Lag den rett før 
 | 10 | Sletting | `curl -sS -o /dev/null -w '%{http_code}\n' -X DELETE -b "$COOKIE" "$SOKNAD/api/api/vedlegg/<id>"` to ganger | 204, så 404. Innen fem minutter: «Slettet 1 vedlegg fra bucket og tabell». |
 | 11 | Innsending | Fullfør søknaden i nettleseren og send inn | 200 og kvittering. Søknaden får `PROSESSERING`, og vedleggene blir `INNSENDT`. Ny opplasting gir 409. T2 journalfører uten vedlegg til 6.6 er ferdig, og kan stoppe på dokarkiv (Å11). Innsendte vedlegg blir liggende til livssyklusregelen sletter dem etter 30 dager, fordi T4 ikke markerer dem før 6.6. |
 
-**Sjekk i loggene** (Grafana Loki, `service_name` = `innsendt-soeknad` og `utvidet-omstillingsstoenad-ui`):
+**Sjekk i loggene** (Grafana Loki, `service_name` = `innsendt-soeknad` og `forlenget-omstillingsstoenad-ui`):
 
 - **GCS og metadataserveren virker:** «Vedlegg <id> lagret på søknad <id> (filtype=…, stoerrelse=…, sider=…)». Lagringen krever både token fra metadataserveren og opplasting til `storage.googleapis.com`.
 - **GCS eller metadataserveren feiler:** 500 og «Uventet feil i vedlegg-API (no.nav.etterlatte.vedlegg.VedleggLagerFeil)». Loggen skiller ikke mellom GCS og metadataserveren, siden bare klassenavnet logges. Andre klassenavn, som `java.net.ConnectException`, `UnresolvedAddressException` eller `HttpRequestTimeoutException`, peker på nettverket.
@@ -213,7 +213,7 @@ Bruker laster opp vedlegg i steg 6. `innsendt-soeknad` tar imot fila, kontroller
 
 - Vi lager egen lagring i innsendt-soeknad og bruker ikke `familie-dokument`. Begrunnelsen står under [Alternativer](#alternativer).
 - Vedleggene går gjennom dagens Kafka-løp. Prosessering (fase 5) er ikke en forutsetning.
-- Løsningen er generell: tabell, API, kontrakttype og node-proxy er ikke bundet til utvidet OMS. Bare dokumenttypene og UI-steget er spesifikke.
+- Løsningen er generell: tabell, API, kontrakttype og node-proxy er ikke bundet til forlenget OMS. Bare dokumenttypene og UI-steget er spesifikke.
 
 ```text
 UI (Aksel FileUpload)
@@ -351,7 +351,7 @@ JPEG roteres etter EXIF-orienteringen før bildet legges på siden, så mobilbil
 | Grense | Forslag | Hvorfor |
 |---|---|---|
 | Per fil | 10 MB | Som EF. Dekker telefonbilder og skannede dokumenter. |
-| Antall per søknad | 10 | Hindrer misbruk. Utvidet OMS trenger sjelden mer enn 1–3. |
+| Antall per søknad | 10 | Hindrer misbruk. Forlenget OMS trenger sjelden mer enn 1–3. |
 | Totalt per søknad | 30 MB | Journalposten sendes som én JSON-request med base64 (cirka 40 MB). Må stemme med grensen i dokarkiv (Å15). |
 | Sider per PDF | 50 | Begrenser CPU og minne i PDFBox. |
 | Piksler per bilde | 40 millioner | Hindrer at et lite bilde med enorme dimensjoner fyller minnet |
@@ -412,9 +412,9 @@ data class VedleggReferanse(
 enum class Dokumenttype { UTDANNING, ARBEIDSRETTET_TILTAK, ANNET }
 ```
 
-`UtvidetOmstillingsstoenad` får `vedlegg: List<VedleggReferanse> = emptyList()`. Gamle søknader uten feltet kan da fortsatt leses. Om bruker skal kunne svare «sender senere» eller «har sendt før», avhenger av Å14.
+`ForlengetOmstillingsstoenad` får `vedlegg: List<VedleggReferanse> = emptyList()`. Gamle søknader uten feltet kan da fortsatt leses. Om bruker skal kunne svare «sender senere» eller «har sendt før», avhenger av Å14.
 
-Filnavn og størrelse er ikke med i kontrakten. Innsendt-soeknad henter dem fra tabellen og stoler ikke på det klienten sender. PDF-malen `utvidet_omstillingsstoenad_v1` i ey-pdfgenrs får en seksjon «Dokumenter» som lister dokumenttypene, ikke filnavn. Den må tåle at lista er tom.
+Filnavn og størrelse er ikke med i kontrakten. Innsendt-soeknad henter dem fra tabellen og stoler ikke på det klienten sender. PDF-malen `forlenget_omstillingsstoenad_v1` i ey-pdfgenrs får en seksjon «Dokumenter» som lister dokumenttypene, ikke filnavn. Den må tåle at lista er tom.
 
 Tabellen er fasit. Alle `LAGRET`-vedlegg på kladden blir med ved innsending, og referansene i søknaden kontrolleres mot dem.
 
@@ -438,7 +438,7 @@ Joark er arkivet. Når Gjenny har journalført, ligger søknaden og vedleggene s
 Kontrollert i saksbehandling (`main`, 2026-12-10):
 
 - **Dokumentoversikten på personen** viser vedlegg uten endringer. `Dokumentliste` og `DokumentRad` henter journalposter fra SAF (`dokumentoversiktBruker`) og viser «Vis» med et valg per dokument når journalposten har flere dokumenter. Saksbehandler ser tittelen vi setter, så tittelen må gi mening uten filnavn.
-- **Oppgaven viser bare søknaden.** Utvidet OMS gir en `TILLEGGSINFORMASJON`-oppgave med journalpost-id som referanse (B4). `TilleggsinformasjonOppgaveModal` viser bare `dokumenter[0]`, altså søknaden. Saksbehandler ser ikke at det finnes vedlegg, med mindre hen går til dokumentoversikten. Dette rettes i 6.12.
+- **Oppgaven viser bare søknaden.** Forlenget OMS gir en `TILLEGGSINFORMASJON`-oppgave med journalpost-id som referanse (B4). `TilleggsinformasjonOppgaveModal` viser bare `dokumenter[0]`, altså søknaden. Saksbehandler ser ikke at det finnes vedlegg, med mindre hen går til dokumentoversikten. Dette rettes i 6.12.
 - **PDF-en for søknaden** bør vise hvilke dokumenter som er lagt ved (6.2), så saksbehandler ser det i søknaden.
 - **Ukjent bruker:** Journalposten har ikke bruker og vises ikke i dokumentoversikten før den er journalført manuelt. Vedleggene følger med i journalposten.
 - **Behandlingsløpet (Å8):** Om vedleggene skal knyttes til en revurdering eller vises i behandlingen, avhenger av Å8. Inntil videre holder det at de finnes i journalposten og i oppgaven.
@@ -567,8 +567,8 @@ Revidert 2026-12-10 etter B16. Alt bygges fra `main` uten prosessering. Kode fra
 | # | Arbeidspakke | Repo | Avhenger av | Fra stabelen |
 |---|---|---|---|---|
 | 6.0 | Avklare Å14–Å18 med fag, arkiv og sikkerhet. Oppdatere PVK og ROS. | – | – | – |
-| 6.1 | Kontrakt: `VedleggReferanse`, `Dokumenttype` og feltet i `UtvidetOmstillingsstoenad`. Ny `common`-versjon og bump i pe og sb. | felles, pe, sb | Å14 | Nei, ikke startet |
-| 6.2 | PDF-mal: seksjon «Dokumenter» i `utvidet_omstillingsstoenad_v1` | felles | 6.1 | Nei, ikke startet |
+| 6.1 | Kontrakt: `VedleggReferanse`, `Dokumenttype` og feltet i `ForlengetOmstillingsstoenad`. Ny `common`-versjon og bump i pe og sb. | felles, pe, sb | Å14 | Nei, ikke startet |
+| 6.2 | PDF-mal: seksjon «Dokumenter» i `forlenget_omstillingsstoenad_v1` | felles | 6.1 | Nei, ikke startet |
 | 6.3 | Infrastruktur i dev: bucket, ClamAV-outbound, ressurser, inbound fra `etterlatte-behandling-kafka` | pe | – | Ja, `dev.yaml` uten `PROSESSERING`-variablene |
 | 6.4 | Vedleggsmodul i innsendt-soeknad: `V10__vedlegg.sql`, filkontroll, ClamAV-klient, PDF-konvertering, lagring og endpoints. Starter når `VEDLEGG_BUCKET` er satt. | pe | 6.3, 6.13 | Ja, `e19e0a44`. `VedleggKonfig`, `ApplicationContext`, `LokalMottak` og README må skrives uten prosessering. |
 | 6.5 | Kobling til søknaden: validering og låsing i `POST /api/soeknad`, sletting ved kladdsletting og utløp, oppryddingsjobb, EXIF-orientering | pe | 6.4 | Delvis, `0384b09e`. Fjern mottaksflyt, `velgMottak` og `VEDLEGG_MOTTAK_AV`. Låsing, sletting, jobben og EXIF kan gjenbrukes. |
