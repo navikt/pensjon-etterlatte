@@ -43,8 +43,6 @@ spec:
         databases:
           - name: innsendte-soeknader
             envVarPrefix: DB
-    # Vedlegg (fase 6). Bucketen er ikke i bruk ennå. Livssyklusregelen er et sikkerhetsnett.
-    # Ikke sett retentionPeriodDays: den hindrer at appen sletter før perioden er ute.
     buckets:
       - name: etterlatte-innsendt-soeknad-vedlegg-dev
         cascadingDelete: false
