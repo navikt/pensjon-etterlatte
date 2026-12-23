@@ -40,6 +40,20 @@ internal class ClamAvKlientTest {
     }
 
     @Test
+    fun `første virusfunn returneres selv om en annen del av skanningen feilet`() {
+        val body =
+            """
+            [
+              {"result":"ERROR"},
+              {"result":"FOUND","virus":"første funn"},
+              {"result":"FOUND","virus":"andre funn"}
+            ]
+            """.trimIndent()
+
+        skann(klient(body = body)) shouldBe Skanneresultat.Virus("første funn")
+    }
+
+    @Test
     fun `alt annet enn OK fra ClamAV gir feil`() {
         skann(klient(HttpStatusCode.ServiceUnavailable, """[{"result":"ERROR","error":"Scan failure"}]"""))
             .shouldBeInstanceOf<Skanneresultat.Feil>()

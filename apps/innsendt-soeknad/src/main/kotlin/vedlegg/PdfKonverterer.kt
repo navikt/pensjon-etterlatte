@@ -44,14 +44,17 @@ enum class Filtype {
                 else -> null
             }
 
-        private fun ByteArray.starterMed(signatur: ByteArray) =
-            size >= signatur.size && signatur.indices.all { this[it] == signatur[it] }
+        private fun ByteArray.starterMed(
+            signatur: ByteArray,
+            start: Int = 0,
+        ): Boolean = start <= size - signatur.size && signatur.indices.all { this[start + it] == signatur[it] }
 
         private fun ByteArray.inneholderFoer(
             signatur: ByteArray,
             grense: Int,
-        ) = (0..min(size - signatur.size, grense - signatur.size)).any { start ->
-            signatur.indices.all { this[start + it] == signatur[it] }
+        ): Boolean {
+            val sisteStart = min(size, grense) - signatur.size
+            return (0..sisteStart).any { start -> starterMed(signatur, start) }
         }
     }
 }
@@ -171,14 +174,8 @@ class PdfKonverterer(
                 if (bredde.toLong() * hoeyde > grenser.maksPiksler) throw VedleggAvvist(Avvisning.FOR_STOR)
 
                 val faktor = max(1, ceil(max(bredde / MAKS_BREDDE_PX, hoeyde / MAKS_HOEYDE_PX)).toInt())
-                val parametere =
-                    leser.defaultReadParam.apply {
-                        if (faktor >
-                            1
-                        ) {
-                            setSourceSubsampling(faktor, faktor, 0, 0)
-                        }
-                    }
+                val parametere = leser.defaultReadParam
+                if (faktor > 1) parametere.setSourceSubsampling(faktor, faktor, 0, 0)
                 leser.read(0, parametere)
             } catch (e: VedleggAvvist) {
                 throw e

@@ -1,7 +1,6 @@
 package no.nav.etterlatte.vedlegg
 
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.cos.COSName
 import org.apache.pdfbox.pdmodel.PDDocument
@@ -27,6 +26,15 @@ internal class PdfKonvertererTest {
         Filtype.fraInnhold(bilde("jpg")) shouldBe Filtype.JPEG
         Filtype.fraInnhold("ikke en pdf, selv om fila heter noe.pdf".toByteArray()) shouldBe null
         Filtype.fraInnhold(byteArrayOf()) shouldBe null
+    }
+
+    @Test
+    fun `hele PDF-signaturen må være innenfor første kilobyte`() {
+        val signatur = "%PDF-".toByteArray()
+        val prefiks = ByteArray(1024 - signatur.size)
+
+        Filtype.fraInnhold(prefiks + signatur) shouldBe Filtype.PDF
+        Filtype.fraInnhold(prefiks + byteArrayOf(0) + signatur) shouldBe null
     }
 
     @Test
@@ -112,16 +120,6 @@ internal class PdfKonvertererTest {
 
         assertThrows<VedleggAvvist> { konverterer.konverter(falskPng, Filtype.PNG) }.avvisning shouldBe
             Avvisning.UGYLDIG_FIL
-    }
-
-    @Test
-    fun `filnavn renses for sti og kontrolltegn og avkortes`() {
-        VedleggService.rensFilnavn("C:\\Users\\ola\\studieplan.pdf") shouldBe "studieplan.pdf"
-        VedleggService.rensFilnavn("../../etc/passwd") shouldBe "passwd"
-        VedleggService.rensFilnavn("a\u0000b\nc.pdf") shouldBe "abc.pdf"
-        VedleggService.rensFilnavn("x".repeat(300)).length shouldBe 100
-        VedleggService.rensFilnavn("   ") shouldBe "dokument"
-        VedleggService.rensFilnavn(null) shouldNotBe ""
     }
 
     companion object {

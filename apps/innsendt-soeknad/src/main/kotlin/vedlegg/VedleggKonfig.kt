@@ -39,23 +39,6 @@ data class VedleggKonfig(
     }
 }
 
-/** Midlertidige grenser til Å17 er avklart. Se vedlegg.md. */
-data class VedleggGrenser(
-    val maksBytesPerFil: Long = 10 * MB,
-    val maksAntallPerSoeknad: Int = 10,
-    val maksBytesPerSoeknad: Long = 30 * MB,
-    val maksSider: Int = 50,
-    val maksPiksler: Long = 40_000_000,
-    val maksOpplastingerPerKladd: Int = 30,
-    val samtidigeFiler: Int = 2,
-    val ventPaaLedigPlass: Duration = 10.seconds,
-    val skanneTimeout: Duration = 95.seconds,
-) {
-    companion object {
-        const val MB = 1024L * 1024L
-    }
-}
-
 /** Midlertidige dokumenttyper til Å14 er avklart. Flyttes til kontrakten i 6.1. */
 enum class Dokumenttype {
     UTDANNING,

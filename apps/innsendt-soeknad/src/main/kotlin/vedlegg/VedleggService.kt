@@ -16,22 +16,6 @@ import java.security.MessageDigest
 import java.time.Instant
 import java.util.UUID
 
-/** Koden bruker får tilbake når et vedlegg avvises. Alle gir 400. */
-enum class Avvisning {
-    FILTYPE,
-    FOR_STOR,
-    FOR_MANGE,
-    FOR_MANGE_SIDER,
-    KRYPTERT_PDF,
-    UGYLDIG_FIL,
-    VIRUS,
-}
-
-/** Meldingene inneholder aldri fnr, filnavn eller filinnhold. */
-class VedleggAvvist(
-    val avvisning: Avvisning,
-) : RuntimeException("Vedlegget ble avvist ($avvisning)")
-
 class FantIkkeKladd : RuntimeException("Fant ingen kladd for bruker og kilde")
 
 class KladdErSendtInn : RuntimeException("Kladden er allerede sendt inn")
@@ -141,10 +125,10 @@ class VedleggService(
     private suspend fun skannOgKonverter(
         innhold: ByteArray,
         filtype: Filtype,
-    ): KonvertertFil {
+    ): KonvertertFil =
         when (val resultat = skanner.skann(innhold)) {
             Skanneresultat.Ren -> {
-                Unit
+                withContext(Dispatchers.IO) { konverterer.konverter(innhold, filtype) }
             }
 
             is Skanneresultat.Virus -> {
@@ -156,8 +140,6 @@ class VedleggService(
                 throw VedleggMidlertidigUtilgjengelig(resultat.aarsak)
             }
         }
-        return withContext(Dispatchers.IO) { konverterer.konverter(innhold, filtype) }
-    }
 
     private suspend fun lagre(
         fnr: Foedselsnummer,
@@ -238,6 +220,6 @@ class VedleggService(
                 ?: "dokument"
 
         internal fun sha256(innhold: ByteArray): String =
-            MessageDigest.getInstance("SHA-256").digest(innhold).joinToString("") { "%02x".format(it) }
+            MessageDigest.getInstance("SHA-256").digest(innhold).toHexString()
     }
 }

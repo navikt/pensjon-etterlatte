@@ -63,18 +63,10 @@ class ClamAvKlient(
                 val fil = filer.get(i)
                 fil.path("result").asString("").uppercase() to fil.path("virus").asString("")
             }
-        return when {
-            resultater.any { (resultat) -> resultat == "FOUND" } -> {
-                Skanneresultat.Virus(resultater.first { (resultat) -> resultat == "FOUND" }.second)
-            }
+        val funn = resultater.firstOrNull { (resultat) -> resultat == "FOUND" }
+        if (funn != null) return Skanneresultat.Virus(funn.second)
+        if (resultater.all { (resultat) -> resultat == "OK" }) return Skanneresultat.Ren
 
-            resultater.all { (resultat) -> resultat == "OK" } -> {
-                Skanneresultat.Ren
-            }
-
-            else -> {
-                Skanneresultat.Feil("ClamAV svarte ${resultater.joinToString { it.first }}")
-            }
-        }
+        return Skanneresultat.Feil("ClamAV svarte ${resultater.joinToString { it.first }}")
     }
 }
