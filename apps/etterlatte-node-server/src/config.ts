@@ -2,16 +2,32 @@ import { config } from 'dotenv'
 
 config()
 
+function påkrevdMiljøvariabel(navn: string): string {
+    const verdi = process.env[navn]
+    if (!verdi) throw new Error(`Mangler miljøvariabelen ${navn}`)
+    return verdi
+}
+
 const env = {
     isProdCluster: process.env.NAIS_CLUSTER_NAME === 'prod-gcp',
     isSelvbetjeningUIApp: process.env.NAIS_APP_NAME === 'selvbetjening-ui',
 }
 
+// Leses ved bruk, så mock-serveren kan starte uten API_URL, AUDIENCE og NAIS_APP_NAME.
 const app = {
-    basePath: process.env.BASE_PATH!!,
-    apiUrl: process.env.API_URL!!,
+    get basePath() {
+        return påkrevdMiljøvariabel('BASE_PATH')
+    },
+    get apiUrl() {
+        return påkrevdMiljøvariabel('API_URL')
+    },
     port: process.env.PORT || 8080,
-    targetAudience: process.env.AUDIENCE,
+    get targetAudience() {
+        return påkrevdMiljøvariabel('AUDIENCE')
+    },
+    get appNavn() {
+        return påkrevdMiljøvariabel('NAIS_APP_NAME')
+    },
 }
 
 const sanity = {

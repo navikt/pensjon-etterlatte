@@ -1,16 +1,23 @@
 import type { Request, Response } from 'express'
 import fetch, { type RequestInit } from 'node-fetch'
 import { oasis, type Tokentjenester } from './auth/tokentjenester'
-import config from './config'
 import { logger } from './monitoring/logger'
 
 const isEmpty = (obj: any) => !obj || !Object.keys(obj).length
 
 const statuserUtenFeillogg = [200, 201, 204, 404, 409]
 
+interface Oppsett {
+    host: string
+    audience: string
+    kilde: string
+    tokentjenester?: Tokentjenester
+}
+
 async function prepareSecuredRequest(
     req: Request,
     token: string,
+    audience: string,
     tokentjenester: Tokentjenester
 ): Promise<RequestInit> {
     const validation = await tokentjenester.validateIdportenToken(token)
@@ -19,7 +26,7 @@ async function prepareSecuredRequest(
         throw validation.error
     }
 
-    const obo = await tokentjenester.requestTokenxOboToken(token, config.app.targetAudience!)
+    const obo = await tokentjenester.requestTokenxOboToken(token, audience)
     if (!obo.ok) {
         logger.error('Henting av obo-token feilet: ', obo.error)
         throw obo.error
@@ -52,10 +59,12 @@ async function prepareSecuredRequest(
     }
 }
 
-export default function proxy(
-    host: string,
-    tokentjenester: Tokentjenester = oasis
-): (req: Request, res: Response) => Promise<void> {
+export default function proxy({
+    host,
+    audience,
+    kilde,
+    tokentjenester = oasis,
+}: Oppsett): (req: Request, res: Response) => Promise<void> {
     return async (req: Request, res: Response) => {
         try {
             const token = getHeaderTokenReq(req)
@@ -63,11 +72,11 @@ export default function proxy(
                 res.sendStatus(401)
                 return
             }
-            const request = await prepareSecuredRequest(req, token, tokentjenester)
+            const request = await prepareSecuredRequest(req, token, audience, tokentjenester)
 
             const params = new URLSearchParams({
                 ...req.query,
-                kilde: process.env.NAIS_APP_NAME!,
+                kilde,
             })
 
             const response = await fetch(`${host}${req.path}?${params}`, request)

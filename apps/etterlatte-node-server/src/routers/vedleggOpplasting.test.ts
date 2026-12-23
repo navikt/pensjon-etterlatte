@@ -57,7 +57,7 @@ const send = (
             res.on('error', reject)
             res.on('end', () => {
                 resolve({
-                    status: res.statusCode!,
+                    status: res.statusCode ?? 0,
                     headers: res.headers,
                     body: Buffer.concat(deler).toString(),
                     forbindelse,
@@ -120,7 +120,7 @@ describe('vedleggOpplasting', () => {
         innsendtSoeknad = http.createServer((req, res) => {
             vedUpstreamRequest?.(req)
             if (svarFoerBody) {
-                mottatt.push({ url: req.url!, headers: req.headers, body: Buffer.alloc(0) })
+                mottatt.push({ url: req.url ?? '', headers: req.headers, body: Buffer.alloc(0) })
                 svarFoerBody(res)
                 req.resume()
                 return
@@ -129,7 +129,7 @@ describe('vedleggOpplasting', () => {
             req.on('data', (d) => deler.push(d))
             req.on('end', () => {
                 const body = Buffer.concat(deler)
-                mottatt.push({ url: req.url!, headers: req.headers, body })
+                mottatt.push({ url: req.url ?? '', headers: req.headers, body })
                 upstreamSvar(req, res, body)
             })
         })
@@ -140,7 +140,7 @@ describe('vedleggOpplasting', () => {
             vedleggOpplasting({
                 host: `http://localhost:${upstreamPort}`,
                 audience: 'dev-gcp:etterlatte:innsendt-soeknad',
-                kilde: 'utvidet-omstillingsstoenad-ui',
+                kilde: 'forlenget-omstillingsstoenad-ui',
                 tokentjenester,
                 timeoutMs,
             })(req, res, next)
@@ -229,7 +229,7 @@ describe('vedleggOpplasting', () => {
         assert.ok(kall.body.equals(body), 'body er endret')
         const url = new URL(kall.url, 'http://x')
         assert.equal(url.pathname, '/api/vedlegg')
-        assert.equal(url.searchParams.get('kilde'), 'utvidet-omstillingsstoenad-ui')
+        assert.equal(url.searchParams.get('kilde'), 'forlenget-omstillingsstoenad-ui')
         assert.equal(url.searchParams.get('dokumenttype'), 'UTDANNING')
         assert.equal(kall.headers.authorization, 'Bearer tokenx-token')
         assert.equal(kall.headers['content-type'], `multipart/form-data; boundary=${GRENSE}`)
