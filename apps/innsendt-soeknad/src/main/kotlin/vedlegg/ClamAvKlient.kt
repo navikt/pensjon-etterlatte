@@ -10,21 +10,21 @@ import io.ktor.http.contentType
 import no.nav.etterlatte.mapper
 import kotlin.coroutines.cancellation.CancellationException
 
-sealed interface Skanneresultat {
-    data object Ren : Skanneresultat
+sealed interface scanResultat {
+    data object CleanFil : scanResultat
 
     data class Virus(
         val navn: String,
-    ) : Skanneresultat
+    ) : scanResultat
 
-    /** Skanningen ble ikke fullført. Fila avvises, og bruker kan prøve igjen. */
+    /** Skanningen ble ikke fullført. Filen avvises og bruker kan prøve igjen. */
     data class Feil(
         val aarsak: String,
-    ) : Skanneresultat
+    ) : scanResultat
 }
 
 fun interface Virusskanner {
-    suspend fun skann(innhold: ByteArray): Skanneresultat
+    suspend fun scanFil(innhold: ByteArray): scanResultat
 }
 
 /**
@@ -35,38 +35,38 @@ class ClamAvKlient(
     private val httpClient: HttpClient,
     private val url: String,
 ) : Virusskanner {
-    override suspend fun skann(innhold: ByteArray): Skanneresultat =
+    override suspend fun scanFil(innhold: ByteArray): scanResultat =
         try {
             val svar =
                 httpClient.put(url) {
                     contentType(ContentType.Application.OctetStream)
                     setBody(innhold)
                 }
-            tolk(svar.status, svar.bodyAsText())
+            interpret(svar.status, svar.bodyAsText())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Skanneresultat.Feil("Kall til ClamAV feilet (${e.javaClass.simpleName})")
+            scanResultat.Feil("Kall mot ClamAV feilet (${e.javaClass.simpleName})")
         }
 
-    internal fun tolk(
+    internal fun interpret(
         status: HttpStatusCode,
         body: String,
-    ): Skanneresultat {
-        if (status != HttpStatusCode.OK) return Skanneresultat.Feil("ClamAV svarte ${status.value}")
+    ): scanResultat {
+        if (status != HttpStatusCode.OK) return scanResultat.Feil("ClamAV svarte ${status.value}")
 
         val filer = runCatching { mapper.readTree(body) }.getOrNull()
-        if (filer == null || !filer.isArray || filer.isEmpty) return Skanneresultat.Feil("Ugyldig svar fra ClamAV")
+        if (filer == null || !filer.isArray || filer.isEmpty) return scanResultat.Feil("Ugyldig svar fra ClamAV")
 
         val resultater =
             (0 until filer.size()).map { i ->
                 val fil = filer.get(i)
                 fil.path("result").asString("").uppercase() to fil.path("virus").asString("")
             }
-        val funn = resultater.firstOrNull { (resultat) -> resultat == "FOUND" }
-        if (funn != null) return Skanneresultat.Virus(funn.second)
-        if (resultater.all { (resultat) -> resultat == "OK" }) return Skanneresultat.Ren
+        val funn = resultater.firstOrNull { [resultat] -> resultat == "FOUND" }
+        if (funn != null) return scanResultat.Virus(funn.second)
+        if (resultater.all { [resultat] -> resultat == "OK" }) return scanResultat.CleanFil
 
-        return Skanneresultat.Feil("ClamAV svarte ${resultater.joinToString { it.first }}")
+        return scanResultat.Feil("ClamAV svarte ${resultater.joinToString { it.first }}")
     }
 }
