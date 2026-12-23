@@ -22,7 +22,7 @@ data class VedleggGrenser(
 enum class Avvisning {
     FILTYPE,
     FOR_STOR,
-    FOR_MANGE,
+    FOR_MANGE_FILER,
     FOR_MANGE_SIDER,
     KRYPTERT_PDF,
     UGYLDIG_FIL,
