@@ -62,7 +62,8 @@ describe('proxy for vedlegg og innsending', () => {
     })
 
     after(async () => {
-        process.env.NAIS_APP_NAME = forrigeAppnavn
+        if (forrigeAppnavn === undefined) delete process.env.NAIS_APP_NAME
+        else process.env.NAIS_APP_NAME = forrigeAppnavn
         for (const t of logger.transports) t.silent = false
         app.closeAllConnections()
         innsendtSoeknad.closeAllConnections()

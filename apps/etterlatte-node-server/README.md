@@ -42,7 +42,8 @@ Kjøre prosjektet (BASE_PATH=/omstillingsstonad/soknad):\
 Kjøre prosjektet (BASE_PATH=/forlenget-omstillingsstonad/soknad):\
 `yarn start:forlenget-oms`
 
-Mocken har vedlegg i minnet (`/api/api/vedlegg`). Filnavn med «virus» gir `VIRUS`, og «kryptert» gir `KRYPTERT_PDF`.
+Mocken lagrer vedlegg i minnet (`/api/api/vedlegg`). Bruk et filnavn med «virus» for å få `VIRUS`,
+eller et filnavn med «kryptert» for å få `KRYPTERT_PDF`.
 
 ### Kjøre selvbetjening lokalt
 

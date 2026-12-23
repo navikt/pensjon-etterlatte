@@ -1,14 +1,18 @@
 import type { Request, Response } from 'express'
-import fetch from 'node-fetch'
+import fetch, { type RequestInit } from 'node-fetch'
 import { oasis, type Tokentjenester } from './auth/tokentjenester'
 import config from './config'
 import { logger } from './monitoring/logger'
 
 const isEmpty = (obj: any) => !obj || !Object.keys(obj).length
 
-const isOK = (status: any) => [200, 201, 204, 404, 409].includes(status)
+const statuserUtenFeillogg = [200, 201, 204, 404, 409]
 
-const prepareSecuredRequest = async (req: Request, token: any, tokentjenester: Tokentjenester) => {
+async function prepareSecuredRequest(
+    req: Request,
+    token: string,
+    tokentjenester: Tokentjenester
+): Promise<RequestInit> {
     const validation = await tokentjenester.validateIdportenToken(token)
     if (!validation.ok) {
         logger.error('Validering av token feilet: ', validation.error)
@@ -68,10 +72,11 @@ export default function proxy(
 
             const response = await fetch(`${host}${req.path}?${params}`, request)
 
-            if (isOK(response.status)) {
-                logger.info(sanitize(`${response.status} ${response.statusText}: ${req.method} ${req.path}`))
+            const melding = sanitize(`${response.status} ${response.statusText}: ${req.method} ${req.path}`)
+            if (statuserUtenFeillogg.includes(response.status)) {
+                logger.info(melding)
             } else {
-                logger.error(sanitize(`${response.status} ${response.statusText}: ${req.method} ${req.path}`))
+                logger.error(melding)
             }
 
             res.status(response.status).send(await response.text())

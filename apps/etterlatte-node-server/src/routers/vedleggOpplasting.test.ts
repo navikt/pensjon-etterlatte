@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
 import http, { type IncomingHttpHeaders, type Server } from 'node:http'
 import net, { type AddressInfo } from 'node:net'
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
@@ -32,6 +33,7 @@ interface Svar {
     status: number
     headers: IncomingHttpHeaders
     body: string
+    forbindelse: net.Socket | null
 }
 
 const lytt = (server: Server) =>
@@ -49,11 +51,18 @@ const send = (
 ) =>
     new Promise<Svar>((resolve, reject) => {
         const req = http.request({ port, path: sti, method: 'POST', headers, agent }, (res) => {
+            const forbindelse = res.socket
             const deler: Buffer[] = []
             res.on('data', (d) => deler.push(d))
-            res.on('end', () =>
-                resolve({ status: res.statusCode!, headers: res.headers, body: Buffer.concat(deler).toString() })
-            )
+            res.on('error', reject)
+            res.on('end', () => {
+                resolve({
+                    status: res.statusCode!,
+                    headers: res.headers,
+                    body: Buffer.concat(deler).toString(),
+                    forbindelse,
+                })
+            })
         })
         req.on('error', reject)
         for (const del of Array.isArray(body) ? body : body ? [body] : []) req.write(del)
@@ -88,9 +97,10 @@ const sendBareHeadere = (port: number, headers: Record<string, string>) =>
 class Loggfanger extends Transport {
     meldinger: string[] = []
     nivaaer: string[] = []
-    log(info: any, next: () => void) {
+    log(info: { [key: symbol]: string }, next: () => void): void {
         this.meldinger.push(JSON.stringify(info))
         this.nivaaer.push(info[Symbol.for('level')])
+        this.emit('melding')
         next()
     }
 }
@@ -280,13 +290,14 @@ describe('vedleggOpplasting', () => {
         })
     }
 
-    test('forbindelsen fra klienten kan brukes igjen når innsendt-soeknad svarer før hele fila er lest', async () => {
+    test('gjenbruker klientforbindelsen når innsendt-soeknad svarer tidlig', { timeout: 2_000 }, async (t) => {
         svarFoerBody = (res) => {
             res.writeHead(404)
             res.end()
         }
         const body = multipart(Buffer.alloc(5 * 1024 * 1024, 1))
         const agent = new http.Agent({ keepAlive: true, maxSockets: 1 })
+        t.after(() => agent.destroy())
         const sti = '/soknad/api/api/vedlegg?dokumenttype=UTDANNING'
 
         const svar = await send(appPort, gyldigeHeaders(body), body, sti, agent)
@@ -298,14 +309,15 @@ describe('vedleggOpplasting', () => {
         // Neste opplasting på samme keep-alive-forbindelse skal ikke vente på resten av forrige fil.
         svarFoerBody = undefined
         const liten = multipart(Buffer.from('%PDF'))
-        const start = Date.now()
         const neste = await send(appPort, gyldigeHeaders(liten), liten, sti, agent)
         assert.equal(neste.status, 201)
-        assert.ok(Date.now() - start < 1_000, `neste opplasting brukte ${Date.now() - start} ms`)
-        agent.destroy()
+        assert.ok(
+            svar.forbindelse && neste.forbindelse === svar.forbindelse,
+            'neste forespørsel brukte en ny forbindelse'
+        )
     })
 
-    test('strømmer før hele fila er lest og avbryter når klienten forsvinner', { timeout: 2_000 }, async () => {
+    test('strømmer før hele fila er lest og avbryter når klienten forsvinner', { timeout: 2_000 }, async (t) => {
         let upstreamLukket!: Promise<void>
         const upstreamStartet = new Promise<void>((resolve) => {
             vedUpstreamRequest = (req) => {
@@ -314,6 +326,7 @@ describe('vedleggOpplasting', () => {
             }
         })
         const socket = net.connect(appPort, 'localhost')
+        t.after(() => socket.destroy())
         socket.on('error', () => {})
         socket.write(
             [
@@ -328,9 +341,9 @@ describe('vedleggOpplasting', () => {
         )
 
         await upstreamStartet
+        const loggetKlientbrudd = once(loggfanger, 'melding', { signal: t.signal })
         socket.destroy()
-        await upstreamLukket
-        await new Promise((resolve) => setTimeout(resolve, 20))
+        await Promise.all([upstreamLukket, loggetKlientbrudd])
 
         assert.equal(mottatt.length, 0)
         assert.deepEqual(loggfanger.nivaaer, ['info'], loggfanger.meldinger.join('\n'))
@@ -422,6 +435,19 @@ describe('vedleggOpplasting', () => {
     test('svarer 504 når innsendt-soeknad ikke svarer i tide', async () => {
         timeoutMs = 200
         upstreamSvar = () => {}
+        const body = multipart(Buffer.from('%PDF'))
+
+        const svar = await send(appPort, gyldigeHeaders(body), body)
+
+        assert.equal(svar.status, 504)
+    })
+
+    test('svarer 504 når innsendt-soeknad ikke fullfører svaret i tide', async () => {
+        timeoutMs = 200
+        upstreamSvar = (_req, res) => {
+            res.writeHead(201, { 'content-type': 'application/json' })
+            res.write('{')
+        }
         const body = multipart(Buffer.from('%PDF'))
 
         const svar = await send(appPort, gyldigeHeaders(body), body)

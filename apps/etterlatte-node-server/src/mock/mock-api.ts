@@ -10,10 +10,21 @@ import { STOR_SNERK } from './mock-user'
 import mockValutaer from './valutaMock'
 
 const cache = new NodeCache()
-const vedlegg = new Map<string, object>()
+const dokumenttyper = ['UTDANNING', 'ARBEIDSRETTET_TILTAK', 'ANNET']
+
+interface MockVedlegg {
+    id: string
+    filnavn: string
+    dokumenttype: string
+    stoerrelse: number
+    antallSider: number
+}
+
+const vedlegg = new Map<string, MockVedlegg>()
 
 export const mockApi = (app: any) => {
     const innloggetBruker = STOR_SNERK
+    const vedleggSti = `${config.app.basePath}/api/api/vedlegg`
 
     app.use(parser.json())
     app.use((req: Request, res: Response, next: NextFunction) => {
@@ -82,29 +93,29 @@ export const mockApi = (app: any) => {
     })
 
     // Vedlegg i minnet. Filnavn med «virus» gir VIRUS, og «kryptert» gir KRYPTERT_PDF.
-    app.post(`${config.app.basePath}/api/api/vedlegg`, async (req: Request, res: Response) => {
+    app.post(vedleggSti, async (req: Request, res: Response) => {
         if (Number(req.headers['content-length']) > MAKS_OPPLASTING_BYTES) {
             res.status(413).json({ kode: 'FOR_STOR' })
             return
         }
         const deler: Buffer[] = []
         for await (const del of req) deler.push(del)
-        const innhold = Buffer.concat(deler).toString('latin1')
-        const filnavn = Buffer.from(/filename="([^"]*)"/.exec(innhold)?.[1] ?? 'fil', 'latin1').toString('utf8')
+        const innhold = Buffer.concat(deler)
+        const filnavn = /filename="([^"]*)"/.exec(innhold.toString('utf8'))?.[1] ?? 'fil'
         const dokumenttype = String(req.query.dokumenttype)
 
         await new Promise((resolve) => setTimeout(resolve, 1000))
 
-        if (!['UTDANNING', 'ARBEIDSRETTET_TILTAK', 'ANNET'].includes(dokumenttype)) res.sendStatus(400)
+        if (!dokumenttyper.includes(dokumenttype)) res.sendStatus(400)
         else if (/virus/i.test(filnavn)) res.status(400).json({ kode: 'VIRUS' })
         else if (/kryptert/i.test(filnavn)) res.status(400).json({ kode: 'KRYPTERT_PDF' })
         else if (vedlegg.size >= 10) res.status(400).json({ kode: 'FOR_MANGE' })
         else {
-            const nytt = {
+            const nytt: MockVedlegg = {
                 id: randomUUID(),
                 filnavn,
                 dokumenttype,
-                stoerrelse: deler.reduce((sum, d) => sum + d.length, 0),
+                stoerrelse: innhold.length,
                 antallSider: 1,
             }
             vedlegg.set(nytt.id, nytt)
@@ -112,11 +123,11 @@ export const mockApi = (app: any) => {
         }
     })
 
-    app.get(`${config.app.basePath}/api/api/vedlegg`, (req: Request, res: Response) => {
+    app.get(vedleggSti, (_req: Request, res: Response) => {
         res.json([...vedlegg.values()])
     })
 
-    app.delete(`${config.app.basePath}/api/api/vedlegg/:id`, (req: Request, res: Response) => {
+    app.delete(`${vedleggSti}/:id`, (req: Request, res: Response) => {
         res.sendStatus(vedlegg.delete(String(req.params.id)) ? 204 : 404)
     })
 

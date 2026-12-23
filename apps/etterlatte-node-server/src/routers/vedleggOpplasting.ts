@@ -19,10 +19,13 @@ interface Oppsett {
     timeoutMs?: number
 }
 
-const erMultipart = (contentType: string | undefined): contentType is string =>
-    contentType?.split(';')[0].trim().toLowerCase() === 'multipart/form-data'
+function erMultipart(contentType: string | undefined): contentType is string {
+    return contentType?.split(';', 1)[0].trim().toLowerCase() === 'multipart/form-data'
+}
 
-const lesContentLength = (verdi: string | undefined) => (verdi && /^\d+$/.test(verdi) ? Number(verdi) : undefined)
+function lesContentLength(verdi: string | undefined): number | undefined {
+    return verdi && /^\d+$/.test(verdi) ? Number(verdi) : undefined
+}
 
 /**
  * `POST {basePath}/api/api/vedlegg`: strømmer multipart-requesten uendret til `POST /api/vedlegg` i innsendt-soeknad
@@ -36,58 +39,54 @@ export function vedleggOpplasting({
     timeoutMs = STANDARD_TIMEOUT_MS,
 }: Oppsett): RequestHandler {
     return async (req: Request, res: Response) => {
-        const avvis = (status: number, kode?: string) => {
-            if (kode) res.status(status).json({ kode })
-            else res.sendStatus(status)
-        }
-
         const idportenToken = getHeaderTokenReq(req)
-        if (!idportenToken) return avvis(401)
+        if (!idportenToken) {
+            res.sendStatus(401)
+            return
+        }
 
         const lengde = lesContentLength(req.headers['content-length'])
-        if (lengde === undefined) return avvis(411)
+        if (lengde === undefined) {
+            res.sendStatus(411)
+            return
+        }
         if (lengde > MAKS_OPPLASTING_BYTES) {
             logger.info(`Opplasting av vedlegg avvist: ${lengde} byte er over grensen`)
-            return avvis(413, 'FOR_STOR')
+            res.status(413).json({ kode: 'FOR_STOR' })
+            return
         }
         const contentType = req.headers['content-type']
-        if (!erMultipart(contentType)) return avvis(415)
+        if (!erMultipart(contentType)) {
+            res.sendStatus(415)
+            return
+        }
 
         let tokenxToken: string
         try {
             const validering = await tokentjenester.validateIdportenToken(idportenToken)
             if (!validering.ok) {
                 logger.warn('Opplasting av vedlegg: ugyldig ID-porten-token')
-                return avvis(401)
+                res.sendStatus(401)
+                return
             }
             if (res.destroyed) return
 
             const obo = await tokentjenester.requestTokenxOboToken(idportenToken, audience)
             if (!obo.ok) {
                 logger.error('Opplasting av vedlegg: henting av TokenX-token feilet')
-                return avvis(502)
+                res.sendStatus(502)
+                return
             }
             tokenxToken = obo.token
         } catch {
             logger.error('Opplasting av vedlegg: feil i autentiseringstjenesten')
-            return avvis(502)
+            res.sendStatus(502)
+            return
         }
         if (res.destroyed) return
 
         const params = new URLSearchParams({ kilde })
         if (typeof req.query.dokumenttype === 'string') params.set('dokumenttype', req.query.dokumenttype)
-
-        const kontroller = new AbortController()
-        let tidsavbrudd = false
-        const timer = setTimeout(() => {
-            tidsavbrudd = true
-            kontroller.abort()
-        }, timeoutMs)
-        // Klienten har lukket forbindelsen før vi svarte.
-        const vedLukking = () => {
-            if (!res.writableEnded) kontroller.abort()
-        }
-        res.on('close', vedLukking)
 
         const headers: Record<string, string> = {
             authorization: `Bearer ${tokenxToken}`,
@@ -98,49 +97,73 @@ export function vedleggOpplasting({
         const korrelasjonsId = logger.defaultMeta?.x_correlation_id
         if (korrelasjonsId) headers.x_correlation_id = String(korrelasjonsId)
 
-        // Mellomledd: feil mot innsendt-soeknad skal ikke rive ned forbindelsen fra klienten, og requesten dit
-        // skal ikke avsluttes som om hele fila var sendt hvis vi slutter å lese fra klienten.
-        const kropp = new PassThrough()
-        req.pipe(kropp)
+        await stroemOpplasting(req, res, { url: `${host}/api/vedlegg?${params}`, headers, lengde, timeoutMs })
+    }
+}
 
-        const start = Date.now()
-        try {
-            const svar = await fetch(`${host}/api/vedlegg?${params}`, {
-                method: 'POST',
-                body: kropp,
-                headers,
-                redirect: 'manual',
-                signal: kontroller.signal,
-            })
-            const innhold = Buffer.from(await svar.arrayBuffer())
+interface Videresending {
+    url: string
+    headers: Record<string, string>
+    lengde: number
+    timeoutMs: number
+}
 
-            const melding = `Opplasting av vedlegg: ${svar.status} etter ${Date.now() - start} ms (${lengde} byte)`
-            if (svar.status >= 500) logger.error(melding)
-            else logger.info(melding)
+async function stroemOpplasting(
+    req: Request,
+    res: Response,
+    { url, headers, lengde, timeoutMs }: Videresending
+): Promise<void> {
+    const kontroller = new AbortController()
+    let tidsavbrudd = false
+    const timer = setTimeout(() => {
+        tidsavbrudd = true
+        kontroller.abort()
+    }, timeoutMs)
+    const avbrytVedKlientbrudd = () => {
+        if (!res.writableEnded) kontroller.abort()
+    }
+    res.on('close', avbrytVedKlientbrudd)
 
-            const svarType = svar.headers.get('content-type')
-            if (svarType) res.set('Content-Type', svarType)
-            res.status(svar.status).send(innhold)
-        } catch {
-            if (tidsavbrudd) {
-                logger.error(`Opplasting av vedlegg: tidsavbrudd etter ${timeoutMs} ms (${lengde} byte)`)
-                if (!res.headersSent) avvis(504)
-            } else if (res.destroyed) {
-                logger.info(`Opplasting av vedlegg avbrutt av klienten etter ${Date.now() - start} ms`)
-            } else {
-                logger.error('Opplasting av vedlegg feilet mot innsendt-soeknad')
-                if (!res.headersSent) avvis(502)
-            }
-        } finally {
-            clearTimeout(timer)
-            res.off('close', vedLukking)
-            // Svarte innsendt-soeknad før hele fila var lest, blir keep-alive-forbindelsen fra klienten hengende.
-            // Vi leser og kaster resten, som er begrenset av content-length.
-            if (!req.readableEnded) {
-                req.unpipe(kropp)
-                req.resume()
-            }
-            kropp.destroy()
+    // Vi kan avbryte videresendingen uten å lukke forbindelsen til klienten.
+    const kropp = new PassThrough()
+    req.pipe(kropp)
+
+    const start = Date.now()
+    try {
+        const svar = await fetch(url, {
+            method: 'POST',
+            body: kropp,
+            headers,
+            redirect: 'manual',
+            signal: kontroller.signal,
+        })
+        const innhold = Buffer.from(await svar.arrayBuffer())
+
+        const melding = `Opplasting av vedlegg: ${svar.status} etter ${Date.now() - start} ms (${lengde} byte)`
+        if (svar.status >= 500) logger.error(melding)
+        else logger.info(melding)
+
+        const svarType = svar.headers.get('content-type')
+        if (svarType) res.set('Content-Type', svarType)
+        res.status(svar.status).send(innhold)
+    } catch {
+        if (tidsavbrudd) {
+            logger.error(`Opplasting av vedlegg: tidsavbrudd etter ${timeoutMs} ms (${lengde} byte)`)
+            if (!res.headersSent) res.sendStatus(504)
+        } else if (res.destroyed) {
+            logger.info(`Opplasting av vedlegg avbrutt av klienten etter ${Date.now() - start} ms`)
+        } else {
+            logger.error('Opplasting av vedlegg feilet mot innsendt-soeknad')
+            if (!res.headersSent) res.sendStatus(502)
         }
+    } finally {
+        clearTimeout(timer)
+        res.off('close', avbrytVedKlientbrudd)
+        if (!req.readableEnded) {
+            // Tøm resten av forespørselen så klienten kan bruke forbindelsen på nytt.
+            req.unpipe(kropp)
+            req.resume()
+        }
+        kropp.destroy()
     }
 }
