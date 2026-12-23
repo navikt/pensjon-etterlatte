@@ -25,6 +25,8 @@ dependencies {
 
     implementation(libs.micrometer.prometheus)
 
+    implementation(libs.pdfbox)
+
     implementation(libs.navfelles.token.client.core)
     implementation(libs.navfelles.token.validation.ktor)
 
