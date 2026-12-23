@@ -11,6 +11,7 @@ import proxy from './proxy'
 import { loggerRouter } from './routers/loggerRouter'
 import sanityRouter from './routers/sanityRouter'
 import { unleashRouter } from './routers/unleashRouter'
+import { vedleggOpplasting } from './routers/vedleggOpplasting'
 import { selftestRouter } from './selftestRouter'
 
 const basePath = config.app.basePath
@@ -27,6 +28,17 @@ app.use(
 
 app.set('trust proxy', 1)
 app.use(basePath, express.static(buildPath, { index: false }))
+
+// Før parser.json() og den generelle proxyen, som bare sender JSON.
+app.post(
+    `${basePath}/api/api/vedlegg`,
+    vedleggOpplasting({
+        host: config.app.apiUrl,
+        audience: config.app.targetAudience!,
+        kilde: process.env.NAIS_APP_NAME!,
+    })
+)
+
 app.use(parser.json())
 
 app.use(`${basePath}/internal/selftest`, selftestRouter)
