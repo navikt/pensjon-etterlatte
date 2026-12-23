@@ -23,10 +23,6 @@ sealed interface scanResultat {
     ) : scanResultat
 }
 
-fun interface VirusScanner {
-    suspend fun scanFil(innhold: ByteArray): scanResultat
-}
-
 /**
  * Skanner med ClamAV v2 (`PUT /api/v2/scan`). Bare 200 med `result: OK` for alle filer godtas.
  * v2 svarer 503 når skanningen feiler, i motsetning til v1, som kan svare OK uten å ha skannet.
@@ -34,8 +30,8 @@ fun interface VirusScanner {
 class ClamAvKlient(
     private val httpClient: HttpClient,
     private val url: String,
-) : VirusScanner {
-    override suspend fun scanFil(innhold: ByteArray): scanResultat =
+) {
+    suspend fun scanFil(innhold: ByteArray): scanResultat =
         try {
             val svar =
                 httpClient.put(url) {
