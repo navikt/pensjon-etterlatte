@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Viser status for de aktive branchene til utvidet omstillingsstønad på tvers av repoene.
-# Branchene vedlikeholdes i .github/utvidet-oms/veikart.md og i lista under.
+# Branchene vedlikeholdes i .github/forlenget-oms/veikart.md og i lista under.
 # Bruk: .github/scripts/utvidet-oms-status.sh [--fetch]
 
 set -uo pipefail
@@ -73,4 +73,4 @@ for oppfoering in "${BRANCHER[@]}"; do
 done
 
 echo
-echo "Veikart: $HJEMREPO/.github/utvidet-oms/veikart.md"
+echo "Veikart: $HJEMREPO/.github/forlenget-oms/veikart.md"

@@ -16,6 +16,7 @@ import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.verify
+import no.nav.etterlatte.EventName
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.SoeknadRequest
 import no.nav.etterlatte.libs.common.person.Foedselsnummer
 import no.nav.etterlatte.libs.utils.test.InnsendtSoeknadFixtures
@@ -110,6 +111,12 @@ internal class GjenlevendeMedBarnTest : SoeknadIntegrationTest() {
 
         barnepensjonRow.getString("fnr") shouldBe BARN
         barnepensjonRow.getString("payload") shouldBe request.soeknader.last().toJson()
+
+        rapid.inspektør.size shouldBe 2
+        request.soeknader.forEachIndexed { index, soeknad ->
+            rapid.inspektør.message(index)["@event_name"].asString() shouldBe EventName.SOEKNAD_INNSENDT
+            rapid.inspektør.message(index)["@skjema_info"] shouldBe mapper.readTree(soeknad.toJson())
+        }
     }
 
     @Test
@@ -117,7 +124,7 @@ internal class GjenlevendeMedBarnTest : SoeknadIntegrationTest() {
     fun `Utkast fra MinSide ferdigstiller og kladd i database beholdes for gjenlevende`() {
         verify { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(GJENLEVENDE, any()) }
         val kladd = db.finnKladd(GJENLEVENDE, kilde)
-        kladd!!.status shouldBe Status.FERDIGSTILT
+        kladd!!.status shouldBe Status.SENDT
     }
 
     @Test

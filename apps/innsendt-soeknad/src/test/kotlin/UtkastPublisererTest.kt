@@ -54,12 +54,12 @@ class UtkastPublisererTest {
     }
 
     @Test
-    fun `Created utkast for utvidet omstillingsstønad skal publisere på kafka`() {
+    fun `Created utkast for forlenget omstillingsstønad skal publisere på kafka`() {
         val slot = slot<String>()
 
         every { kafkaProduser.publiser(testNoekkel, capture(slot)) } returns mockk(relaxed = true)
 
-        publiserer.publiserOpprettUtkastTilMinSide(soeknadSomSkalPubliseres, "utvidet-omstillingsstoenad-ui")
+        publiserer.publiserOpprettUtkastTilMinSide(soeknadSomSkalPubliseres, "forlenget-omstillingsstoenad-ui")
 
         verify {
             kafkaProduser.publiser(testNoekkel, capture(slot))
@@ -68,11 +68,20 @@ class UtkastPublisererTest {
         val message = jacksonMapperBuilder().build().readTree(slot.captured)
 
         Assertions.assertEquals("created", message["@event_name"].textValue())
-        Assertions.assertEquals("Søknad om utvidet omstillingsstønad", message["tittel"].textValue())
-        Assertions.assertEquals("Søknad om utvidet omstillingsstønad", message["tittel_i18n"]["nb"].textValue())
-        Assertions.assertEquals("Søknad om utvida omstillingsstønad", message["tittel_i18n"]["nn"].textValue())
-        Assertions.assertEquals("Application for extended adjustment allowance", message["tittel_i18n"]["en"].textValue())
-        Assertions.assertEquals("test/utvidet-omstillingsstonad/soknad", message["link"].textValue())
+        Assertions.assertEquals(testNoekkel, message["utkastId"].textValue())
+        Assertions.assertEquals("fnr", message["ident"].textValue())
+        Assertions.assertEquals("Søknad om forlengelse av omstillingsstønad", message["tittel"].textValue())
+        Assertions.assertEquals("Søknad om forlengelse av omstillingsstønad", message["tittel_i18n"]["nb"].textValue())
+        Assertions.assertEquals("Søknad om forlenging av omstillingsstønad", message["tittel_i18n"]["nn"].textValue())
+        Assertions.assertEquals(
+            "Application for extended adjustment allowance",
+            message["tittel_i18n"]["en"].textValue(),
+        )
+        Assertions.assertEquals("test/forlenget-omstillingsstonad/soknad", message["link"].textValue())
+        Assertions.assertEquals(
+            "Søknad om forlengelse av omstillingsstønad",
+            message["metrics"]["skjemanavn"].textValue(),
+        )
     }
 
     @Test

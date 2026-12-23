@@ -64,65 +64,65 @@ internal class KunBarnepensjon : SoeknadIntegrationTest() {
             db.finnKladd(INNSENDER, kilde) shouldNotBe null
             db.finnKladd(BARN, kilde) shouldBe null
         }
+    }
 
-        @Test
-        @Order(2)
-        fun `Skal opprette soeknad for barn`() {
-            testApplication {
-                application {
-                    apiTestModule { soknadApi(service) }
-                }
+    @Test
+    @Order(2)
+    fun `Skal opprette soeknad for barn`() {
+        testApplication {
+            application {
+                apiTestModule { soknadApi(service) }
+            }
 
+            client.post("/api/soeknad") {
+                parameter("kilde", kilde)
+                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                addToken(INNSENDER)
+                setBody(soeknadRequest.toJson())
+            }
+        }
+
+        val barnepensjonRow =
+            dsbHolder.dataSource.connection
+                .createStatement()
+                .executeQuery("SELECT * FROM innhold WHERE fnr = '$BARN'")
+        barnepensjonRow.next()
+
+        barnepensjonRow.getString("fnr") shouldBe BARN
+        barnepensjonRow.getString("payload") shouldBe soeknadRequest.soeknader.last().toJson()
+    }
+
+    @Test
+    @Order(3)
+    fun `Utkast fra MinSide og kladd i database skal slettes for innsender som ikker er søker`() {
+        verify { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(INNSENDER, any()) }
+        db.finnKladd(INNSENDER, kilde) shouldBe null
+    }
+
+    @Test
+    @Order(4)
+    fun `Barn har ingen kladd eller utkast i MinSide`() {
+        verify(exactly = 0) { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(BARN, any()) }
+        db.finnKladd(BARN, kilde)!!.status shouldNotBe Status.LAGRETKLADD
+    }
+
+    @Test
+    @Order(5)
+    fun `Skal ikke kunne sende inn soeknad om det allerede finnes en innsendt`() {
+        testApplication {
+            application {
+                apiTestModule { soknadApi(service) }
+            }
+
+            val response =
                 client.post("/api/soeknad") {
                     parameter("kilde", kilde)
                     header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
                     addToken(INNSENDER)
                     setBody(soeknadRequest.toJson())
                 }
-            }
 
-            val barnepensjonRow =
-                dsbHolder.dataSource.connection
-                    .createStatement()
-                    .executeQuery("SELECT * FROM innhold WHERE fnr = '$BARN'")
-            barnepensjonRow.next()
-
-            barnepensjonRow.getString("fnr") shouldBe BARN
-            barnepensjonRow.getString("payload") shouldBe soeknadRequest.soeknader.last().toJson()
-        }
-
-        @Test
-        @Order(3)
-        fun `Utkast fra MinSide og kladd i database skal slettes for innsender som ikker er søker`() {
-            verify { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(INNSENDER, any()) }
-            db.finnKladd(INNSENDER, kilde) shouldBe null
-        }
-
-        @Test
-        @Order(4)
-        fun `Barn har ingen kladd eller utkast i MinSide`() {
-            verify(exactly = 0) { mockUtkastPubliserer.publiserSlettUtkastFraMinSide(BARN, any()) }
-            db.finnKladd(BARN, kilde)!!.status shouldNotBe Status.LAGRETKLADD
-        }
-
-        @Test
-        @Order(5)
-        fun `Skal ikke kunne sende inn soeknad om det allerede finnes en innsendt`() {
-            testApplication {
-                application {
-                    apiTestModule { soknadApi(service) }
-                }
-
-                val response =
-                    client.post("/api/soeknad") {
-                        parameter("kilde", kilde)
-                        header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-                        addToken(INNSENDER)
-                        setBody(soeknadRequest.toJson())
-                    }
-
-                response.status shouldBe HttpStatusCode.Conflict
-            }
+            response.status shouldBe HttpStatusCode.Conflict
         }
     }
 }

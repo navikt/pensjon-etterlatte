@@ -3,8 +3,8 @@ package no.nav.etterlatte.adressebeskyttelse
 import no.nav.etterlatte.libs.common.innsendtsoeknad.barnepensjon.Barnepensjon
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.Barn
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.SoeknadRequest
+import no.nav.etterlatte.libs.common.innsendtsoeknad.forlengetomstillingsstoenad.ForlengetOmstillingsstoenad
 import no.nav.etterlatte.libs.common.innsendtsoeknad.omstillingsstoenad.Omstillingsstoenad
-import no.nav.etterlatte.libs.common.innsendtsoeknad.utvidetomstillingsstoenad.UtvidetOmstillingsstoenad
 import no.nav.etterlatte.libs.common.person.Foedselsnummer
 
 internal fun SoeknadRequest.finnUnikeBarn() =
@@ -13,7 +13,7 @@ internal fun SoeknadRequest.finnUnikeBarn() =
             when (it) {
                 is Omstillingsstoenad -> it.barn
                 is Barnepensjon -> it.soesken + it.soeker
-                is UtvidetOmstillingsstoenad -> emptyList()
+                is ForlengetOmstillingsstoenad -> emptyList()
                 else -> throw Exception("Ukjent søknadstype")
             }
         }.mapNotNull { it.foedselsnummer?.svar }
@@ -27,12 +27,13 @@ internal fun SoeknadRequest.fjernStedslokaliserendeInfo(fnrListe: List<Foedselsn
         soeknader =
             this.soeknader.map { soeknad ->
                 when (soeknad) {
-                    is Omstillingsstoenad ->
+                    is Omstillingsstoenad -> {
                         soeknad.copy(
                             barn = soeknad.barn.map { it.utenAdresseFor(fnrListe) },
                         )
+                    }
 
-                    is Barnepensjon ->
+                    is Barnepensjon -> {
                         soeknad.copy(
                             soeker = soeknad.soeker.utenAdresseFor(fnrListe),
                             soesken = soeknad.soesken.map { it.utenAdresseFor(fnrListe) },
@@ -45,10 +46,17 @@ internal fun SoeknadRequest.fjernStedslokaliserendeInfo(fnrListe: List<Foedselsn
                                     soeknad.utbetalingsInformasjon
                                 },
                         )
+                    }
 
-                    is UtvidetOmstillingsstoenad -> soeknad //TODO: Hvis barn innføres, oppdater her!
+                    is ForlengetOmstillingsstoenad -> {
+                        soeknad
+                    }
 
-                    else -> throw Exception("Ukjent søknadstype")
+                    // TODO: Hvis barn innføres, oppdater her!
+
+                    else -> {
+                        throw Exception("Ukjent søknadstype")
+                    }
                 }
             },
     )

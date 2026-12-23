@@ -36,6 +36,9 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.verifyOrder
+import no.nav.etterlatte.SoeknadPubliserer
+import no.nav.etterlatte.adressebeskyttelse.AdressebeskyttelseService
 import no.nav.etterlatte.common.toJson
 import no.nav.etterlatte.deserialize
 import no.nav.etterlatte.libs.common.innsendtsoeknad.common.InnsendtSoeknad
@@ -72,7 +75,7 @@ internal class SoeknadRouteKtTest {
         fun soeknader(): Stream<Arguments> =
             Stream.of(
                 Arguments.of(InnsendtSoeknadFixtures.omstillingsSoeknad()),
-                Arguments.of(InnsendtSoeknadFixtures.utvidetOmstillingsstoenad()),
+                Arguments.of(InnsendtSoeknadFixtures.forlengetOmstillingsstoenad()),
                 Arguments.of(InnsendtSoeknadFixtures.barnepensjon()),
             )
     }
@@ -103,12 +106,51 @@ internal class SoeknadRouteKtTest {
     }
 
     @Test
+    fun `Innsending gir 200 når søknaden er lagret selv om Kafka-publiseringen feiler`() {
+        val soeknad = InnsendtSoeknadFixtures.omstillingsSoeknad()
+        val repository =
+            mockk<SoeknadRepository> {
+                every { finnKladd(any(), kilde) } returns null
+                every { ferdigstillSoeknad(any()) } returns 42L
+            }
+        val adressebeskyttelse =
+            mockk<AdressebeskyttelseService> {
+                coEvery { hentGradering(any(), any()) } returns emptyMap()
+            }
+        val publiserer =
+            mockk<SoeknadPubliserer> {
+                every { publiser(any()) } throws IllegalStateException("Kafka er ikke tilgjengelig")
+            }
+        val soeknadService = SoeknadService(repository, mockk(), adressebeskyttelse, publiserer)
+
+        testApplication {
+            application { testModule { soknadApi(soeknadService) } }
+
+            val response =
+                client.post("/api/soeknad") {
+                    parameter("kilde", kilde)
+                    header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    addToken(soeknad.innsender.foedselsnummer.svar.value)
+                    setBody(SoeknadRequest(listOf(soeknad)).toJson())
+                }
+
+            assertEquals(HttpStatusCode.OK, response.status)
+            verifyOrder {
+                repository.ferdigstillSoeknad(any())
+                publiserer.publiser(match { it.id == 42L })
+            }
+        }
+    }
+
+    @Test
     fun `Ugyldig fødselsnummer skal gi 400 og kun logges i sikkerlogg`() {
         val soeknad = SoeknadRequest(listOf(InnsendtSoeknadFixtures.omstillingsSoeknad()))
         val ugyldigFoedselsnummer = "00000000000"
         val payload =
             soeknad.toJson().replace(
-                soeknad.soeknader.first().innsender.foedselsnummer.svar.value,
+                soeknad.soeknader
+                    .first()
+                    .innsender.foedselsnummer.svar.value,
                 ugyldigFoedselsnummer,
             )
 
@@ -174,9 +216,7 @@ internal class SoeknadRouteKtTest {
         }
     }
 
-    private fun medLoggfangst(
-        test: (Logger, List<ILoggingEvent>, List<ILoggingEvent>) -> Unit,
-    ) {
+    private fun medLoggfangst(test: (Logger, List<ILoggingEvent>, List<ILoggingEvent>) -> Unit) {
         val vanligLogger = LoggerFactory.getLogger("${javaClass.name}.loggfangst") as Logger
         val sikkerLogger = sikkerLogg as Logger
         val vanligAppender = ListAppender<ILoggingEvent>().apply { start() }
