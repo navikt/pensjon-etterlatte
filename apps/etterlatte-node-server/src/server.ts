@@ -11,9 +11,11 @@ import proxy from './proxy'
 import { loggerRouter } from './routers/loggerRouter'
 import sanityRouter from './routers/sanityRouter'
 import { unleashRouter } from './routers/unleashRouter'
+import { vedleggOpplasting } from './routers/vedleggOpplasting'
 import { selftestRouter } from './selftestRouter'
 
-const basePath = config.app.basePath
+// Leses ved oppstart, så appen ikke starter hvis noe mangler.
+const { basePath, apiUrl, targetAudience, appNavn } = config.app
 const buildPath = path.resolve(__dirname, '../build')
 
 const app = express()
@@ -27,6 +29,10 @@ app.use(
 
 app.set('trust proxy', 1)
 app.use(basePath, express.static(buildPath, { index: false }))
+
+// Den generelle proxyen sender bare JSON. Registrer opplastingsrouten først.
+app.post(`${basePath}/api/api/vedlegg`, vedleggOpplasting({ host: apiUrl, audience: targetAudience, kilde: appNavn }))
+
 app.use(parser.json())
 
 app.use(`${basePath}/internal/selftest`, selftestRouter)
@@ -49,7 +55,7 @@ app.use(`${basePath}/api/feature`, unleashRouter)
 
 app.get(`${basePath}/session`, session())
 
-app.use(`${basePath}/api`, proxy(config.app.apiUrl))
+app.use(`${basePath}/api`, proxy({ host: apiUrl, audience: targetAudience, kilde: appNavn }))
 
 app.use(/^(?!.*\/(internal|static)\/).*$/, decorator(`${buildPath}/index.html`))
 

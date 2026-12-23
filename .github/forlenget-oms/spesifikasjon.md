@@ -150,6 +150,14 @@ Oppdatert `ey-pdfgenrs`, mottak og Gjenny må deployes før neste års inntekt t
 
 Dokumentasjon er ikke et eget steg i første versjon. Inntekt går direkte til oppsummering, som heller ikke har en dokumentasjonsseksjon. Informasjonen om ettersending på kvitteringen beholdes. Ingen felt og ingen kontraktfelt.
 
+### Planlagt vedleggssteg (6.8)
+
+Vedleggssteget er ikke implementert. Å14 i [beslutninger.md](beslutninger.md) avklarer når steget skal vises, om vedlegg er påkrevd, hvordan dokumenttype velges, tekster og feilmeldinger på nb/nn/en, og hvordan dokumenter vises i oppsummeringen. Tekst om ettersending må også avklares.
+
+Foreløpig legger planen opp til at vedlegg er valgfrie, og at en advarsel ved manglende vedlegg ikke blokkerer innsending (B3). Dokumenttypen kan settes fra steg 4: `UTDANNING` eller `ARBEIDSRETTET_TILTAK`. `ANNET` er foreslått for «Ingen av disse» og er ikke avklart. Opplastede filer beholder typen hvis søkeren endrer svar i steg 4. Referanser i søknaden kommer med 6.1 og 6.5.
+
+Filkrav, endpoints og feilkoder står i [vedlegg.md](vedlegg.md). Kjør `yarn start:forlenget-oms` i node-serveren for å bruke vedleggsmocken.
+
 ---
 
 ## Steg 6 – Oppsummering

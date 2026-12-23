@@ -1,16 +1,30 @@
+import { randomUUID } from 'node:crypto'
 import parser from 'body-parser'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import NodeCache from 'node-cache'
 import config from '../config'
 import { FeatureToggleStatus } from '../routers/unleashRouter'
+import { MAKS_OPPLASTING_BYTES } from '../routers/vedleggOpplasting'
 import mockLand from './landMock'
 import { STOR_SNERK } from './mock-user'
 import mockValutaer from './valutaMock'
 
 const cache = new NodeCache()
+const dokumenttyper = ['UTDANNING', 'ARBEIDSRETTET_TILTAK', 'ANNET']
+
+interface MockVedlegg {
+    id: string
+    filnavn: string
+    dokumenttype: string
+    stoerrelse: number
+    antallSider: number
+}
+
+const vedlegg = new Map<string, MockVedlegg>()
 
 export const mockApi = (app: any) => {
     const innloggetBruker = STOR_SNERK
+    const vedleggSti = `${config.app.basePath}/api/api/vedlegg`
 
     app.use(parser.json())
     app.use((req: Request, res: Response, next: NextFunction) => {
@@ -73,8 +87,47 @@ export const mockApi = (app: any) => {
 
     app.delete(`${config.app.basePath}/api/api/kladd`, (req: Request, res: Response) => {
         cache.del(innloggetBruker.foedselsnummer)
+        vedlegg.clear()
 
         res.sendStatus(200)
+    })
+
+    app.post(vedleggSti, async (req: Request, res: Response) => {
+        if (Number(req.headers['content-length']) > MAKS_OPPLASTING_BYTES) {
+            res.status(413).json({ kode: 'FOR_STOR' })
+            return
+        }
+        const deler: Buffer[] = []
+        for await (const del of req) deler.push(del)
+        const innhold = Buffer.concat(deler)
+        const filnavn = /filename="([^"]*)"/.exec(innhold.toString('utf8'))?.[1] ?? 'fil'
+        const dokumenttype = String(req.query.dokumenttype)
+
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+
+        if (!dokumenttyper.includes(dokumenttype)) res.sendStatus(400)
+        else if (/virus/i.test(filnavn)) res.status(400).json({ kode: 'VIRUS' })
+        else if (/kryptert/i.test(filnavn)) res.status(400).json({ kode: 'KRYPTERT_PDF' })
+        else if (vedlegg.size >= 10) res.status(400).json({ kode: 'FOR_MANGE' })
+        else {
+            const nytt: MockVedlegg = {
+                id: randomUUID(),
+                filnavn,
+                dokumenttype,
+                stoerrelse: innhold.length,
+                antallSider: 1,
+            }
+            vedlegg.set(nytt.id, nytt)
+            res.status(201).json(nytt)
+        }
+    })
+
+    app.get(vedleggSti, (_req: Request, res: Response) => {
+        res.json([...vedlegg.values()])
+    })
+
+    app.delete(`${vedleggSti}/:id`, (req: Request, res: Response) => {
+        res.sendStatus(vedlegg.delete(String(req.params.id)) ? 204 : 404)
     })
 
     app.post(`${config.app.basePath}/api/feature`, express.json(), (req: Request, res: Response) => {

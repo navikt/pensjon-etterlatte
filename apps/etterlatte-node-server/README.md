@@ -42,6 +42,9 @@ Kjøre prosjektet (BASE_PATH=/omstillingsstonad/soknad):\
 Kjøre prosjektet (BASE_PATH=/forlenget-omstillingsstonad/soknad):\
 `yarn start:forlenget-oms`
 
+Mocken lagrer vedlegg i minnet (`/api/api/vedlegg`). Bruk et filnavn med «virus» for å få `VIRUS`,
+eller et filnavn med «kryptert» for å få `KRYPTERT_PDF`.
+
 ### Kjøre selvbetjening lokalt
 
 For å kunne koble selvbetjening mot Sanity trenger du følgende miljøvariabler i en `.env` fil, verdiene til disse miljøvariablene kan du få utlevert av en i team etterlatte.
@@ -53,6 +56,10 @@ For å kunne koble selvbetjening mot Sanity trenger du følgende miljøvariabler
 
 Kjøre prosjektet (BASE_PATH=/omstillingsstonad/skjema):\
 `yarn start:selvbetjening`
+
+### Kjøre tester
+
+`yarn test` sjekker typene med `tsc` og kjører `src/**/*.test.ts` med `node:test` og ts-node.
 
 ### OBS!
 

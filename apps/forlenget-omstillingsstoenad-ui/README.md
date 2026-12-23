@@ -20,7 +20,7 @@ Frontendmodellen ligger i `src/typer/skjema.ts`. `src/utils/mapSoeknad.ts` mappe
 
 Mappingen følger spesifikasjonen der eksempeltekstene avviker. Aktivitetsplan sendes bare ved tiltak (Å1), samboers inntekt er `null` (Å2), og utbetalingsinformasjon er `null` (Å5). Disse spørsmålene må fortsatt avklares før innsendingen ferdigstilles.
 
-Felles [veikart og arbeidspakker](../../.github/forlenget-oms/veikart.md), [beslutninger](../../.github/forlenget-oms/beslutninger.md) og [spesifikasjon](../../.github/forlenget-oms/spesifikasjon.md) ligger i dette repoet. Start `copilot` fra reporoten, og velg `forlenget-oms` med `/agent`. Agenten, dokumentasjonen og statusskriptet flyttes tilbake til Gjenny når arbeidet går over til behandlingsløpet der (B7).
+Gjeldende dokumentasjon ligger i [`.github/forlenget-oms`](../../.github/forlenget-oms/veikart.md) og følger arbeidsbranchen (B18). Start `copilot` fra arbeidsbranchen og velg `forlenget-oms` med `/agent`.
 
 ## Kom i gang
 
