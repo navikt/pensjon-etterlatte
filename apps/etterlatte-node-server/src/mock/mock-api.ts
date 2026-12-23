@@ -92,7 +92,6 @@ export const mockApi = (app: any) => {
         res.sendStatus(200)
     })
 
-    // Vedlegg i minnet. Filnavn med «virus» gir VIRUS, og «kryptert» gir KRYPTERT_PDF.
     app.post(vedleggSti, async (req: Request, res: Response) => {
         if (Number(req.headers['content-length']) > MAKS_OPPLASTING_BYTES) {
             res.status(413).json({ kode: 'FOR_STOR' })

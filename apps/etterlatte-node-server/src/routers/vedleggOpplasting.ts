@@ -27,10 +27,6 @@ function lesContentLength(verdi: string | undefined): number | undefined {
     return verdi && /^\d+$/.test(verdi) ? Number(verdi) : undefined
 }
 
-/**
- * `POST {basePath}/api/api/vedlegg`: strømmer multipart-requesten uendret til `POST /api/vedlegg` i innsendt-soeknad
- * med TokenX-token. Den generelle proxyen sender bare JSON. Logger aldri fnr, filnavn eller filinnhold.
- */
 export function vedleggOpplasting({
     host,
     audience,

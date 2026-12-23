@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Viser branchstatus for forlenget omstillingsstønad på tvers av repoene.
 # Branchene vedlikeholdes i .github/forlenget-oms/veikart.md og i lista under.
 # Bruk: .github/scripts/forlenget-oms-status.sh [--fetch]
 

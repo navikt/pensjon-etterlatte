@@ -29,7 +29,7 @@ app.use(
 app.set('trust proxy', 1)
 app.use(basePath, express.static(buildPath, { index: false }))
 
-// Før parser.json() og den generelle proxyen, som bare sender JSON.
+// Den generelle proxyen sender bare JSON. Registrer opplastingsrouten først.
 app.post(
     `${basePath}/api/api/vedlegg`,
     vedleggOpplasting({

@@ -6,7 +6,6 @@ metadata:
   labels:
     team: etterlatte
   annotations:
-    # Gi node-serveren tid til å svare mens innsendt-soeknad skanner vedlegget.
     haproxy.org/timeout-server: "120s"
 spec:
   image: {{ image }}

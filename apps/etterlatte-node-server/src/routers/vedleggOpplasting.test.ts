@@ -69,7 +69,6 @@ const send = (
         req.end()
     })
 
-/** Sender bare headerne og starten på fila, som en klient som stopper når svaret kommer. */
 const sendBareHeadere = (port: number, headers: Record<string, string>) =>
     new Promise<{ status: number; body: string }>((resolve, reject) => {
         const socket = net.connect(port, 'localhost')
@@ -302,11 +301,10 @@ describe('vedleggOpplasting', () => {
 
         const svar = await send(appPort, gyldigeHeaders(body), body, sti, agent)
 
-        // innsendt-soeknad lukker forbindelsen, så det er et kappløp om vi rekker å lese 404 før skrivingen feiler.
+        // Skrivingen kan feile før proxyen rekker å lese 404-svaret.
         assert.ok([404, 502].includes(svar.status), `uventet status ${svar.status}`)
         assert.equal(mottatt.length, 1)
 
-        // Neste opplasting på samme keep-alive-forbindelse skal ikke vente på resten av forrige fil.
         svarFoerBody = undefined
         const liten = multipart(Buffer.from('%PDF'))
         const neste = await send(appPort, gyldigeHeaders(liten), liten, sti, agent)
