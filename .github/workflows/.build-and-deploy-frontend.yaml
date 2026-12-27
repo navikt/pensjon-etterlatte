@@ -27,7 +27,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v6
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # ratchet:actions/setup-node@v6
         with:
           node-version: "24.x"
           registry-url: "https://npm.pkg.github.com"
@@ -88,7 +88,7 @@ jobs:
         shell: bash
 
       - name: Build and publish docker image
-        uses: nais/docker-build-push@3e42fae6ac1ea2bd479af6e343f711cc0a47f6ef # ratchet:nais/docker-build-push@v1.0.1
+        uses: nais/docker-build-push@2cbd64fdee88210aa12d6e871b4672f036a55ee7 # ratchet:nais/docker-build-push@v1.0.2
         id: docker-build-push
         with:
           team: etterlatte
@@ -112,7 +112,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v6
-      - uses: nais/deploy/actions/deploy@366155d39100be89109902c3c86e9559320240c0 # ratchet:nais/deploy/actions/deploy@v2
+      - uses: nais/deploy/actions/deploy@35c909a539abe11f58759a953a131cb33236248d # ratchet:nais/deploy/actions/deploy@v2
         env:
           CLUSTER: dev-gcp
           RESOURCE: apps/${{ github.workflow }}/.nais/dev.yaml
@@ -129,7 +129,7 @@ jobs:
         id: check_files
         with:
           files: apps/${{ github.workflow }}/.nais/prod.yaml
-      - uses: nais/deploy/actions/deploy@366155d39100be89109902c3c86e9559320240c0 # ratchet:nais/deploy/actions/deploy@v2
+      - uses: nais/deploy/actions/deploy@35c909a539abe11f58759a953a131cb33236248d # ratchet:nais/deploy/actions/deploy@v2
         if: steps.check_files.outputs.files_exists == 'true'
         env:
           CLUSTER: prod-gcp
